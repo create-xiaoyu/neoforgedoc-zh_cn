@@ -1,85 +1,88 @@
-# Data Maps
+# 数据映射 {#data-maps}
 
-A registry data map contains data-driven, reloadable objects that can be attached to a registry object.  
-This system allows more easily data-driving game behaviour, as they provide functionality such as syncing or conflict resolution, leading to a better and more configurable user experience.  
+注册表数据映射包含数据驱动、可重载的对象，它们可以附加到注册表对象上。该系统让游戏行为更容易数据驱动，因为它提供同步、冲突解决等功能，从而带来更好且更可配置的用户体验。
 
-You can think of tags as registry object ➜ boolean maps, while data maps are more flexible registry object ➜ object maps.
+你可以把标签看作“注册表对象 ➜ boolean”的映射，而数据映射则是更灵活的“注册表对象 ➜ 对象”映射。
 
-A data map can be attached to both static, built-in, registries and dynamic data-driven datapack registries.  
+数据映射既可以附加到静态内置注册表，也可以附加到动态、数据驱动的数据包注册表。
 
-Data maps support reloading through the use of the `/reload` command or any other means that reload server resources.
+数据映射支持通过 `/reload` 命令或任何其他会重新加载服务器资源的方式进行重载。
 
-## Registration
-A data map type should be statically created and then registered to the `RegisterDataMapTypesEvent` (which is fired on the [mod event bus](../concepts/events)). The `DataMapType` can be created using a DataMapType.Builder, through `DataMapType#builder`.  
+## 注册 {#registration}
 
-The builder provides a `synced` method which can be used to mark a data map as synced and have it sent to clients.  
+数据映射类型应静态创建，然后注册到 `RegisterDataMapTypesEvent`（该事件在[模组事件总线][events]上触发）。`DataMapType` 可以通过 `DataMapType#builder` 使用 `DataMapType.Builder` 创建。
 
-A simple `DataMapType` has two generic arguments: `R` (the type of the registry the data map is for) and `T` (the values that are being attached). A data map of `SomeObject`s that are attached to `Item`s can, as such, be represented as `DataMapType<Item, SomeObject>`.  
+builder 提供了 `synced` 方法，可用于将数据映射标记为已同步，并将其发送给客户端。
 
-Data maps are serialized and deserialized using [Codecs](../datastorage/codecs.md).
+一个简单的 `DataMapType` 有两个泛型参数：`R`（该数据映射面向的注册表类型）和 `T`（正在附加的值）。因此，附加到 `Item` 的 `SomeObject` 数据映射可以表示为 `DataMapType<Item, SomeObject>`。
 
-Let's take the following record representing the data map value as an example:
+数据映射使用 [Codec][codecs] 进行序列化和反序列化。
+
+以下面表示数据映射值的 record 为例：
+
 ```java
 public record DropHealing(
-        float amount, float chance
+    float amount, float chance
 ) {
     public static final Codec<DropHealing> CODEC = RecordCodecBuilder.create(in -> in.group(
-            Codec.FLOAT.fieldOf("amount").forGetter(DropHealing::amount),
-            Codec.floatRange(0, 1).fieldOf("chance").forGetter(DropHealing::chance)
+        Codec.FLOAT.fieldOf("amount").forGetter(DropHealing::amount),
+        Codec.floatRange(0, 1).fieldOf("chance").forGetter(DropHealing::chance)
     ).apply(in, DropHealing::new));
 }
 ```
 
 :::warning
-The value (`T`) should be an *immutable* object, as otherwise weird behaviour can be caused if the object is attached to all entries within a tag (since no copy is created).
+值（`T`）应为*不可变*对象，否则如果该对象被附加到标签内的所有条目上，可能导致奇怪行为（因为不会创建副本）。
 :::
 
-For the purposes of this example, we will use this data map to heal players when they drop an item.  
-The `DataMapType` can be created as such:
+在此示例中，我们会使用该数据映射，让玩家丢弃物品时获得治疗。`DataMapType` 可以这样创建：
+
 ```java
 public static final DataMapType<Item, DropHealing> DROP_HEALING = DataMapType.builder(
-        new ResourceLocation("mymod:drop_healing"), Registries.ITEM, DropHealing.CODEC
+    new ResourceLocation("mymod:drop_healing"), Registries.ITEM, DropHealing.CODEC
 ).build();
 ```
-and then registered to the `RegisterDataMapTypesEvent` using `RegisterDataMapTypesEvent#register`.
 
-## Syncing
-A synced data map will have its values synced to clients. A data map can be marked as synced using `DataMapType$Builder#synced(Codec<T> networkCodec, boolean mandatory)`.   
-The values of the data map will then be synced using the `networkCodec`.  
-If the `mandatory` flag is set to `true`, clients that do not support the data map (including Vanilla clients) will not be able to connect to the server, nor vice-versa. A non-mandatory data map on the other hand is optional, so it will not prevent any clients from joining.
+然后使用 `RegisterDataMapTypesEvent#register` 将其注册到 `RegisterDataMapTypesEvent`。
+
+## 同步 {#syncing}
+
+同步的数据映射会将其值同步到客户端。可以使用 `DataMapType$Builder#synced(Codec<T> networkCodec, boolean mandatory)` 将数据映射标记为同步。数据映射的值随后会使用 `networkCodec` 同步。如果 `mandatory` 标志设为 `true`，不支持该数据映射的客户端（包括原版客户端）将无法连接到服务器，反之亦然。另一方面，非强制数据映射是可选的，因此不会阻止任何客户端加入。
 
 :::tip
-A separate network codec allows for packet sizes to be smaller, as you can choose what data to send, and in what format. Otherwise the default codec can be used.
+单独的网络 codec 可以让数据包更小，因为你可以选择发送哪些数据以及使用什么格式。否则也可以使用默认 codec。
 :::
 
-## JSON Structure and location
-Data maps are loaded from a JSON file located at `mapNamespace/data_maps/registryNamespace/registryPath/mapPath.json`, where:
-- `mapNamespace` is the namespace of the ID of the data map
-- `mapPath` is the path of the ID of the data map
-- `registryNamespace` is the namespace of the ID of the registry; if the namespace is `minecraft`, this value will be omitted
-- `registryPath` is the path of the ID of the registry
+## JSON 结构和位置 {#json-structure-and-location}
 
-For more information, please [check out the dedicated page](./structure.md).
+数据映射从位于 `mapNamespace/data_maps/registryNamespace/registryPath/mapPath.json` 的 JSON 文件加载，其中：
+- `mapNamespace` 是数据映射 ID 的命名空间
+- `mapPath` 是数据映射 ID 的路径
+- `registryNamespace` 是注册表 ID 的命名空间；如果命名空间为 `minecraft`，则会省略此值
+- `registryPath` 是注册表 ID 的路径
 
-## Usage
-As data maps can be used on any registry, they can be queried through `Holder`s, and not through the actual registry objects.  
-You can query a data map value using `Holder#getData(DataMapType)`. If that object doesn't have a value attached, the method will return `null`.
+更多信息请[查看专门页面][structure]。
+
+## 用法 {#usage}
+
+由于数据映射可用于任何注册表，它们通过 `Holder` 查询，而不是通过实际注册表对象查询。可以使用 `Holder#getData(DataMapType)` 查询数据映射值。如果该对象没有附加值，该方法会返回 `null`。
 
 :::note
-Only reference holders will return a value in that method. `Direct` holders will **not**.  Generally, you will only encounter reference holders (which are returned by methods such as `Registry#wrapAsHolder`, `Registry#getHolder` or the different `builtInRegistryHolder` methods).
+只有 reference holder 会在该方法中返回值。`Direct` holder **不会**。通常，你只会遇到 reference holder（它们由 `Registry#wrapAsHolder`、`Registry#getHolder` 或不同的 `builtInRegistryHolder` 方法返回）。
 :::
 
-To continue the example above, we can implement our intended behaviour as follows:
+继续前面的示例，我们可以这样实现预期行为：
+
 ```java
-@SubscribeEvent  // on the game event bus
+@SubscribeEvent // 在游戏事件总线上
 public static void onItemDrop(final ItemTossEvent event) {
     final ItemStack stack = event.getEntity().getItem();
-    // ItemStack has a getItemHolder method that will return a Holder<Item> which points to the item the stack is of
+    // ItemStack 有一个 getItemHolder 方法，会返回 Holder<Item>，它指向该堆叠所属的物品
     //highlight-next-line
     final DropHealing value = stack.getItemHolder().getData(DROP_HEALING);
-    // Since getData returns null if the item will not have a drop healing value attached, we guard against it being null
+    // 由于如果物品没有附加 drop healing 值，getData 会返回 null，因此我们要防止其为 null
     if (value != null) {
-        // And here we simply use the values
+        // 然后在这里直接使用这些值
         if (event.getPlayer().level().getRandom().nextFloat() > value.chance()) {
             event.getPlayer().heal(value.amount());
         }
@@ -87,20 +90,22 @@ public static void onItemDrop(final ItemTossEvent event) {
 }
 ```
 
-## Advanced data maps
-Advanced data maps are data maps which have additional functionality. Namely, the ability of merging values and selectively removing them, through a remover. Implementing some form of merging and removers is highly recommended for data maps whose values are collection-likes (like `Map`s or `List`s).
+## 高级数据映射 {#advanced-data-maps}
 
-`AdvancedDataMapType` have one more generic besides `T` and `R`: `VR extends DataMapValueRemover<R, T>`. This additional generic allows you to datagen remove objects with increased type safety.
+高级数据映射是拥有额外功能的数据映射。具体来说，它们具备合并值以及通过 remover 选择性移除值的能力。对于值类似集合（如 `Map` 或 `List`）的数据映射，强烈建议实现某种合并和 remover。
 
-### Creation
-You create an `AdvancedDataMapType` using `AdvancedDataMapType#builder`. Unlike the normal builder, the builder returned by that method will have two more methods (`merger` and `remover`), and it will return an `AdvancedDataMapType`. Registration methods remain the same.
+除了 `T` 和 `R` 之外，`AdvancedDataMapType` 还有一个额外泛型：`VR extends DataMapValueRemover<R, T>`。这个额外泛型允许你以更高类型安全性通过数据生成移除对象。
 
-### Mergers
-An advanced data map can provide a `DataMapValueMerger` through `AdvancedDataMapType#merger`. This merger will be used to handle conflicts between data packs that attempt to attach a value to the same object.  
-The merger will be given the two conflicting values, and their sources (as an `Either<TagKey<R>, ResourceKey<R>>` since values can be attached to all entries within a tag, not just individual entries), and is expected to return the value that will actually be attached.  
-Generally, mergers should simply merge the values, and should not perform "hard" overwrites unless necessary (i.e. if merging isn't possible). If a pack wants to bypass the merger, it can do so by specifying the object-level `replace` field.  
+### 创建 {#creation}
 
-Let's imagine a scenario where we have a data map that attaches integers to items:
+可以使用 `AdvancedDataMapType#builder` 创建 `AdvancedDataMapType`。与普通 builder 不同，该方法返回的 builder 会额外拥有两个方法（`merger` 和 `remover`），并会返回 `AdvancedDataMapType`。注册方法保持不变。
+
+### Merger {#mergers}
+
+高级数据映射可以通过 `AdvancedDataMapType#merger` 提供 `DataMapValueMerger`。该 merger 会用于处理多个数据包尝试向同一对象附加值时的冲突。Merger 会收到两个冲突值以及它们的来源（作为 `Either<TagKey<R>, ResourceKey<R>>`，因为值可以附加到标签中的所有条目，而不仅是单个条目），并应返回实际要附加的值。通常，merger 应简单合并这些值，除非必要（即无法合并时），不应执行“硬”覆盖。如果某个包想绕过 merger，可以通过指定对象级 `replace` 字段来实现。
+
+设想一个场景：我们有一个向物品附加整数的数据映射：
+
 ```java
 public class IntMerger implements DataMapValueMerger<Item, Integer> {
     @Override
@@ -110,24 +115,25 @@ public class IntMerger implements DataMapValueMerger<Item, Integer> {
     }
 }
 ```
-The above merger will merge the values if two datapacks attach to the same object. So if the first pack attaches the value `12` to `minecraft:carrot`, and the second pack attaches the value `15` to `minecraft:carrot`, the final value will be `27`. However, if the second pack specifies the object-level `replace` field, the final value will be `15` as the merger won't be invoked.
 
-NeoForge provides some default mergers for merging lists, sets and maps in `DataMapValueMerger`.  
+如果两个数据包附加到同一对象，上面的 merger 会合并这些值。因此，如果第一个包向 `minecraft:carrot` 附加值 `12`，第二个包向 `minecraft:carrot` 附加值 `15`，最终值将为 `27`。不过，如果第二个包指定对象级 `replace` 字段，最终值会是 `15`，因为 merger 不会被调用。
 
-The default merger (`DataMapValueMerger#defaultMerger`) has the typical behaviour you'd expect from normal data packs, where the newest value (which comes from the highest datapack) overwrites the previous value.
+NeoForge 在 `DataMapValueMerger` 中提供了一些用于合并列表、集合和映射的默认 merger。
 
-### Removers
-An advanced data map can provide a `DataMapValueRemover` through `AdvancedDataMapType#remover`. The remover will allow selective removals of data map values, effectively decomposition.  
-While by default a datapack can only remove the whole object attached to a registry entry, with a remover it can remove just speciffic values from the attached object (i.e. just the entry with a given key in the case of a map, or the entry with a specific property in the case of a list).  
+默认 merger（`DataMapValueMerger#defaultMerger`）具有普通数据包中通常预期的行为：最新值（来自最高优先级数据包）会覆盖之前的值。
 
-The codec that is passed to the builder will decode remover instances. These removers will then be given the value currently attached and its source, and are expected to create a new object to replace the old value.  
-Alternatively, an empty `Optional` will lead to the value being completely removed.  
+### Remover {#removers}
 
-An example of a remover that will remove a value with a specific key from a `Map`-based data map:
+高级数据映射可以通过 `AdvancedDataMapType#remover` 提供 `DataMapValueRemover`。Remover 允许选择性移除数据映射值，本质上是一种分解。默认情况下，数据包只能移除附加到注册表条目的整个对象；而有了 remover，它可以只移除附加对象中的特定值（例如，对于 map，移除给定键的条目；对于 list，移除具有特定属性的条目）。
+
+传给 builder 的 codec 会解码 remover 实例。随后，这些 remover 会收到当前附加的值及其来源，并应创建一个新对象替换旧值。或者，空的 `Optional` 会导致该值被完全移除。
+
+以下是一个 remover 示例，它会从基于 `Map` 的数据映射中移除具有特定键的值：
+
 ```java
 public record MapRemover(String key) implements DataMapValueRemover<Item, Map<String, String>> {
     public static final Codec<MapRemover> CODEC = Codec.STRING.xmap(MapRemover::new, MapRemover::key);
-    
+
     @Override
     public Optional<Map<String, String>> remove(Map<String, String> value, Registry<Item> registry, Either<TagKey<Item>, ResourceKey<Item>> source, Item object) {
         final Map<String, String> newMap = new HashMap<>(value);
@@ -137,8 +143,9 @@ public record MapRemover(String key) implements DataMapValueRemover<Item, Map<St
 }
 ```
 
-With the remover above in mind, we're attaching maps of string to string to items. Take the following data map JSON file:
-```js
+考虑上面的 remover，我们正在向物品附加 string 到 string 的映射。看下面的数据映射 JSON 文件：
+
+```json5
 {
     "values": {
         //highlight-start
@@ -150,23 +157,27 @@ With the remover above in mind, we're attaching maps of string to string to item
     }
 }
 ```
-That file will attach the map `[somekey1=value1, somekey2=value2]` to the `minecraft:carrot` item. Now, another datapack can come on top of it and remove just the value with the `somekey1` key, as such:
-```js
+
+该文件会将映射 `[somekey1=value1, somekey2=value2]` 附加到 `minecraft:carrot` 物品。现在，另一个数据包可以叠在它上面，只移除键为 `somekey1` 的值，如下：
+
+```json5
 {
     "remove": {
-        // As the remover is decoded as a string, we can use a string as the value here. If it were decoded as an object, we would have needed to use an object.
+        // 由于 remover 会被解码为字符串，这里可以使用字符串作为值。如果它被解码为对象，则需要使用对象。
         //highlight-next-line
         "minecraft:carrot": "somekey1"
     }
 }
 ```
-After the second datapack is read and applied, the new value attached to the `minecraft:carrot` item will be `[somekey2=value2]`.
 
-## Datagen
-Data maps can be [generated](../resources/index.md#data-generation) through `DataMapProvider`.  
-You should extend that class, and then override the `generate` method to create your entries, similar to tag generation.
+第二个数据包被读取并应用后，附加到 `minecraft:carrot` 物品的新值将为 `[somekey2=value2]`。
 
-Considering the drop healing example from the start, we could generate some values as follows:
+## 数据生成 {#datagen}
+
+数据映射可以通过 `DataMapProvider` [生成][datagen]。你应扩展该类，然后重写 `generate` 方法来创建条目，类似标签生成。
+
+考虑开头的 drop healing 示例，我们可以这样生成一些值：
+
 ```java
 public class DropHealingGen extends DataMapProvider {
 
@@ -176,18 +187,24 @@ public class DropHealingGen extends DataMapProvider {
 
     @Override
     protected void gather() {
-        // In the examples below, we do not need to forcibly replace any value as that's the default behaviour since a merger isn't provided, so the third parameter can be false.
+        // 在下面的示例中，我们不需要强制替换任何值，因为没有提供 merger 时这就是默认行为，所以第三个参数可以为 false。
 
-        // If you were to provide a merger for your data map, then the third parameter will cause the old value to be overwritten if set to true, without invoking the merger
+        // 如果你为数据映射提供了 merger，那么第三个参数在设为 true 时会导致旧值被覆盖，而不会调用 merger
         builder(DROP_HEALING)
-                // Always give entities that drop any item in the minecraft:fox_food tag 12 hearts
-                .add(ItemTags.FOX_FOOD, new DropHealing(12, 1f), false)
-                // Have a 10% chance of healing entities that drop an acacia boat by one point
-                .add(Items.ACACIA_BOAT.builtInRegistryHolder(), new DropHealing(1, 0.1f), false);
+            // 始终让丢弃 minecraft:fox_food 标签中任意物品的实体恢复 12 颗心
+            .add(ItemTags.FOX_FOOD, new DropHealing(12, 1f), false)
+            // 让丢弃金合欢木船的实体有 10% 概率恢复一点生命
+            .add(Items.ACACIA_BOAT.builtInRegistryHolder(), new DropHealing(1, 0.1f), false);
     }
 }
 ```
 
 :::tip
-There are `add` overloads that accept raw `ResourceLocation`s if you want to attach values to objects added by optional dependencies. In that case you should also provide [a loading condition](../resources/server/conditional) through the var-args parameter to avoid crashes.
+如果你想把值附加到可选依赖添加的对象上，有一些 `add` 重载接受原始 `ResourceLocation`。在这种情况下，还应通过可变参数提供[加载条件][conditional]以避免崩溃。
 :::
+
+[events]: ../concepts/events.md
+[codecs]: ../datastorage/codecs.md
+[structure]: ./structure.md
+[datagen]: ../resources/index.md#data-generation
+[conditional]: ../resources/server/conditional.md

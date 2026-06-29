@@ -1,32 +1,32 @@
-# Registering Payloads
+# 注册 Payload {#registering-payloads}
 
-Payloads are a way to send arbitrary data between the client and the server. They are registered using the `PayloadRegistrar` from the `RegisterPayloadHandlersEvent` event.
+Payload 是在客户端与服务器之间发送任意数据的一种方式。它们使用 `RegisterPayloadHandlersEvent` 事件中的 `PayloadRegistrar` 注册。
 
 ```java
-@SubscribeEvent // on the mod event bus
+@SubscribeEvent // 在模组事件总线上
 public static void register(final RegisterPayloadHandlersEvent event) {
-    // Sets the current network version
+    // 设置当前网络版本
     final PayloadRegistrar registrar = event.registrar("1");
 }
 ```
 
-Assuming we want to send the following data:
+假设我们想发送以下数据：
 
 ```java
 public record MyData(String name, int age) {}
 ```
 
-Then we can implement the `CustomPacketPayload` interface to create a payload that can be used to send and receive this data.
+那么我们可以实现 `CustomPacketPayload` 接口，创建一个可用于发送和接收这些数据的 payload。
 
 ```java
 public record MyData(String name, int age) implements CustomPacketPayload {
     
     public static final CustomPacketPayload.Type<MyData> TYPE = new CustomPacketPayload.Type<>(new ResourceLocation("mymod", "my_data"));
 
-    // Each pair of elements defines the stream codec of the element to encode/decode and the getter for the element to encode
-    // 'name' will be encoded and decoded as a string
-    // 'age' will be encoded and decoded as an integer
-    // The final parameter takes in the previous parameters in the order they are provided to construct the payload object
+    // 每一对元素都定义了该元素用于编码/解码的 stream codec，以及用于编码的 getter
+    // 'name' 会作为字符串编码和解码
+    // 'age' 会作为整数编码和解码
+    // 最后一个参数按前面参数提供的顺序接收它们，用于构造 payload 对象
     public static final StreamCodec<ByteBuf, MyData> STREAM_CODEC = StreamCodec.composite(
         ByteBufCodecs.STRING_UTF8,
         MyData::name,
@@ -42,12 +42,12 @@ public record MyData(String name, int age) implements CustomPacketPayload {
 }
 ```
 
-As you can see from the example above the `CustomPacketPayload` interface requires us to implement the `type` method. The `type` method is responsible for returning a unique identifier for this payload. We then also need a reader to register this later on with the `StreamCodec` to read and write the payload data.
+从上面的示例可以看出，`CustomPacketPayload` 接口要求我们实现 `type` 方法。`type` 方法负责返回该 payload 的唯一标识符。随后我们还需要一个读取器，以便稍后和 `StreamCodec` 一起注册，用于读写 payload 数据。
 
-Finally, we can register this payload with the registrar:
+最后，可以用 registrar 注册该 payload：
 
 ```java
-@SubscribeEvent // on the mod event bus
+@SubscribeEvent // 在模组事件总线上
 public static void register(final RegisterPayloadHandlersEvent event) {
     final PayloadRegistrar registrar = event.registrar("1");
     registrar.playBidirectional(
@@ -61,31 +61,32 @@ public static void register(final RegisterPayloadHandlersEvent event) {
 }
 ```
 
-Dissecting the code above we can notice a couple of things:
-- The registrar has `play*` methods, that can be used for registering payloads which are sent during the play phase of the game.
-    - Not visible in this code are the methods `configuration*` and `common*`; however, they can also be used to register payloads for the configuration phase. The `common` method can be used to register payloads for both the configuration and play phase simultaneously.
-- The registrar uses a `*Bidirectional` method, that can be used for registering payloads which are sent to both the logical server and logical client.
-    - Not visible in this code are the methods `*ToClient` and `*ToServer`; however, they can also be used to register payloads to only the logical client or only the logical server, respectively.
-- The type of the payload is used as a unique identifier for the payload.
-- The [stream codec][streamcodec] is used to read and write the payload to and from the buffer sent across the network
-- The payload handler is a callback for when the payload arrives on one of the logical sides.
-    - If a `*Bidirectional` method is used, a `DirectionalPayloadHandler` can be used to provide two separate payload handlers for each of the logical sides.
+拆解上面的代码，可以注意到几件事：
 
-Now that we have registered the payload we need to implement a handler. For this example we will specifically take a look at the client side handler, however the server side handler is very similar.
+- registrar 拥有 `play*` 方法，可用于注册在游戏 play 阶段发送的 payload。
+    - 这段代码中没有展示 `configuration*` 和 `common*` 方法；不过，它们也可用于注册配置阶段的 payload。`common` 方法可以同时为配置阶段和 play 阶段注册 payload。
+- registrar 使用 `*Bidirectional` 方法，可用于注册会发送到逻辑服务器和逻辑客户端两侧的 payload。
+    - 这段代码中没有展示 `*ToClient` 和 `*ToServer` 方法；不过，它们也可以分别用于只注册发送到逻辑客户端或只发送到逻辑服务器的 payload。
+- payload 的类型会作为该 payload 的唯一标识符。
+- [stream codec][streamcodec] 用于从跨网络发送的缓冲区中读取 payload，或将 payload 写入该缓冲区。
+- payload 处理器是在 payload 到达某个逻辑侧时调用的回调。
+    - 如果使用 `*Bidirectional` 方法，可以使用 `DirectionalPayloadHandler` 为每个逻辑侧提供两个独立的 payload 处理器。
+
+现在已经注册了 payload，我们需要实现处理器。此示例中我们会专门查看客户端侧处理器，不过服务器侧处理器非常相似。
 
 ```java
 public class ClientPayloadHandler {
     
     public static void handleData(final MyData data, final IPayloadContext context) {
-        // Do something with the data, on the network thread
+        // 在网络线程上对数据做一些事情
         blah(data.name());
         
-        // Do something with the data, on the main thread
+        // 在主线程上对数据做一些事情
         context.enqueueWork(() -> {
             blah(data.age());
         })
         .exceptionally(e -> {
-            // Handle exception
+            // 处理异常
             context.disconnect(Component.translatable("my_mod.networking.failed", e.getMessage()));
             return null;
         });
@@ -93,42 +94,42 @@ public class ClientPayloadHandler {
 }
 ```
 
-Here a couple of things are of note:
+这里有几件事值得注意：
 
-- The handling method here gets the payload, and a contextual object.
-- The handler of the payload method is invoked on the networking thread, so it is important to do all the heavy work here, instead of blocking the main game thread.
-- If you want to run code on the main game thread you can use `enqueueWork` to submit a task to the main thread.
-    - The method will return a `CompletableFuture` that will be completed on the main thread.
-    - Notice: A `CompletableFuture` is returned, this means that you can chain multiple tasks together, and handle exceptions in a single place.
-    - If you do not handle the exception in the `CompletableFuture` then it will be swallowed, **and you will not be notified of it**.
+- 这里的处理方法会获得 payload 和一个上下文对象。
+- payload 方法的处理器会在网络线程上调用，因此最好在这里完成所有繁重工作，而不是阻塞游戏主线程。
+- 如果想在游戏主线程上运行代码，可以使用 `enqueueWork` 向主线程提交任务。
+    - 该方法会返回一个 `CompletableFuture`，它将在主线程上完成。
+    - 注意：返回的是 `CompletableFuture`，这意味着你可以把多个任务串联在一起，并在一个位置处理异常。
+    - 如果你没有处理 `CompletableFuture` 中的异常，它会被吞掉，**并且你不会收到任何通知**。
 
-With your own payloads you can then use those to configure the client and server using [Configuration Tasks][configuration].
+有了自己的 payload 后，就可以用它们通过[配置任务][configuration]配置客户端和服务器。
 
-## Sending Payloads
+## 发送 Payload {#sending-payloads}
 
-`CustomPacketPayload`s are sent across the network using vanilla's packet system by wrapping the payload via `ServerboundCustomPayloadPacket` when sending to the server, or `ClientboundCustomPayloadPacket` when sending to the client. Payloads sent to the client can only contain at most 1 MiB of data while payloads to the server can only contain less than 32 KiB. 
+`CustomPacketPayload` 会通过原版数据包系统跨网络发送：发送到服务器时，payload 会被包装为 `ServerboundCustomPayloadPacket`；发送到客户端时，会被包装为 `ClientboundCustomPayloadPacket`。发送到客户端的 payload 最多只能包含 1 MiB 数据，而发送到服务器的 payload 必须小于 32 KiB。
 
-All payloads are sent via `Connection#send` with some level of abstraction; however, it is generally inconvenient to call these methods if you want to send packets to multiple people based on a given condition. Therefore, `PacketDistributor` contains a number of convenience implementations to send payloads. There is only one method to send packets to the server (`sendToServer`); however, there are numerous methods to send packets to the client depending on which players should receive the payload.
+所有 payload 都会以某种抽象层级通过 `Connection#send` 发送；不过，如果你想根据给定条件向多个人发送数据包，直接调用这些方法通常不方便。因此，`PacketDistributor` 包含了许多用于发送 payload 的便捷实现。发送到服务器只有一个方法（`sendToServer`）；但发送到客户端则有许多方法，取决于哪些玩家应接收该 payload。
 
 ```java
-// ON THE CLIENT
+// 在客户端
 
-// Send payload to server
+// 向服务器发送 payload
 PacketDistributor.sendToServer(new MyData(...));
 
-// ON THE SERVER
+// 在服务器
 
-// Send to one player (ServerPlayer serverPlayer)
+// 发送给一个玩家（ServerPlayer serverPlayer）
 PacketDistributor.sendToPlayer(serverPlayer, new MyData(...));
 
-/// Send to all players tracking this chunk (ServerLevel serverLevel, ChunkPos chunkPos)
+/// 发送给正在追踪该区块的所有玩家（ServerLevel serverLevel, ChunkPos chunkPos）
 PacketDistributor.sendToPlayersTrackingChunk(serverLevel, chunkPos, new MyData(...));
 
-/// Send to all connected players
+/// 发送给所有已连接玩家
 PacketDistributor.sendToAllPlayers(new MyData(...));
 ```
 
-See the `PacketDistributor` class for more implementations.
+更多实现请参阅 `PacketDistributor` 类。
 
 [configuration]: ./configuration-tasks.md
 [streamcodec]: ./streamcodecs.md

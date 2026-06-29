@@ -1,25 +1,25 @@
-# Textures
+# 纹理 {#textures}
 
-All textures in Minecraft are PNG files located within a namespace's `textures` folder. JPG, GIF and other image formats are not supported. The path of [resource locations][rl] referring to textures is generally relative to the `textures` folder, so for example, the resource location `examplemod:block/example_block` refers to the texture file at `assets/examplemod/textures/block/example_block.png`.
+Minecraft 中的所有纹理都是位于某个命名空间的 `textures` 文件夹内的 PNG 文件。不支持 JPG、GIF 和其他图像格式。引用纹理的[资源位置][rl]路径通常相对于 `textures` 文件夹，因此，例如资源位置 `examplemod:block/example_block` 指向的纹理文件是 `assets/examplemod/textures/block/example_block.png`。
 
-Textures should generally be in sizes that are powers of two, for example 16x16 or 32x32. Unlike older versions, modern Minecraft natively supports block and item texture sizes greater than 16x16. For textures that are not in powers of two that you render yourself anyway (for example GUI backgrounds), create an empty file in the next available power-of-two size (often 256x256), and add your texture in the top left corner of that file, leaving the rest of the file empty. The actual size of the drawn texture can then be set in the code that uses the texture.
+纹理尺寸通常应为 2 的幂，例如 16x16 或 32x32。与旧版本不同，现代 Minecraft 原生支持大于 16x16 的方块和物品纹理尺寸。对于不是 2 的幂、但你无论如何都会自己渲染的纹理（例如 GUI 背景），请创建一个大小为下一个可用 2 的幂的空文件（通常为 256x256），并把纹理放在该文件左上角，其余部分保持为空。实际绘制纹理的尺寸随后可以在使用该纹理的代码中设置。
 
-## Texture Metadata
+## 纹理元数据 {#texture-metadata}
 
-Texture metadata can be specified in a file named exactly the same as the texture, with an additional `.mcmeta` suffix. For example, an animated texture at `textures/block/example.png` would need an accompanying `textures/block/example.png.mcmeta` file. The `.mcmeta` file has the following format (all optional):
+纹理元数据可以在一个与纹理同名、但额外带有 `.mcmeta` 后缀的文件中指定。例如，位于 `textures/block/example.png` 的动画纹理需要一个配套的 `textures/block/example.png.mcmeta` 文件。`.mcmeta` 文件格式如下（全部可选）：
 
 ```json5
 {
-    // Whether the texture will be blurred if needed. Defaults to false.
-    // Currently specified by the codec, but unused otherwise both in the files and in code.
+    // 如果需要，纹理是否会被模糊处理。默认为 false。
+    // 目前由 codec 指定，但除此之外在文件和代码中都未使用。
     "blur": true,
-    // Whether the texture will be clamped if needed. Defaults to false.
-    // Currently specified by the codec, but unused otherwise both in the files and in code.
+    // 如果需要，纹理是否会被钳制。默认为 false。
+    // 目前由 codec 指定，但除此之外在文件和代码中都未使用。
     "clamp": true,
     "gui": {
-        // Specifies how the texture will be scaled if needed. Can be one of these three:
+        // 指定需要时纹理如何缩放。可以是以下三者之一：
         "scaling": {
-            "type": "stretch" // default
+            "type": "stretch" // 默认值
         },
         "scaling": {
             "type": "tile",
@@ -27,11 +27,11 @@ Texture metadata can be specified in a file named exactly the same as the textur
             "height": 16
         },
         "scaling": {
-            // Like "tile", but allows specifying the border offsets.
+            // 类似 "tile"，但允许指定边框偏移。
             "type": "nine_slice",
             "width": 16,
             "height": 16,
-            // May also be a single int that is used as the value for all four sides.
+            // 也可以是单个 int，此时会作为四个边的值。
             "border": {
                 "left": 0,
                 "top": 0,
@@ -40,27 +40,27 @@ Texture metadata can be specified in a file named exactly the same as the textur
             }
         }
     },
-    // See below.
+    // 见下文。
     "animation": {}
 }
 ```
 
-## Animated Textures
+## 动画纹理 {#animated-textures}
 
-Minecraft natively supports animated textures for blocks and items. Animated textures consist of a texture file where the different animation stages are located below each other (for example, an animated 16x16 texture with 8 phases would be represented through a 16x128 PNG file).
+Minecraft 原生支持方块和物品的动画纹理。动画纹理由一个纹理文件组成，其中不同动画阶段按上下排列。例如，一个带 8 个阶段的 16x16 动画纹理会表示为一个 16x128 的 PNG 文件。
 
-To actually be animated and not just be displayed as a distorted texture, there must be an `animation` object in the texture metadata. The sub-object can be empty, but may contain the following optional entries:
+若要真正进行动画播放，而不是仅作为扭曲的纹理显示，纹理元数据中必须存在一个 `animation` 对象。该子对象可以为空，但也可以包含以下可选条目：
 
 ```json5
 {
     "animation": {
-        // A custom order in which the frames are played. If omitted, the frames are played top to bottom.
+        // 帧播放的自定义顺序。如果省略，则从上到下播放。
         "frames": [1, 0],
-        // How long one frame stays before switching to the next animation stage, in frames. Defaults to 1.
+        // 一帧在切换到下一个动画阶段前停留多久，单位为帧。默认为 1。
         "frametime": 5,
-        // Whether to interpolate between animation stages. Defaults to false.
+        // 是否在动画阶段之间插值。默认为 false。
         "interpolate": true,
-        // Width and height of one animation stage. If omitted, uses the texture width for both of these.
+        // 一个动画阶段的宽度和高度。如果省略，两者都使用纹理宽度。
         "width": 12,
         "height": 12
     }

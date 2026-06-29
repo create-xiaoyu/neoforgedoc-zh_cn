@@ -1,28 +1,28 @@
-# Ingredients
+# Ingredient {#ingredients}
 
-`Ingredient`s are predicate handlers for item-based inputs which check whether a certain `ItemStack` meets the condition to be a valid input in a recipe. All [vanilla recipes][recipes] that take inputs use an `Ingredient` or a list of `Ingredient`s, which is then merged into a single `Ingredient`.
+`Ingredient` 是面向物品输入的谓词处理器，用于检查某个 `ItemStack` 是否满足作为配方有效输入的条件。所有接收输入的[原版配方][recipes]都会使用一个 `Ingredient` 或一个 `Ingredient` 列表，后者随后会合并为单个 `Ingredient`。
 
-## Custom Ingredients
+## 自定义 Ingredient {#custom-ingredients}
 
-Custom ingredients can be specified by setting `type` to the name of the [ingredient's serializer][serializer], with the exception of [compound ingredients][compound]. When no type is specified, `type` defaults to the vanilla ingredient `minecraft:item`. Custom ingredients can also easily be used in [data generation][datagen].
+可以通过将 `type` 设置为 [ingredient 序列化器][serializer]的名称来指定自定义 ingredient，但[复合 ingredient][compound] 例外。未指定 type 时，`type` 默认为原版 ingredient `minecraft:item`。自定义 ingredient 也可以轻松用于[数据生成][datagen]。
 
-### NeoForge Types
+### NeoForge 类型 {#neoforge-types}
 
-NeoForge provides a few additional `Ingredient` types for programmers to implement. 
+NeoForge 提供了一些额外的 `Ingredient` 类型供程序员实现。
 
 #### CompoundIngredient
 
-Though they are functionally identical, Compound ingredients replaces the way one would implement a list of ingredients would in a recipe. They work as a set OR where the passed in stack must be within at least one of the supplied ingredients. This change was made to allow custom ingredients to work correctly within lists. As such, **no type** needs to be specified.
+虽然功能上相同，但复合 ingredient 会替代在配方中实现 ingredient 列表的方式。它们作为集合 OR 工作，传入的堆叠必须至少属于所提供 ingredient 中的一个。进行此更改是为了让自定义 ingredient 能在列表中正确工作。因此，**不需要**指定 type。
 
 ```js
-// For some input
+// 对于某个输入
 [
-  // At least one of these ingredients must match to succeed
+  // 这些 ingredient 中至少有一个必须匹配才会成功
   {
     // Ingredient
   },
   {
-    // Custom ingredient
+    // 自定义 ingredient
     "type": "examplemod:example_ingredient"
   }
 ]
@@ -30,30 +30,30 @@ Though they are functionally identical, Compound ingredients replaces the way on
 
 #### StrictNBTIngredient
 
-`StrictNBTIngredient`s compare the item, damage, and the share tags (as defined by `IForgeItem#getShareTag`) on an `ItemStack` for exact equivalency. This can be used by specifying the `type` as `forge:nbt`.
+`StrictNBTIngredient` 会比较 `ItemStack` 上的物品、伤害值和 share tag（由 `IForgeItem#getShareTag` 定义），要求完全等价。可以通过将 `type` 指定为 `forge:nbt` 来使用它。
 
 ```js
-// For some input
+// 对于某个输入
 {
   "type": "forge:nbt",
   "item": "examplemod:example_item",
   "nbt": {
-    // Add nbt data (must match exactly what is on the stack)
+    // 添加 nbt 数据（必须与堆叠上的数据完全匹配）
   }
 }
 ```
 
 ### PartialNBTIngredient
 
-`PartialNBTIngredient`s are a looser version of [`StrictNBTIngredient`][nbt] as they compare against a single or set of items and only keys specified within the share tag (as defined by `IForgeItem#getShareTag`). This can be used by specifying the `type` as `forge:partial_nbt`.
+`PartialNBTIngredient` 是 [`StrictNBTIngredient`][nbt] 的较宽松版本，因为它会对单个或一组物品进行比较，并且只比较 share tag（由 `IForgeItem#getShareTag` 定义）中指定的键。可以通过将 `type` 指定为 `forge:partial_nbt` 来使用它。
 
 ```js
-// For some input
+// 对于某个输入
 {
   "type": "forge:partial_nbt",
 
-  // Either 'item' or 'items' must be specified
-  // If both are specified, only 'item' will be read
+  // 必须指定 'item' 或 'items'
+  // 如果两者都指定，只会读取 'item'
   "item": "examplemod:example_item",
   "items": [
     "examplemod:example_item",
@@ -62,8 +62,8 @@ Though they are functionally identical, Compound ingredients replaces the way on
   ],
 
   "nbt": {
-    // Checks only for equivalency on 'key1' and 'key2'
-    // All other keys in the stack will not be checked
+    // 只检查 'key1' 和 'key2' 是否等价
+    // 堆叠中的所有其他键都不会被检查
     "key1": "data1",
     "key2": {
       // Data 2
@@ -74,14 +74,14 @@ Though they are functionally identical, Compound ingredients replaces the way on
 
 ### IntersectionIngredient
 
-`IntersectionIngredient`s work as a set AND where the passed in stack must match all supplied ingredients. There must be at least two ingredients supplied to this. This can be used by specifying the `type` as `forge:intersection`.
+`IntersectionIngredient` 作为集合 AND 工作，传入的堆叠必须匹配所有提供的 ingredient。这里必须至少提供两个 ingredient。可以通过将 `type` 指定为 `forge:intersection` 来使用它。
 
 ```js
-// For some input
+// 对于某个输入
 {
   "type": "forge:intersection",
 
-  // All of these ingredients must return true to succeed
+  // 所有这些 ingredient 都必须返回 true 才会成功
   "children": [
     {
       // Ingredient 1
@@ -96,68 +96,68 @@ Though they are functionally identical, Compound ingredients replaces the way on
 
 ### DifferenceIngredient
 
-`DifferenceIngredient`s work as a set subtraction (SUB) where the passed in stack must match the first ingredient but must not match the second ingredient. This can be used by specifying the `type` as `forge:difference`.
+`DifferenceIngredient` 作为集合减法（SUB）工作，传入的堆叠必须匹配第一个 ingredient，但不得匹配第二个 ingredient。可以通过将 `type` 指定为 `forge:difference` 来使用它。
 
 ```js
-// For some input
+// 对于某个输入
 {
   "type": "forge:difference",
   "base": {
-    // Ingredient the stack is in
+    // 堆叠属于的 ingredient
   },
   "subtracted": {
-    // Ingredient the stack is NOT in
+    // 堆叠不属于的 ingredient
   }
 }
 ```
 
-## Creating Custom Ingredients
+## 创建自定义 Ingredient {#creating-custom-ingredients}
 
-Custom ingredients can be created by implementing `IIngredientSerializer` for the created `Ingredient` subclass.
+可以通过为创建的 `Ingredient` 子类实现 `IIngredientSerializer` 来创建自定义 ingredient。
 
 :::tip
-Custom ingredients should subclass `AbstractIngredient` as it provides some useful abstractions for ease of implementation.
+自定义 ingredient 应继承 `AbstractIngredient`，因为它提供了一些有用抽象，便于实现。
 :::
 
-### Ingredient Subclass
+### Ingredient 子类 {#ingredient-subclass}
 
-There are three important methods to implement for each ingredient subclass:
+每个 ingredient 子类需要实现三个重要方法：
 
- Method       | Description
- :---:        | :---
-getSerializer | Returns the [serializer] used to read and write the ingredient.
-test          | Returns true if the input is valid for this ingredient.
-isSimple      | Returns false if the ingredient matches on the stack's tag. `AbstractIngredient` subclasses will need to define this behavior, while `Ingredient` subclasses return `true` by default.
+ 方法          | 描述
+ :---:         | :---
+getSerializer  | 返回用于读取和写入 ingredient 的[序列化器][serializer]。
+test           | 如果输入对此 ingredient 有效，则返回 true。
+isSimple       | 如果 ingredient 会匹配堆叠的标签，则返回 false。`AbstractIngredient` 子类需要定义此行为，而 `Ingredient` 子类默认返回 `true`。
 
-All other defined methods are left as an exercise to the reader to use as required for the ingredient subclass.
+所有其他已定义方法都留给读者根据 ingredient 子类需要自行使用。
 
 ### IIngredientSerializer
 
-`IIngredientSerializer` subtypes must implement three methods:
+`IIngredientSerializer` 子类型必须实现三个方法：
 
- Method         | Description
- :---:          | :---
-parse (JSON)    | Converts a `JsonObject` to an `Ingredient`.
-parse (Network) | Reads the network buffer to decode an `Ingredient`.
-write           | Writes an `Ingredient` to the network buffer.
+ 方法            | 描述
+ :---:           | :---
+parse (JSON)     | 将 `JsonObject` 转换为 `Ingredient`。
+parse (Network)  | 读取网络缓冲区以解码 `Ingredient`。
+write            | 将 `Ingredient` 写入网络缓冲区。
 
-Additionally, `Ingredient` subclasses should implement `Ingredient#toJson` for use with [data generation][datagen]. `AbstractIngredient` subclasses make `#toJson` an abstract method requiring the method to be implemented.
+此外，`Ingredient` 子类应实现 `Ingredient#toJson`，以便用于[数据生成][datagen]。`AbstractIngredient` 子类会将 `#toJson` 设为抽象方法，要求实现该方法。
 
-Afterwards, a static instance should be declared to hold the initialized serializer and then registered using `CraftingHelper#register` either during the `RegisterEvent` for `RecipeSerializer`s or during `FMLCommonSetupEvent`. The `Ingredient` subclass return the static instance of the serializer in `Ingredient#getSerializer`.
+之后，应声明一个静态实例来保存初始化后的序列化器，然后使用 `CraftingHelper#register` 注册它，注册可以在 `RecipeSerializer` 的 `RegisterEvent` 期间完成，也可以在 `FMLCommonSetupEvent` 期间完成。`Ingredient` 子类会在 `Ingredient#getSerializer` 中返回该序列化器的静态实例。
 
 ```java
-// In some serializer class
+// 在某个序列化器类中
 public static final ExampleIngredientSerializer INSTANCE = new ExampleIngredientSerializer();
 
-// In some event handler class
-@SubscribeEvent // on the mod event bus
+// 在某个事件处理器类中
+@SubscribeEvent // 在模组事件总线上
 public static void registerSerializers(RegisterEvent event) {
   event.register(ForgeRegistries.Keys.RECIPE_SERIALIZERS,
     helper -> CraftingHelper.register(registryName, INSTANCE)
   );
 }
 
-// In some ingredient subclass
+// 在某个 ingredient 子类中
 @Override
 public IIngredientSerializer<? extends Ingredient> getSerializer() {
   return INSTANCE;
@@ -165,7 +165,7 @@ public IIngredientSerializer<? extends Ingredient> getSerializer() {
 ```
 
 :::tip
-If using `FMLCommonSetupEvent` to register an ingredient serializer, it must be enqueued to the synchronous work queue via `FMLCommonSetupEvent#enqueueWork` as `CraftingHelper#register` is not thread-safe.
+如果使用 `FMLCommonSetupEvent` 注册 ingredient 序列化器，必须通过 `FMLCommonSetupEvent#enqueueWork` 将其加入同步工作队列，因为 `CraftingHelper#register` 不是线程安全的。
 :::
 
 [recipes]: https://minecraft.wiki/w/Recipe#List_of_recipe_types

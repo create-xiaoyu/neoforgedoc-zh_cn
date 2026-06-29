@@ -1,72 +1,77 @@
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
-# Client Items
+# 客户端物品
 
-Client Items are the in-code representation of how an `ItemStack` should be rendered within the game, specifying what models to use given what state. The client items are located within the `items` subdirectory within the [`assets` folder][assets], specified by the relative location within `DataComponents#ITEM_MODEL`. By default, this is the registry name of the object (e.g. `minecraft:apple` would be located at `assets/minecraft/items/apple.json` by default).
+客户端物品是在代码中表示 `ItemStack` 应如何提交给游戏进行渲染的对象，它会指定在给定状态下使用哪些模型。客户端物品位于 [`assets` 文件夹][assets]内的 `items` 子目录中，位置由 `DataComponents#ITEM_MODEL` 中的相对位置指定。默认情况下，这就是对象的注册名（例如，`minecraft:apple` 默认位于 `assets/minecraft/items/apple.json`）。
 
-The client items are stored within the `ModelManager`, which can be accessed through `Minecraft.getInstance().modelManager`. Then, you can call `ModelManager#getItemModel` or `getItemProperties` to get the client item information by its [`ResourceLocation`][rl].
+客户端物品存储在 `ModelManager` 中，可通过 `Minecraft.getInstance().modelManager` 访问。然后，你可以调用 `ModelManager#getItemModel` 或 `getItemProperties`，通过其 [`Identifier`][rl] 获取客户端物品信息。
 
 :::warning
-These are not to be confused with the actual [models that are baked and actually rendered][models] in-game.
+不要把它们与游戏中实际[被烘焙并实际渲染的模型][models]混淆。
 :::
 
-## Overview
+## 概览
 
-The JSON of a client item can be broken into two parts: the model, defined by `model`; and the properties, defined by `properties`. The `model` is responsible for defining what model JSONs to use when rendering the `ItemStack` in a given context. The `properties`, on the other hand, is responsible for settings used by the renderer.
+客户端物品的 JSON 可以分为两部分：由 `model` 定义的模型，以及由 `properties` 定义的属性。`model` 负责定义在给定上下文中提交 `ItemStack` 进行渲染时要使用哪些模型 JSON。另一方面，`properties` 负责渲染器使用的设置。
 
 <Tabs>
 <TabItem value="json" label="JSON" default>
 
 ```json5
-// For some item 'examplemod:example_item'
-// JSON at 'assets/examplemod/items/example_item.json'
+// 对某个物品 'examplemod:example_item'
+// JSON 位于 'assets/examplemod/items/example_item.json'
 {
-    // Defines the model to render
+    // 定义要提交给渲染器的模型
     "model": {
         "type": "minecraft:model",
-        // Points to a model JSON relative to the 'models' directory
-        // Located at 'assets/examplemod/models/item/example_item.json'
+        // 指向相对于 'models' 目录的模型 JSON
+        // 位于 'assets/examplemod/models/item/example_item.json'
         "model": "examplemod:item/example_item"
     },
-    // Defines some settings to use during the rendering process
+    // 定义渲染过程中使用的一些设置
     "properties": {
-        // When false, disables the animation where the item is raised
-        // up towards its normal position on item swap
+        // 为 false 时，禁用物品切换时向上抬到正常位置的动画
         "hand_animation_on_swap": false,
-        // When true, allows the model to render outside its defined
-        // slot bounds (defined in GuiItemRenderState#bounds) in a GUI
-        // instead of being scissored
-        "oversized_in_gui": false
+        // 为 true 时，允许模型在 GUI 中渲染到其定义的槽位边界
+        // （定义于 GuiItemRenderState#bounds）之外，
+        // 而不是被裁剪
+        "oversized_in_gui": false,
+        // 对切换时手的高度应用的标量
+        "swap_animation_scale": 1.0
     }
 }
 ```
 
 </TabItem>
 
-<TabItem value="datagen" label="Datagen">
+<TabItem value="datagen" label="数据生成">
 
 ```java
-// Assume there is some DeferredItem<Item> EXAMPLE_ITEM
-// Within an extended ModelProvider
+// 假设存在某个 DeferredItem<Item> EXAMPLE_ITEM
+// 位于扩展后的 ModelProvider 中
 @Override
 protected void registerModels(BlockModelGenerators blockModels, ItemModelGenerators itemModels) {
     itemModels.itemModelOutput.register(
         EXAMPLE_ITEM.get(),
-        new ClientItem(
-            // Defines the model to render
-            new BlockModelWrapper.Unbaked(
-                // Points to a model JSON relative to the 'models' directory
-                // Located at 'assets/examplemod/models/item/example_item.json'
-                ModelLocationUtils.getModelLocation(EXAMPLE_ITEM.get()),
-                Collections.emptyList()
-            ),
-            // Defines some settings to use during the rendering process
-            new ClientItem.Properties(
-                // When false, disables the animation where the item is raised
-                // up towards its normal position on item swap
-                false
-            )
+        // 定义要提交给渲染器的模型
+        new CuboidItemModelWrapper.Unbaked(
+            // 指向相对于 'models' 目录的模型 JSON
+            // 位于 'assets/examplemod/models/item/example_item.json'
+            ModelLocationUtils.getModelLocation(EXAMPLE_ITEM.get()),
+            Optional.empty(),
+            Collections.emptyList()
+        ),
+        // 定义渲染过程中使用的一些设置
+        new ClientItem.Properties(
+            // 为 false 时，禁用物品切换时向上抬到正常位置的动画
+            false,
+            // 为 true 时，允许模型在 GUI 中渲染到其定义的槽位边界
+            // （定义于 GuiItemRenderState#bounds）之外，
+            // 而不是被裁剪
+            false,
+            // 对切换时手的高度应用的标量
+            1.0F
         )
     );
 }
@@ -75,23 +80,23 @@ protected void registerModels(BlockModelGenerators blockModels, ItemModelGenerat
 </TabItem>
 </Tabs>
 
-More information about how item models are rendered can be found [below][itemmodel].
+关于物品模型如何提交给渲染器的更多信息可在[下文][itemmodel]找到。
 
-## A Basic Model
+## 基础模型 {#a-basic-model}
 
-The `type` field within `model` determines how to choose the model to render for the item. The simplest type is handled by `minecraft:model` (or `BlockModelWrapper`), which functionally defines the model JSON to render, relative to the `models` directory (e.g. `assets/<namespace>/models/<path>.json`).
+`model` 内的 `type` 字段决定如何选择要为物品提交渲染的模型。最简单的类型由 `minecraft:model`（或 `CuboidItemModelWrapper`）处理，它在功能上定义了要提交渲染的模型 JSON，位置相对于 `models` 目录（例如 `assets/<namespace>/models/<path>.json`）。
 
 <Tabs>
 <TabItem value="json" label="JSON" default>
 
 ```json5
-// For some item 'examplemod:example_item'
-// JSON at 'assets/examplemod/items/example_item.json'
+// 对某个物品 'examplemod:example_item'
+// JSON 位于 'assets/examplemod/items/example_item.json'
 {
     "model": {
         "type": "minecraft:model",
-        // Points to a model JSON relative to the 'models' directory
-        // Located at 'assets/examplemod/models/item/example_item.json'
+        // 指向相对于 'models' 目录的模型 JSON
+        // 位于 'assets/examplemod/models/item/example_item.json'
         "model": "examplemod:item/example_item"
     }
 }
@@ -99,19 +104,20 @@ The `type` field within `model` determines how to choose the model to render for
 
 </TabItem>
 
-<TabItem value="datagen" label="Datagen">
+<TabItem value="datagen" label="数据生成">
 
 ```java
-// Assume there is some DeferredItem<Item> EXAMPLE_ITEM
-// Within an extended ModelProvider
+// 假设存在某个 DeferredItem<Item> EXAMPLE_ITEM
+// 位于扩展后的 ModelProvider 中
 @Override
 protected void registerModels(BlockModelGenerators blockModels, ItemModelGenerators itemModels) {
     itemModels.itemModelOutput.accept(
         EXAMPLE_ITEM.get(),
-        new BlockModelWrapper.Unbaked(
-            // Points to a model JSON relative to the 'models' directory
-            // Located at 'assets/examplemod/models/item/example_item.json'
+        new CuboidItemModelWrapper.Unbaked(
+            // 指向相对于 'models' 目录的模型 JSON
+            // 位于 'assets/examplemod/models/item/example_item.json'
             ModelLocationUtils.getModelLocation(EXAMPLE_ITEM.get()),
+            Optional.empty(),
             Collections.emptyList()
         )
     );
@@ -121,34 +127,122 @@ protected void registerModels(BlockModelGenerators blockModels, ItemModelGenerat
 </TabItem>
 </Tabs>
 
-### Tinting
+### 局部变换
 
-Like most models, client items can change the color of the specified texture based on the properties of the stack. As such, the `minecraft:model` type has the `tints` field to define the opaque colors to apply. These are known as `ItemTintSource`s, which are defined in `ItemTintSources`. They also have a `type` field to define which source to use. The `tintindex` they are applied to is specified by their index within the list.
+大多数客户端物品模型都可以为物品模型指定一个 `Transformation`，类似模型 JSON。这些 `Transformation` 会在关联显示上下文的模型 JSON 变换之后应用。它通过 `minecraft:model` 类型的 `transformation` 字段设置。
 
 <Tabs>
 <TabItem value="json" label="JSON" default>
 
 ```json5
-// For some item 'examplemod:example_item'
-// JSON at 'assets/examplemod/items/example_item.json'
+// 对某个物品 'examplemod:example_item'
+// JSON 位于 'assets/examplemod/items/example_item.json'
 {
     "model": {
         "type": "minecraft:model",
-        // Points to 'assets/examplemod/models/item/example_item.json'
+        // 指向 'assets/examplemod/models/item/example_item.json'
         "model": "examplemod:item/example_item",
-        // A list of tints to apply
+        // 在模型 JSON 变换之后应用的变换。
+        "transformation": {
+            // 客户端物品的平移，指定为 `[x, y, z]`。
+            "translation": [
+                0.5,
+                0.0,
+                0.5
+            ],
+            // 客户端物品的初始旋转，指定为：
+            // - `[x, y, z, w]`
+            // - { angle, [x, y, z] rotation axis }
+            "left_rotation": [
+                1.0,
+                0.0,
+                0.0,
+                0.0
+            ],
+            // 客户端物品的缩放，指定为 `[x, y, z]`。
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            // 客户端物品在缩放后的旋转，指定为：
+            // - `[x, y, z, w]`
+            // - { angle, [x, y, z] rotation axis }
+            "right_rotation": {
+                "angle": 0,
+                "axis": [
+                    0.0,
+                    0.0,
+                    0.0
+                ]
+            }
+        }
+    }
+}
+```
+
+</TabItem>
+
+<TabItem value="datagen" label="数据生成">
+
+```java
+// 假设存在某个 DeferredItem<Item> EXAMPLE_ITEM
+// 位于扩展后的 ModelProvider 中
+@Override
+protected void registerModels(BlockModelGenerators blockModels, ItemModelGenerators itemModels) {
+    itemModels.itemModelOutput.accept(
+        EXAMPLE_ITEM.get(),
+        new CuboidItemModelWrapper.Unbaked(
+            // 指向 'assets/examplemod/models/item/example_item.json'
+            ModelLocationUtils.getModelLocation(EXAMPLE_ITEM.get()),
+            // 在模型 JSON 变换之后应用的变换。
+            Optional.of(new Transformation(
+                // 客户端物品的平移。
+                new Vector3f(0.5f, 0f, 0.5f),
+                // 客户端物品的初始旋转。
+                new Quaternionf(1f, 0f, 0f, 0f),
+                // 客户端物品的缩放。
+                new Vector3f(1f, 1f, 1f),
+                // 客户端物品在缩放后的旋转。
+                new Quaternionf(new AxisAngle4f(0f, 0f, 0f, 0f))
+            )),
+            Collections.emptyList()
+        )
+    );
+}
+```
+
+</TabItem>
+</Tabs>
+
+### 着色 {#tinting}
+
+与大多数模型一样，客户端物品可以根据堆叠属性改变指定纹理的颜色。因此，`minecraft:model` 类型拥有 `tints` 字段，用来定义要应用的不透明颜色。这些称为 `ItemTintSource`，定义于 `ItemTintSources`。它们也拥有一个 `type` 字段，用来定义要使用哪个来源。它们应用到的 `tintindex` 由它们在列表中的索引指定。
+
+<Tabs>
+<TabItem value="json" label="JSON" default>
+
+```json5
+// 对某个物品 'examplemod:example_item'
+// JSON 位于 'assets/examplemod/items/example_item.json'
+{
+    "model": {
+        "type": "minecraft:model",
+        // 指向 'assets/examplemod/models/item/example_item.json'
+        "model": "examplemod:item/example_item",
+        // 要应用的着色列表
         "tints": [
             {
-                // For when tintindex: 0
+                // 当 tintindex: 0 时
                 "type": "minecraft:constant",
-                // 0x00FF00 (or pure green)
+                // 0x00FF00（或纯绿色）
                 "value": 65280
             },
             {
-                // For when tintindex: 1
+                // 当 tintindex: 1 时
                 "type": "minecraft:dye",
-                // 0x0000FF (or pure blue)
-                // Only is called if `DataComponents#DYED_COLOR` is not set
+                // 0x0000FF（或纯蓝色）
+                // 仅在未设置 `DataComponents#DYED_COLOR` 时调用
                 "default": 255
             }
         ]
@@ -158,29 +252,30 @@ Like most models, client items can change the color of the specified texture bas
 
 </TabItem>
 
-<TabItem value="datagen" label="Datagen">
+<TabItem value="datagen" label="数据生成">
 
 ```java
-// Assume there is some DeferredItem<Item> EXAMPLE_ITEM
-// Within an extended ModelProvider
+// 假设存在某个 DeferredItem<Item> EXAMPLE_ITEM
+// 位于扩展后的 ModelProvider 中
 @Override
 protected void registerModels(BlockModelGenerators blockModels, ItemModelGenerators itemModels) {
     itemModels.itemModelOutput.accept(
         EXAMPLE_ITEM.get(),
-        new BlockModelWrapper.Unbaked(
-            // Points to 'assets/examplemod/models/item/example_item.json'
+        new CuboidItemModelWrapper.Unbaked(
+            // 指向 'assets/examplemod/models/item/example_item.json'
             ModelLocationUtils.getModelLocation(EXAMPLE_ITEM.get()),
-            // A list of tints to apply
+            Optional.empty(),
+            // 要应用的着色列表
             List.of(
-                // For when tintindex: 0
+                // 当 tintindex: 0 时
                 new Constant(
-                    // Pure green
+                    // 纯绿色
                     0x00FF00
                 ),
-                // For when tintindex: 1
+                // 当 tintindex: 1 时
                 new Dye(
-                    // Pure blue
-                    // Only is called if `DataComponents#DYED_COLOR` is not set
+                    // 纯蓝色
+                    // 仅在未设置 `DataComponents#DYED_COLOR` 时调用
                     0x0000FF
                 )
             )
@@ -192,17 +287,17 @@ protected void registerModels(BlockModelGenerators blockModels, ItemModelGenerat
 </TabItem>
 </Tabs>
 
-Creating your own `ItemTintSource` is similar to any other codec-based registry object. You make a class that implements `ItemTintSource`, create a `MapCodec` to encode and decode the object, and register the codec to its registry via `RegisterColorHandlersEvent.ItemTintSources` on the [mod event bus][modbus]. The `ItemTintSource` only contains one method `calculate`, which takes in the current `ItemStack`, the level the stack is in, and the entity holding the stack to return an opaque color in ARGB format, where the top 8 bits are 0xFF.
+创建你自己的 `ItemTintSource` 与其他基于 codec 的注册表对象类似。创建一个实现 `ItemTintSource` 的类，创建用于编码和解码对象的 `MapCodec`，然后在 [mod 事件总线][modbus]上通过 `RegisterColorHandlersEvent.ItemTintSources` 将 codec 注册到其注册表。`ItemTintSource` 只包含一个方法 `calculate`，它接收当前 `ItemStack`、堆叠所在的 level、持有该堆叠的实体，并返回 ARGB 格式的不透明颜色，其中高 8 位为 0xFF。
 
 ```java
 public record DamageBar(int defaultColor) implements ItemTintSource {
 
-    // The map codec to register
+    // 要注册的 map codec
     public static final MapCodec<DamageBar> MAP_CODEC = ExtraCodecs.RGB_COLOR_CODEC.fieldOf("default")
         .xmap(DamageBar::new, DamageBar::defaultColor);
 
     public DamageBar(int defaultColor) {
-        // Make sure the passed in color is opaque
+        // 确保传入颜色是不透明的
         this.defaultColor = ARGB.opaque(defaultColor);
     }
 
@@ -217,13 +312,13 @@ public record DamageBar(int defaultColor) implements ItemTintSource {
     }
 }
 
-// In some event handler class
-@SubscribeEvent // on the mod event bus only on the physical client
+// 在某个事件处理器类中
+@SubscribeEvent // 仅在物理客户端上的 mod 事件总线
 public static void registerItemTintSources(RegisterColorHandlersEvent.ItemTintSources event) {
     event.register(
-        // The name to reference as the type
-        ResourceLocation.fromNamespaceAndPath("examplemod", "damage_bar"),
-        // The map codec
+        // 作为 type 引用的名称
+        Identifier.fromNamespaceAndPath("examplemod", "damage_bar"),
+        // map codec
         DamageBar.MAP_CODEC
     )
 }
@@ -233,19 +328,19 @@ public static void registerItemTintSources(RegisterColorHandlersEvent.ItemTintSo
 <TabItem value="json" label="JSON" default>
 
 ```json5
-// For some item 'examplemod:example_item'
-// JSON at 'assets/examplemod/items/example_item.json'
+// 对某个物品 'examplemod:example_item'
+// JSON 位于 'assets/examplemod/items/example_item.json'
 {
     "model": {
         "type": "minecraft:model",
-        // Points to 'assets/examplemod/models/item/example_item.json'
+        // 指向 'assets/examplemod/models/item/example_item.json'
         "model": "examplemod:item/example_item",
-        // A list of tints to apply
+        // 要应用的着色列表
         "tints": [
             {
-                // For when tintindex: 0
+                // 当 tintindex: 0 时
                 "type": "examplemod:damage_bar",
-                // 0x00FF00 (or pure green)
+                // 0x00FF00（或纯绿色）
                 "default": 65280
             }
         ]
@@ -255,23 +350,24 @@ public static void registerItemTintSources(RegisterColorHandlersEvent.ItemTintSo
 
 </TabItem>
 
-<TabItem value="datagen" label="Datagen">
+<TabItem value="datagen" label="数据生成">
 
 ```java
-// Assume there is some DeferredItem<Item> EXAMPLE_ITEM
-// Within an extended ModelProvider
+// 假设存在某个 DeferredItem<Item> EXAMPLE_ITEM
+// 位于扩展后的 ModelProvider 中
 @Override
 protected void registerModels(BlockModelGenerators blockModels, ItemModelGenerators itemModels) {
     itemModels.itemModelOutput.accept(
         EXAMPLE_ITEM.get(),
-        new BlockModelWrapper.Unbaked(
-            // Points to 'assets/examplemod/models/item/example_item.json'
+        new CuboidItemModelWrapper.Unbaked(
+            // 指向 'assets/examplemod/models/item/example_item.json'
             ModelLocationUtils.getModelLocation(EXAMPLE_ITEM.get()),
-            // A list of tints to apply
+            Optional.empty(),
+            // 要应用的着色列表
             List.of(
-                // For when tintindex: 0
+                // 当 tintindex: 0 时
                 new DamageBar(
-                    // Pure green
+                    // 纯绿色
                     0x00FF00
                 )
             )
@@ -283,31 +379,31 @@ protected void registerModels(BlockModelGenerators blockModels, ItemModelGenerat
 </TabItem>
 </Tabs>
 
-## Composite Models
+## 复合模型 {#composite-models}
 
-Sometimes, you may want to register multiple models for a single item. While this can be done directly with the [composite model loader][composite], for item models, there is a custom `minecraft:composite` type which takes a list of models to render.
+有时，你可能想为单个物品注册多个模型。虽然这可以直接用[复合模型加载器][composite]完成，但对于物品模型来说，有一个自定义的 `minecraft:composite` 类型，它接收要提交渲染的模型列表。
 
 <Tabs>
 <TabItem value="json" label="JSON" default>
 
 ```json5
-// For some item 'examplemod:example_item'
-// JSON at 'assets/examplemod/items/example_item.json'
+// 对某个物品 'examplemod:example_item'
+// JSON 位于 'assets/examplemod/items/example_item.json'
 {
     "model": {
         "type": "minecraft:composite",
 
-        // The models to render
-        // Will render in the order they appear in the list
+        // 要提交给渲染器的模型
+        // 会按列表中的出现顺序绘制
         "models": [
             {
                 "type": "minecraft:model",
-                // Points to 'assets/examplemod/models/item/example_item_1.json'
+                // 指向 'assets/examplemod/models/item/example_item_1.json'
                 "model": "examplemod:item/example_item_1"
             },
             {
                 "type": "minecraft:model",
-                // Points to 'assets/examplemod/models/item/example_item_2.json'
+                // 指向 'assets/examplemod/models/item/example_item_2.json'
                 "model": "examplemod:item/example_item_2"
             }
         ]
@@ -317,29 +413,29 @@ Sometimes, you may want to register multiple models for a single item. While thi
 
 </TabItem>
 
-<TabItem value="datagen" label="Datagen">
+<TabItem value="datagen" label="数据生成">
 
 ```java
-// Assume there is some DeferredItem<Item> EXAMPLE_ITEM
-// Within an extended ModelProvider
+// 假设存在某个 DeferredItem<Item> EXAMPLE_ITEM
+// 位于扩展后的 ModelProvider 中
 @Override
 protected void registerModels(BlockModelGenerators blockModels, ItemModelGenerators itemModels) {
     itemModels.itemModelOutput.accept(
         EXAMPLE_ITEM.get(),
         new CompositeModel.Unbaked(
-            // The models to render
-            // Will render in the order they appear in the list
+            // 要提交给渲染器的模型
+            // 会按列表中的出现顺序绘制
             List.of(
-                new BlockModelWrapper.Unbaked(
-                    // Points to 'assets/examplemod/models/item/example_item_1.json'
-                    ResourceLocation.fromNamespaceAndPath("examplemod", "item/example_item_1"),
-                    // A list of tints to apply
+                new CuboidItemModelWrapper.Unbaked(
+                    // 指向 'assets/examplemod/models/item/example_item_1.json'
+                    Identifier.fromNamespaceAndPath("examplemod", "item/example_item_1"),
+                    Optional.empty(),
                     Collections.emptyList()
                 ),
-                new BlockModelWrapper.Unbaked(
-                    // Points to 'assets/examplemod/models/item/example_item_2.json'
-                    ResourceLocation.fromNamespaceAndPath("examplemod", "item/example_item_2"),
-                    // A list of tints to apply
+                new CuboidItemModelWrapper.Unbaked(
+                    // 指向 'assets/examplemod/models/item/example_item_2.json'
+                    Identifier.fromNamespaceAndPath("examplemod", "item/example_item_2"),
+                    Optional.empty(),
                     Collections.emptyList()
                 )
             )
@@ -351,60 +447,60 @@ protected void registerModels(BlockModelGenerators blockModels, ItemModelGenerat
 </TabItem>
 </Tabs>
 
-## Property Models
+## 属性模型
 
-Some items change their state depending on the data stored in their stack (e.g., pulling a bow, breaking an elytra, a clock when in a given dimension, etc.). To allow models to change based on state, item models can specify a property to keep track of and select a model based on that condition. There are three different types of property models: range dispatch, select, and conditional. Each of these act as a expression for some float, switch case, and boolean respectively.
+一些物品会根据堆叠中存储的数据改变状态（例如拉弓、鞘翅损坏、时钟在给定维度中等）。为了让模型能基于状态变化，物品模型可以指定一个要跟踪的属性，并根据该条件选择模型。属性模型有三种不同类型：range dispatch、select 和 conditional。它们分别表现为某个 float 的表达式、switch case，以及 boolean。
 
-### Range Dispatch Models
+### 范围分派模型 {#range-dispatch-models}
 
-Range dispatch models have the type define some `RangeSelectItemModelProperty` to get some float to switch the model on. Each entry then has some threshold value which the float must be greater than to render. The model chosen is the one with the closest threshold value that is not over the property value (e.g., if the property values is `4` with thresholds `3` and `5`, then the model associated with `3` will be rendered, and if the value was `6`, then the model associated with `5` would be rendered). The available `RangeSelectItemModelProperty`s to use can be found in `RangeSelectItemModelProperties`.
+范围分派模型会让 type 定义某个 `RangeSelectItemModelProperty`，以获取用于切换模型的 float。每个条目随后都有一个阈值，只有该 float 大于该阈值时才会提交对应模型进行渲染。所选模型是阈值最接近但不超过属性值的模型（例如，如果属性值为 `4`，阈值为 `3` 和 `5`，则会绘制与 `3` 关联的模型；如果值为 `6`，则会绘制与 `5` 关联的模型）。可用的 `RangeSelectItemModelProperty` 可在 `RangeSelectItemModelProperties` 中找到。
 
 <Tabs>
 <TabItem value="json" label="JSON" default>
 
 ```json5
-// For some item 'examplemod:example_item'
-// JSON at 'assets/examplemod/items/example_item.json'
+// 对某个物品 'examplemod:example_item'
+// JSON 位于 'assets/examplemod/items/example_item.json'
 {
     "model": {
         "type": "minecraft:range_dispatch",
 
-        // The `RangeSelectItemModelProperty` to use
+        // 要使用的 `RangeSelectItemModelProperty`
         "property": "minecraft:count",
-        // A scalar to multiply to the computed property value
-        // If count was 0.3 and scale was 0.2, then the threshold checked would be 0.3*0.2=0.06
+        // 乘到计算属性值上的标量
+        // 如果 count 为 0.3 且 scale 为 0.2，那么检查的阈值为 0.3*0.2=0.06
         "scale": 1,
         "fallback": {
-            // The fallback model to use if no threshold matches
-            // Can be any unbaked model type
+            // 没有阈值匹配时要使用的后备模型
+            // 可以是任意未烘焙模型类型
             "type": "minecraft:model",
-            // Points to 'assets/examplemod/models/item/example_item.json'
+            // 指向 'assets/examplemod/models/item/example_item.json'
             "model": "examplemod:item/example_item"
         },
 
-        // Properties defined by `Count`
-        // When true, normalizes the count using its max stack size
+        // 由 `Count` 定义的属性
+        // 为 true 时，使用其最大堆叠大小归一化 count
         "normalize": true,
 
-        // Entries with threshold information
+        // 带阈值信息的条目
         "entries": [
             {
-                // When the count is a third of its current max stack size
+                // 当 count 为当前最大堆叠大小的三分之一时
                 "threshold": 0.33,
                 "model": {
-                    // Can be any unbaked model type
+                    // 可以是任意未烘焙模型类型
                     "type": "minecraft:model",
-                    // Points to 'assets/examplemod/models/item/example_item_1.json'
+                    // 指向 'assets/examplemod/models/item/example_item_1.json'
                     "model": "examplemod:item/example_item_1"
                 }
             },
             {
-                // When the count is two thirds of its current max stack size
+                // 当 count 为当前最大堆叠大小的三分之二时
                 "threshold": 0.66,
                 "model": {
-                    // Can be any unbaked model type
+                    // 可以是任意未烘焙模型类型
                     "type": "minecraft:model",
-                    // Points to 'assets/examplemod/models/item/example_item_2.json'
+                    // 指向 'assets/examplemod/models/item/example_item_2.json'
                     "model": "examplemod:item/example_item_2"
                 }
             }
@@ -415,54 +511,54 @@ Range dispatch models have the type define some `RangeSelectItemModelProperty` t
 
 </TabItem>
 
-<TabItem value="datagen" label="Datagen">
+<TabItem value="datagen" label="数据生成">
 
 ```java
-// Assume there is some DeferredItem<Item> EXAMPLE_ITEM
-// Within an extended ModelProvider
+// 假设存在某个 DeferredItem<Item> EXAMPLE_ITEM
+// 位于扩展后的 ModelProvider 中
 @Override
 protected void registerModels(BlockModelGenerators blockModels, ItemModelGenerators itemModels) {
     itemModels.itemModelOutput.accept(
         EXAMPLE_ITEM.get(),
         new RangeSelectItemModel.Unbaked(
             new Count(
-                // When true, normalizes the count using its max stack size
+                // 为 true 时，使用其最大堆叠大小归一化 count
                 true
             ),
-            // A scalar to multiply to the computed property value
-            // If count was 0.3 and scale was 0.2, then the threshold checked would be 0.3*0.2=0.06
+            // 乘到计算属性值上的标量
+            // 如果 count 为 0.3 且 scale 为 0.2，那么检查的阈值为 0.3*0.2=0.06
             1,
-            // Entries with threshold information
+            // 带阈值信息的条目
             List.of(
                 new RangeSelectItemModel.Entry(
-                    // When the count is a third of its current max stack size
+                    // 当 count 为当前最大堆叠大小的三分之一时
                     0.33,
-                    // Can be any unbaked model type
-                    new BlockModelWrapper.Unbaked(
-                        // Points to 'assets/examplemod/models/item/example_item_1.json'
-                        ResourceLocation.fromNamespaceAndPath("examplemod", "item/example_item_1"),
-                        // A list of tints to apply
+                    // 可以是任意未烘焙模型类型
+                    new CuboidItemModelWrapper.Unbaked(
+                        // 指向 'assets/examplemod/models/item/example_item_1.json'
+                        Identifier.fromNamespaceAndPath("examplemod", "item/example_item_1"),
+                        Optional.empty(),
                         Collections.emptyList()
                     )
                 ),
                 new RangeSelectItemModel.Entry(
-                    // When the count is two thirds of its current max stack size
+                    // 当 count 为当前最大堆叠大小的三分之二时
                     0.66,
-                    // Can be any unbaked model type
-                    new BlockModelWrapper.Unbaked(
-                        // Points to 'assets/examplemod/models/item/example_item_2.json'
-                        ResourceLocation.fromNamespaceAndPath("examplemod", "item/example_item_2"),
-                        // A list of tints to apply
+                    // 可以是任意未烘焙模型类型
+                    new CuboidItemModelWrapper.Unbaked(
+                        // 指向 'assets/examplemod/models/item/example_item_2.json'
+                        Identifier.fromNamespaceAndPath("examplemod", "item/example_item_2"),
+                        Optional.empty(),
                         Collections.emptyList()
                     )
                 )
             ),
-            // The fallback model to use if no threshold matches
+            // 没有阈值匹配时要使用的后备模型
             Optional.of(
-                new BlockModelWrapper.Unbaked(
-                    // Points to 'assets/examplemod/models/item/example_item.json'
+                new CuboidItemModelWrapper.Unbaked(
+                    // 指向 'assets/examplemod/models/item/example_item.json'
                     ModelLocationUtils.getModelLocation(EXAMPLE_ITEM.get()),
-                    // A list of tints to apply
+                    Optional.empty(),
                     Collections.emptyList()
                 )
             )
@@ -474,7 +570,7 @@ protected void registerModels(BlockModelGenerators blockModels, ItemModelGenerat
 </TabItem>
 </Tabs>
 
-Creating your own `RangeSelectItemModelProperty` is similar to any other codec-based registry object. You make a class that implements `RangeSelectItemModelProperty`, create a `MapCodec` to encode and decode the object, and register the codec to its registry via `RegisterRangeSelectItemModelPropertyEvent` on the [mod event bus][modbus]. The `RangeSelectItemModelProperty` only contains one method `get`, which takes in the current `ItemStack`, the level the stack is in, the entity holding the stack, and some seeded value to return an arbitrary float to be interpreted by the ranged dispatch model.
+创建你自己的 `RangeSelectItemModelProperty` 与其他基于 codec 的注册表对象类似。创建一个实现 `RangeSelectItemModelProperty` 的类，创建用于编码和解码对象的 `MapCodec`，然后在 [mod 事件总线][modbus]上通过 `RegisterRangeSelectItemModelPropertyEvent` 将 codec 注册到其注册表。`RangeSelectItemModelProperty` 只包含一个方法 `get`，它接收当前 `ItemStack`、堆叠所在的 level、持有该堆叠的实体，以及某个 seed 值，并返回任意 float，供 range dispatch 模型解释。
 
 ```java
 public record AppliedEnchantments() implements RangeSelectItemModelProperty {
@@ -482,7 +578,7 @@ public record AppliedEnchantments() implements RangeSelectItemModelProperty {
     public static final MapCodec<AppliedEnchantments> MAP_CODEC = MapCodec.unit(new AppliedEnchantments());
 
     @Override
-    public float get(ItemStack stack, @Nullable ClientLevel level, @Nullable LivingEntity entity, int seed) {
+    public float get(ItemStack stack, @Nullable ClientLevel level, @Nullable ItemOwner owner, int seed) {
         return (float) stack.getTagEnchantments().size();
     }
 
@@ -492,13 +588,13 @@ public record AppliedEnchantments() implements RangeSelectItemModelProperty {
     }
 }
 
-// In some event handler class
-@SubscribeEvent // on the mod event bus only on the physical client
+// 在某个事件处理器类中
+@SubscribeEvent // 仅在物理客户端上的 mod 事件总线
 public static void registerRangeProperties(RegisterRangeSelectItemModelPropertyEvent event) {
     event.register(
-        // The name to reference as the type
-        ResourceLocation.fromNamespaceAndPath("examplemod", "applied_enchantments"),
-        // The map codec
+        // 作为 type 引用的名称
+        Identifier.fromNamespaceAndPath("examplemod", "applied_enchantments"),
+        // map codec
         AppliedEnchantments.MAP_CODEC
     )
 }
@@ -508,46 +604,46 @@ public static void registerRangeProperties(RegisterRangeSelectItemModelPropertyE
 <TabItem value="json" label="JSON" default>
 
 ```json5
-// For some item 'examplemod:example_item'
-// JSON at 'assets/examplemod/items/example_item.json'
+// 对某个物品 'examplemod:example_item'
+// JSON 位于 'assets/examplemod/items/example_item.json'
 {
     "model": {
         "type": "minecraft:range_dispatch",
 
-        // The `RangeSelectItemModelProperty` to use
+        // 要使用的 `RangeSelectItemModelProperty`
         "property": "examplemod:applied_enchantments",
-        // A scalar to multiply to the computed property value
-        // If count was 0.3 and scale was 0.2, then the threshold checked would be 0.3*0.2=0.06
+        // 乘到计算属性值上的标量
+        // 如果 count 为 0.3 且 scale 为 0.2，那么检查的阈值为 0.3*0.2=0.06
         "scale": 0.5,
         "fallback": {
-            // The fallback model to use if no threshold matches
-            // Can be any unbaked model type
+            // 没有阈值匹配时要使用的后备模型
+            // 可以是任意未烘焙模型类型
             "type": "minecraft:model",
-            // Points to 'assets/examplemod/models/item/example_item.json'
+            // 指向 'assets/examplemod/models/item/example_item.json'
             "model": "examplemod:item/example_item"
         },
 
-        // Entries with threshold information
+        // 带阈值信息的条目
         "entries": [
             {
-                // When there is at least one enchantment present
-                // Since 1 * the scale 0.5 = 0.5
+                // 当至少存在一个附魔时
+                // 因为 1 * scale 0.5 = 0.5
                 "threshold": 0.5,
                 "model": {
-                    // Can be any unbaked model type
+                    // 可以是任意未烘焙模型类型
                     "type": "minecraft:model",
-                    // Points to 'assets/examplemod/models/item/example_item_1.json'
+                    // 指向 'assets/examplemod/models/item/example_item_1.json'
                     "model": "examplemod:item/example_item_1"
                 }
             },
             {
-                // When there are at least two enchantments present
-                // Since 2 * the scale 0.5 = 1
+                // 当至少存在两个附魔时
+                // 因为 2 * scale 0.5 = 1
                 "threshold": 1,
                 "model": {
-                    // Can be any unbaked model type
+                    // 可以是任意未烘焙模型类型
                     "type": "minecraft:model",
-                    // Points to 'assets/examplemod/models/item/example_item_2.json'
+                    // 指向 'assets/examplemod/models/item/example_item_2.json'
                     "model": "examplemod:item/example_item_2"
                 }
             }
@@ -558,51 +654,51 @@ public static void registerRangeProperties(RegisterRangeSelectItemModelPropertyE
 
 </TabItem>
 
-<TabItem value="datagen" label="Datagen">
+<TabItem value="datagen" label="数据生成">
 
 ```java
-// Assume there is some DeferredItem<Item> EXAMPLE_ITEM
-// Within an extended ModelProvider
+// 假设存在某个 DeferredItem<Item> EXAMPLE_ITEM
+// 位于扩展后的 ModelProvider 中
 @Override
 protected void registerModels(BlockModelGenerators blockModels, ItemModelGenerators itemModels) {
     itemModels.itemModelOutput.accept(
         EXAMPLE_ITEM.get(),
         new RangeSelectItemModel.Unbaked(
             new AppliedEnchantments(),
-            // A scalar to multiply to the computed property value
-            // If count was 0.3 and scale was 0.2, then the threshold checked would be 0.3*0.2=0.06
+            // 乘到计算属性值上的标量
+            // 如果 count 为 0.3 且 scale 为 0.2，那么检查的阈值为 0.3*0.2=0.06
             0.5,
-            // Entries with threshold information
+            // 带阈值信息的条目
             List.of(
                 new RangeSelectItemModel.Entry(
-                    // When there is at least one enchantment present
+                    // 当至少存在一个附魔时
                     0.5,
-                    // Can be any unbaked model type
-                    new BlockModelWrapper.Unbaked(
-                        // Points to 'assets/examplemod/models/item/example_item_1.json'
-                        ResourceLocation.fromNamespaceAndPath("examplemod", "item/example_item_1"),
-                        // A list of tints to apply
+                    // 可以是任意未烘焙模型类型
+                    new CuboidItemModelWrapper.Unbaked(
+                        // 指向 'assets/examplemod/models/item/example_item_1.json'
+                        Identifier.fromNamespaceAndPath("examplemod", "item/example_item_1"),
+                        Optional.empty(),
                         Collections.emptyList()
                     )
                 ),
                 new RangeSelectItemModel.Entry(
-                    // When there are at least two enchantments present
+                    // 当至少存在两个附魔时
                     1,
-                    // Can be any unbaked model type
-                    new BlockModelWrapper.Unbaked(
-                        // Points to 'assets/examplemod/models/item/example_item_2.json'
-                        ResourceLocation.fromNamespaceAndPath("examplemod", "item/example_item_2"),
-                        // A list of tints to apply
+                    // 可以是任意未烘焙模型类型
+                    new CuboidItemModelWrapper.Unbaked(
+                        // 指向 'assets/examplemod/models/item/example_item_2.json'
+                        Identifier.fromNamespaceAndPath("examplemod", "item/example_item_2"),
+                        Optional.empty(),
                         Collections.emptyList()
                     )
                 )
             ),
-            // The fallback model to use if no threshold matches
+            // 没有阈值匹配时要使用的后备模型
             Optional.of(
-                new BlockModelWrapper.Unbaked(
-                    // Points to 'assets/examplemod/models/item/example_item.json'
+                new CuboidItemModelWrapper.Unbaked(
+                    // 指向 'assets/examplemod/models/item/example_item.json'
                     ModelLocationUtils.getModelLocation(EXAMPLE_ITEM.get()),
-                    // A list of tints to apply
+                    Optional.empty(),
                     Collections.emptyList()
                 )
             )
@@ -614,48 +710,48 @@ protected void registerModels(BlockModelGenerators blockModels, ItemModelGenerat
 </TabItem>
 </Tabs>
 
-### Select Models
+### 选择模型 {#select-models}
 
-Select models are similar to range dispatch models, but they change switch based on some value defined by a `SelectItemModelProperty`, like a switch statement for an enum. The model chosen is the property which exactly matches the value in the switch case. The available `SelectItemModelProperty`s to use can be found in `SelectItemModelProperties`.
+选择模型类似范围分派模型，但它们会基于由 `SelectItemModelProperty` 定义的某个值进行 switch，就像枚举的 switch 语句。被选择的模型是其属性值与 switch case 中的值完全匹配的模型。可用的 `SelectItemModelProperty` 可在 `SelectItemModelProperties` 中找到。
 
 <Tabs>
 <TabItem value="json" label="JSON" default>
 
 ```json5
-// For some item 'examplemod:example_item'
-// JSON at 'assets/examplemod/items/example_item.json'
+// 对某个物品 'examplemod:example_item'
+// JSON 位于 'assets/examplemod/items/example_item.json'
 {
     "model": {
         "type": "minecraft:select",
 
-        // The `SelectItemModelProperty` to use
+        // 要使用的 `SelectItemModelProperty`
         "property": "minecraft:display_context",
         "fallback": {
-            // The fallback model to use if no case matches
-            // Can be any unbaked model type
+            // 没有 case 匹配时要使用的后备模型
+            // 可以是任意未烘焙模型类型
             "type": "minecraft:model",
             "model": "examplemod:item/example_item"
         },
 
-        // Switch cases based on Selectable Property
+        // 基于 Selectable Property 的 switch case
         "cases": [
             {
-                // When the display context is `ItemDisplayContext#GUI`
+                // 当显示上下文为 `ItemDisplayContext#GUI` 时
                 "when": "gui",
                 "model": {
-                    // Can be any unbaked model type
+                    // 可以是任意未烘焙模型类型
                     "type": "minecraft:model",
-                    // Points to 'assets/examplemod/models/item/example_item_1.json'
+                    // 指向 'assets/examplemod/models/item/example_item_1.json'
                     "model": "examplemod:item/example_item_1"
                 }
             },
             {
-                // When the display context is `ItemDisplayContext#FIRST_PERSON_RIGHT_HAND`
+                // 当显示上下文为 `ItemDisplayContext#FIRST_PERSON_RIGHT_HAND` 时
                 "when": "firstperson_righthand",
                 "model": {
-                     // Can be any unbaked model type
+                     // 可以是任意未烘焙模型类型
                     "type": "minecraft:model",
-                    // Points to 'assets/examplemod/models/item/example_item_2.json'
+                    // 指向 'assets/examplemod/models/item/example_item_2.json'
                     "model": "examplemod:item/example_item_2"
                 }
             }
@@ -666,51 +762,51 @@ Select models are similar to range dispatch models, but they change switch based
 
 </TabItem>
 
-<TabItem value="datagen" label="Datagen">
+<TabItem value="datagen" label="数据生成">
 
 ```java
-// Assume there is some DeferredItem<Item> EXAMPLE_ITEM
-// Within an extended ModelProvider
+// 假设存在某个 DeferredItem<Item> EXAMPLE_ITEM
+// 位于扩展后的 ModelProvider 中
 @Override
 protected void registerModels(BlockModelGenerators blockModels, ItemModelGenerators itemModels) {
     itemModels.itemModelOutput.accept(
         EXAMPLE_ITEM.get(),
         new SelectItemModel.Unbaked(
             new SelectItemModel.UnbakedSwitch(
-                // The `SelectItemModelProperty` to use
+                // 要使用的 `SelectItemModelProperty`
                 new DisplayContext(),
-                // Switch cases based on selectable property
+                // 基于 selectable property 的 switch case
                 List.of(
                     new SelectItemModel.SwitchCase(
-                        // The list of cases to match for this model
+                        // 此模型要匹配的 case 列表
                         List.of(ItemDisplayContext.GUI),
-                        // Can be any unbaked model type
-                        new BlockModelWrapper.Unbaked(
-                            // Points to 'assets/examplemod/models/item/example_item_1.json'
-                            ResourceLocation.fromNamespaceAndPath("examplemod", "item/example_item_1"),
-                            // A list of tints to apply
+                        // 可以是任意未烘焙模型类型
+                        new CuboidItemModelWrapper.Unbaked(
+                            // 指向 'assets/examplemod/models/item/example_item_1.json'
+                            Identifier.fromNamespaceAndPath("examplemod", "item/example_item_1"),
+                            Optional.empty(),
                             Collections.emptyList()
                         )
                     ),
                     new SelectItemModel.SwitchCase(
-                        // The list of cases to match for this model
+                        // 此模型要匹配的 case 列表
                         List.of(ItemDisplayContext.FIRST_PERSON_RIGHT_HAND),
-                        // Can be any unbaked model type
-                        new BlockModelWrapper.Unbaked(
-                            // Points to 'assets/examplemod/models/item/example_item_2.json'
-                            ResourceLocation.fromNamespaceAndPath("examplemod", "item/example_item_2"),
-                            // A list of tints to apply
+                        // 可以是任意未烘焙模型类型
+                        new CuboidItemModelWrapper.Unbaked(
+                            // 指向 'assets/examplemod/models/item/example_item_2.json'
+                            Identifier.fromNamespaceAndPath("examplemod", "item/example_item_2"),
+                            Optional.empty(),
                             Collections.emptyList()
                         )
                     )
                 )
             ),
-            // The fallback model to use if no case matches
+            // 没有 case 匹配时要使用的后备模型
             Optional.of(
-                new BlockModelWrapper.Unbaked(
-                    // Points to 'assets/examplemod/models/item/example_item.json'
+                new CuboidItemModelWrapper.Unbaked(
+                    // 指向 'assets/examplemod/models/item/example_item.json'
                     ModelLocationUtils.getModelLocation(EXAMPLE_ITEM.get()),
-                    // A list of tints to apply
+                    Optional.empty(),
                     Collections.emptyList()
                 )
             )
@@ -722,25 +818,25 @@ protected void registerModels(BlockModelGenerators blockModels, ItemModelGenerat
 </TabItem>
 </Tabs>
 
-Creating your own `SelectItemModelProperty` is similar to a codec-based registry object. You make a class that implements `SelectItemModelProperty<T>`, create a `Codec` to serialize and deserialize the property value, create a `MapCodec` to encode and decode the object, and register the codec to its registry via `RegisterSelectItemModelPropertyEvent` on the [mod event bus][modbus]. The `SelectItemModelProperty` has a generic `T` that represents the value to switch on. It only contains one method `get`, which takes in the current `ItemStack`, the level the stack is in, the entity holding the stack, some seeded value, and the display context of the item to return an arbitrary `T` to be interpreted by the select model.
+创建你自己的 `SelectItemModelProperty` 类似于创建基于 codec 的注册表对象。创建一个实现 `SelectItemModelProperty<T>` 的类，创建用于序列化和反序列化属性值的 `Codec`，创建用于编码和解码对象的 `MapCodec`，然后在 [mod 事件总线][modbus]上通过 `RegisterSelectItemModelPropertyEvent` 将 codec 注册到其注册表。`SelectItemModelProperty` 有一个泛型 `T`，表示要 switch 的值。它只包含一个方法 `get`，该方法接收当前 `ItemStack`、堆叠所在的 level、持有该堆叠的实体、某个 seed 值，以及物品的显示上下文，并返回任意 `T`，供 select 模型解释。
 
 ```java
-// The select property class
+// select property 类
 public record StackRarity() implements SelectItemModelProperty<Rarity> {
 
-    // The object to register that contains the relevant codecs
+    // 要注册的对象，其中包含相关 codec
     public static final SelectItemModelProperty.Type<StackRarity, Rarity> TYPE = SelectItemModelProperty.Type.create(
-        // The map codec for this property
+        // 此 property 的 map codec
         MapCodec.unit(new StackRarity()),
-        // The codec for the object being selected
-        // Used to serialize the case entries ("when": <property value>)
+        // 被选择对象的 codec
+        // 用于序列化 case 条目（"when": <property value>）
         Rarity.CODEC
     );
 
     @Nullable
     @Override
     public Rarity get(ItemStack stack, @Nullable ClientLevel level, @Nullable LivingEntity entity, int seed, ItemDisplayContext displayContext) {
-        // When null, uses the fallback model
+        // 为 null 时，使用后备模型
         return stack.get(DataComponents.RARITY);
     }
 
@@ -750,13 +846,13 @@ public record StackRarity() implements SelectItemModelProperty<Rarity> {
     }
 }
 
-// In some event handler class
-@SubscribeEvent // on the mod event bus only on the physical client
+// 在某个事件处理器类中
+@SubscribeEvent // 仅在物理客户端上的 mod 事件总线
 public static void registerSelectProperties(RegisterSelectItemModelPropertyEvent event) {
     event.register(
-        // The name to reference as the type
-        ResourceLocation.fromNamespaceAndPath("examplemod", "rarity"),
-        // The property type
+        // 作为 type 引用的名称
+        Identifier.fromNamespaceAndPath("examplemod", "rarity"),
+        // 属性类型
         StackRarity.TYPE
     )
 }
@@ -766,40 +862,40 @@ public static void registerSelectProperties(RegisterSelectItemModelPropertyEvent
 <TabItem value="json" label="JSON" default>
 
 ```json5
-// For some item 'examplemod:example_item'
-// JSON at 'assets/examplemod/items/example_item.json'
+// 对某个物品 'examplemod:example_item'
+// JSON 位于 'assets/examplemod/items/example_item.json'
 {
     "model": {
         "type": "minecraft:select",
 
-        // The `SelectItemModelProperty` to use
+        // 要使用的 `SelectItemModelProperty`
         "property": "examplemod:rarity",
         "fallback": {
-            // The fallback model to use if no case matches
-            // Can be any unbaked model type
+            // 没有 case 匹配时要使用的后备模型
+            // 可以是任意未烘焙模型类型
             "type": "minecraft:model",
             "model": "examplemod:item/example_item"
         },
 
-        // Switch cases based on Selectable Property
+        // 基于 Selectable Property 的 switch case
         "cases": [
             {
-                // When the rarity is `Rarity#UNCOMMON`
+                // 当稀有度为 `Rarity#UNCOMMON` 时
                 "when": "uncommon",
                 "model": {
-                    // Can be any unbaked model type
+                    // 可以是任意未烘焙模型类型
                     "type": "minecraft:model",
-                    // Points to 'assets/examplemod/models/item/example_item_1.json'
+                    // 指向 'assets/examplemod/models/item/example_item_1.json'
                     "model": "examplemod:item/example_item_1"
                 }
             },
             {
-                // When the rarity is `Rarity#RARE`
+                // 当稀有度为 `Rarity#RARE` 时
                 "when": "rare",
                 "model": {
-                     // Can be any unbaked model type
+                     // 可以是任意未烘焙模型类型
                     "type": "minecraft:model",
-                    // Points to 'assets/examplemod/models/item/example_item_2.json'
+                    // 指向 'assets/examplemod/models/item/example_item_2.json'
                     "model": "examplemod:item/example_item_2"
                 }
             }
@@ -810,51 +906,51 @@ public static void registerSelectProperties(RegisterSelectItemModelPropertyEvent
 
 </TabItem>
 
-<TabItem value="datagen" label="Datagen">
+<TabItem value="datagen" label="数据生成">
 
 ```java
-// Assume there is some DeferredItem<Item> EXAMPLE_ITEM
-// Within an extended ModelProvider
+// 假设存在某个 DeferredItem<Item> EXAMPLE_ITEM
+// 位于扩展后的 ModelProvider 中
 @Override
 protected void registerModels(BlockModelGenerators blockModels, ItemModelGenerators itemModels) {
     itemModels.itemModelOutput.accept(
         EXAMPLE_ITEM.get(),
         new SelectItemModel.Unbaked(
             new SelectItemModel.UnbakedSwitch(
-                // The `SelectItemModelProperty` to use
+                // 要使用的 `SelectItemModelProperty`
                 new StackRarity(),
-                // Switch cases based on selectable property
+                // 基于 selectable property 的 switch case
                 List.of(
                     new SelectItemModel.SwitchCase(
-                        // The list of cases to match for this model
+                        // 此模型要匹配的 case 列表
                         List.of(Rarity.UNCOMMON),
-                        // Can be any unbaked model type
-                        new BlockModelWrapper.Unbaked(
-                            // Points to 'assets/examplemod/models/item/example_item_1.json'
-                            ResourceLocation.fromNamespaceAndPath("examplemod", "item/example_item_1"),
-                            // A list of tints to apply
+                        // 可以是任意未烘焙模型类型
+                        new CuboidItemModelWrapper.Unbaked(
+                            // 指向 'assets/examplemod/models/item/example_item_1.json'
+                            Identifier.fromNamespaceAndPath("examplemod", "item/example_item_1"),
+                            Optional.empty(),
                             Collections.emptyList()
                         )
                     ),
                     new SelectItemModel.SwitchCase(
-                        // The list of cases to match for this model
+                        // 此模型要匹配的 case 列表
                         List.of(Rarity.RARE),
-                        // Can be any unbaked model type
-                        new BlockModelWrapper.Unbaked(
-                            // Points to 'assets/examplemod/models/item/example_item_2.json'
-                            ResourceLocation.fromNamespaceAndPath("examplemod", "item/example_item_2"),
-                            // A list of tints to apply
+                        // 可以是任意未烘焙模型类型
+                        new CuboidItemModelWrapper.Unbaked(
+                            // 指向 'assets/examplemod/models/item/example_item_2.json'
+                            Identifier.fromNamespaceAndPath("examplemod", "item/example_item_2"),
+                            Optional.empty(),
                             Collections.emptyList()
                         )
                     )
                 )
             ),
-            // The fallback model to use if no case matches
+            // 没有 case 匹配时要使用的后备模型
             Optional.of(
-                new BlockModelWrapper.Unbaked(
-                    // Points to 'assets/examplemod/models/item/example_item.json'
+                new CuboidItemModelWrapper.Unbaked(
+                    // 指向 'assets/examplemod/models/item/example_item.json'
                     ModelLocationUtils.getModelLocation(EXAMPLE_ITEM.get()),
-                    // A list of tints to apply
+                    Optional.empty(),
                     Collections.emptyList()
                 )
             )
@@ -866,35 +962,35 @@ protected void registerModels(BlockModelGenerators blockModels, ItemModelGenerat
 </TabItem>
 </Tabs>
 
-### Conditional Models
+### 条件模型 {#conditional-models}
 
-Conditional models are the simplest out of the three. The type defines some `ConditionalItemModelProperty` to get a boolean to switch the model on. The model chosen based on whether the returned boolean is true or false. The available `ConditionalItemModelProperty`s to use can be found in `ConditionalItemModelProperties`.
+条件模型是这三者中最简单的。该类型定义某个 `ConditionalItemModelProperty`，以获取用于切换模型的 boolean。所选模型基于返回的 boolean 是 true 还是 false。可用的 `ConditionalItemModelProperty` 可在 `ConditionalItemModelProperties` 中找到。
 
 <Tabs>
 <TabItem value="json" label="JSON" default>
 
 ```json5
-// For some item 'examplemod:example_item'
-// JSON at 'assets/examplemod/items/example_item.json'
+// 对某个物品 'examplemod:example_item'
+// JSON 位于 'assets/examplemod/items/example_item.json'
 {
     "model": {
         "type": "minecraft:condition",
 
-        // The `ConditionalItemModelProperty` to use
+        // 要使用的 `ConditionalItemModelProperty`
         "property": "minecraft:damaged",
 
-        // What the boolean outcome is
+        // boolean 结果对应什么
         "on_true": {
-            // Can be any unbaked model type
+            // 可以是任意未烘焙模型类型
             "type": "minecraft:model",
-            // Points to 'assets/examplemod/models/item/example_item_1.json'
+            // 指向 'assets/examplemod/models/item/example_item_1.json'
             "model": "examplemod:item/example_item_1"
             
         },
         "on_false": {
-            // Can be any unbaked model type
+            // 可以是任意未烘焙模型类型
             "type": "minecraft:model",
-            // Points to 'assets/examplemod/models/item/example_item_2.json'
+            // 指向 'assets/examplemod/models/item/example_item_2.json'
             "model": "examplemod:item/example_item_2"
         }
     }
@@ -903,30 +999,30 @@ Conditional models are the simplest out of the three. The type defines some `Con
 
 </TabItem>
 
-<TabItem value="datagen" label="Datagen">
+<TabItem value="datagen" label="数据生成">
 
 ```java
-// Assume there is some DeferredItem<Item> EXAMPLE_ITEM
-// Within an extended ModelProvider
+// 假设存在某个 DeferredItem<Item> EXAMPLE_ITEM
+// 位于扩展后的 ModelProvider 中
 @Override
 protected void registerModels(BlockModelGenerators blockModels, ItemModelGenerators itemModels) {
     itemModels.itemModelOutput.accept(
         EXAMPLE_ITEM.get(),
         new ConditionalItemModel.Unbaked(
-            // The property to check
+            // 要检查的 property
             new Damaged(),
-            // When the boolean is true
-            new BlockModelWrapper.Unbaked(
-                // Points to 'assets/examplemod/models/item/example_item_1.json'
-                ResourceLocation.fromNamespaceAndPath("examplemod", "item/example_item_1"),
-                // A list of tints to apply
+            // boolean 为 true 时
+            new CuboidItemModelWrapper.Unbaked(
+                // 指向 'assets/examplemod/models/item/example_item_1.json'
+                Identifier.fromNamespaceAndPath("examplemod", "item/example_item_1"),
+                Optional.empty(),
                 Collections.emptyList()
             ),
-            // When the boolean is false
-            new BlockModelWrapper.Unbaked(
-                // Points to 'assets/examplemod/models/item/example_item_2.json'
-                ResourceLocation.fromNamespaceAndPath("examplemod", "item/example_item_2"),
-                // A list of tints to apply
+            // boolean 为 false 时
+            new CuboidItemModelWrapper.Unbaked(
+                // 指向 'assets/examplemod/models/item/example_item_2.json'
+                Identifier.fromNamespaceAndPath("examplemod", "item/example_item_2"),
+                Optional.empty(),
                 Collections.emptyList()
             )
         )
@@ -937,7 +1033,7 @@ protected void registerModels(BlockModelGenerators blockModels, ItemModelGenerat
 </TabItem>
 </Tabs>
 
-Creating your own `ConditionalItemModelProperty` is similar to any other codec-based registry object. You make a class that implements `ConditionalItemModelProperty`, create a `MapCodec` to encode and decode the object, and register the codec to its registry via `RegisterConditionalItemModelPropertyEvent` on the [mod event bus][modbus]. The `RangeSelectItemModelProperty` only contains one method `get`, which takes in the current `ItemStack`, the level the stack is in, the entity holding the stack, some seeded value, and the display context of the item to return an arbitrary boolean to be interpreted by the conditional model (`on_true` or `on_false`).
+创建你自己的 `ConditionalItemModelProperty` 与其他基于 codec 的注册表对象类似。创建一个实现 `ConditionalItemModelProperty` 的类，创建用于编码和解码对象的 `MapCodec`，然后在 [mod 事件总线][modbus]上通过 `RegisterConditionalItemModelPropertyEvent` 将 codec 注册到其注册表。`RangeSelectItemModelProperty` 只包含一个方法 `get`，它接收当前 `ItemStack`、堆叠所在的 level、持有该堆叠的实体、某个 seed 值，以及物品的显示上下文，并返回任意 boolean，供 conditional 模型（`on_true` 或 `on_false`）解释。
 
 ```java
 public record BarVisible() implements ConditionalItemModelProperty {
@@ -955,13 +1051,13 @@ public record BarVisible() implements ConditionalItemModelProperty {
     }
 }
 
-// In some event handler class
-@SubscribeEvent // on the mod event bus only on the physical client
+// 在某个事件处理器类中
+@SubscribeEvent // 仅在物理客户端上的 mod 事件总线
 public static void registerConditionalProperties(RegisterConditionalItemModelPropertyEvent event) {
     event.register(
-        // The name to reference as the type
-        ResourceLocation.fromNamespaceAndPath("examplemod", "bar_visible"),
-        // The map codec
+        // 作为 type 引用的名称
+        Identifier.fromNamespaceAndPath("examplemod", "bar_visible"),
+        // map codec
         BarVisible.MAP_CODEC
     )
 }
@@ -971,27 +1067,27 @@ public static void registerConditionalProperties(RegisterConditionalItemModelPro
 <TabItem value="json" label="JSON" default>
 
 ```json5
-// For some item 'examplemod:example_item'
-// JSON at 'assets/examplemod/items/example_item.json'
+// 对某个物品 'examplemod:example_item'
+// JSON 位于 'assets/examplemod/items/example_item.json'
 {
     "model": {
         "type": "minecraft:condition",
 
-        // The `ConditionalItemModelProperty` to use
+        // 要使用的 `ConditionalItemModelProperty`
         "property": "examplemod:bar_visible",
 
-        // What the boolean outcome is
+        // boolean 结果对应什么
         "on_true": {
-            // Can be any unbaked model type
+            // 可以是任意未烘焙模型类型
             "type": "minecraft:model",
-            // Points to 'assets/examplemod/models/item/example_item_1.json'
+            // 指向 'assets/examplemod/models/item/example_item_1.json'
             "model": "examplemod:item/example_item_1"
             
         },
         "on_false": {
-            // Can be any unbaked model type
+            // 可以是任意未烘焙模型类型
             "type": "minecraft:model",
-            // Points to 'assets/examplemod/models/item/example_item_2.json'
+            // 指向 'assets/examplemod/models/item/example_item_2.json'
             "model": "examplemod:item/example_item_2"
         }
     }
@@ -1000,30 +1096,30 @@ public static void registerConditionalProperties(RegisterConditionalItemModelPro
 
 </TabItem>
 
-<TabItem value="datagen" label="Datagen">
+<TabItem value="datagen" label="数据生成">
 
 ```java
-// Assume there is some DeferredItem<Item> EXAMPLE_ITEM
-// Within an extended ModelProvider
+// 假设存在某个 DeferredItem<Item> EXAMPLE_ITEM
+// 位于扩展后的 ModelProvider 中
 @Override
 protected void registerModels(BlockModelGenerators blockModels, ItemModelGenerators itemModels) {
     itemModels.itemModelOutput.accept(
         EXAMPLE_ITEM.get(),
         new ConditionalItemModel.Unbaked(
-            // The property to check
+            // 要检查的 property
             new BarVisible(),
-            // When the boolean is true
-            new BlockModelWrapper.Unbaked(
-                // Points to 'assets/examplemod/models/item/example_item_1.json'
-                ResourceLocation.fromNamespaceAndPath("examplemod", "item/example_item_1"),
-                // A list of tints to apply
+            // boolean 为 true 时
+            new CuboidItemModelWrapper.Unbaked(
+                // 指向 'assets/examplemod/models/item/example_item_1.json'
+                Identifier.fromNamespaceAndPath("examplemod", "item/example_item_1"),
+                Optional.empty(),
                 Collections.emptyList()
             ),
-            // When the boolean is false
-            new BlockModelWrapper.Unbaked(
-                // Points to 'assets/examplemod/models/item/example_item_2.json'
-                ResourceLocation.fromNamespaceAndPath("examplemod", "item/example_item_2"),
-                // A list of tints to apply
+            // boolean 为 false 时
+            new CuboidItemModelWrapper.Unbaked(
+                // 指向 'assets/examplemod/models/item/example_item_2.json'
+                Identifier.fromNamespaceAndPath("examplemod", "item/example_item_2"),
+                Optional.empty(),
                 Collections.emptyList()
             )
         )
@@ -1034,34 +1130,34 @@ protected void registerModels(BlockModelGenerators blockModels, ItemModelGenerat
 </TabItem>
 </Tabs>
 
-## Special Models
+## 特殊模型 {#special-models}
 
-Not all models can be rendered using the basic model JSON. Some models can be dynamically rendered, or use existing models created for a [`BlockEntityRenderer`][ber]. In these instances, there is a special model type which allows the user to define their own rendering logic to use. These are known as `SpecialModelRenderer`s, which are defined within `SpecialModelRenderers`.
+并非所有模型都能使用基础模型 JSON 表示。有些模型可以具有动态组件，或使用为 [`BlockEntityRenderer`][ber] 创建的现有 `Model`。在这些情况下，有一种特殊模型类型，允许用户指定要提交给渲染器的[特性][features]。这些称为 `SpecialModelRenderer`，定义于 `SpecialModelRenderers` 中。
 
 <Tabs>
 <TabItem value="json" label="JSON" default>
 
 ```json5
-// For some item 'examplemod:example_item'
-// JSON at 'assets/examplemod/items/example_item.json'
+// 对某个物品 'examplemod:example_item'
+// JSON 位于 'assets/examplemod/items/example_item.json'
 {
     "model": {
         "type": "minecraft:special",
 
-        // The parent model to read the particle texture and display transformation from
-        // Points to 'assets/minecraft/models/item/template_skull.json'
+        // 要从中读取粒子纹理和显示变换的父模型
+        // 指向 'assets/minecraft/models/item/template_skull.json'
         "base": "minecraft:item/template_skull",
         "model": {
-            // The special model renderer to use
+            // 要使用的特殊模型渲染器
             "type": "minecraft:head",
 
-            // Properties defined by `SkullSpecialRenderer.Unbaked`
-            // The type of the skull block
+            // 由 `SkullSpecialRenderer.Unbaked` 定义的属性
+            // skull 方块类型
             "kind": "wither_skeleton",
-            // The texture to use when rendering the head
-            // Points to 'assets/examplemod/textures/entity/heads/skeleton_override.png'
+            // 渲染头部时使用的纹理
+            // 指向 'assets/examplemod/textures/entity/heads/skeleton_override.png'
             "texture": "examplemod:heads/skeleton_override",
-            // The animation float used to animate the head model
+            // 用于驱动头部模型动画的 float
             "animation": 0.5
         }
     }
@@ -1070,29 +1166,29 @@ Not all models can be rendered using the basic model JSON. Some models can be dy
 
 </TabItem>
 
-<TabItem value="datagen" label="Datagen">
+<TabItem value="datagen" label="数据生成">
 
 ```java
-// Assume there is some DeferredItem<Item> EXAMPLE_ITEM
-// Within an extended ModelProvider
+// 假设存在某个 DeferredItem<Item> EXAMPLE_ITEM
+// 位于扩展后的 ModelProvider 中
 @Override
 protected void registerModels(BlockModelGenerators blockModels, ItemModelGenerators itemModels) {
     itemModels.itemModelOutput.accept(
         EXAMPLE_ITEM.get(),
         new SpecialModelWrapper.Unbaked(
-            // The parent model to read the particle texture and display transformation from
-            // Points to 'assets/minecraft/models/item/template_skull.json'
-            ResourceLocation.fromNamespaceAndPath("minecraft", "item/template_skull"),
-            // The special model renderer to use
+            // 要从中读取粒子纹理和显示变换的父模型
+            // 指向 'assets/minecraft/models/item/template_skull.json'
+            Identifier.fromNamespaceAndPath("minecraft", "item/template_skull"),
+            // 要使用的特殊模型渲染器
             new SkullSpecialRenderer.Unbaked(
-                // The type of the skull block
+                // skull 方块类型
                 SkullBlock.Types.WITHER_SKELETON,
-                // The texture to use when rendering the head
-                // Points to 'assets/examplemod/textures/entity/heads/skeleton_override.png'
+                // 渲染头部时使用的纹理
+                // 指向 'assets/examplemod/textures/entity/heads/skeleton_override.png'
                 Optional.of(
-                    ResourceLocation.fromNamespaceAndPath("examplemod", "heads/skeleton_override")
+                    Identifier.fromNamespaceAndPath("examplemod", "heads/skeleton_override")
                 ),
-                // The animation float used to animate the head model
+                // 用于驱动头部模型动画的 float
                 0.5f
             )
         )
@@ -1103,43 +1199,47 @@ protected void registerModels(BlockModelGenerators blockModels, ItemModelGenerat
 </TabItem>
 </Tabs>
 
-Creating your own `SpecialModelRenderer` is broken into three parts: the `SpecialModelRenderer` instance used to render the item, the `SpecialModelRenderer.Unbaked` instance used to read and write to JSON, and the registration to use the renderer when as an item or, if necessary, when as a block.
+创建你自己的 `SpecialModelRenderer` 可分为三部分：用于提交渲染物品所需[特性][features]的 `SpecialModelRenderer` 实例、用于读写 JSON 的 `SpecialModelRenderer.Unbaked` 实例，以及让渲染器作为物品使用、必要时也作为方块使用的注册。
 
-First, there is the `SpecialModelRenderer`. This works similarly to any other renderer class (e.g. block entity renderers, entity renderers). It should take in the static data used during the rendering process (e.g., the `Model` instance, the `Material` of the texture, etc.). There are two methods to be aware of. First, there is `extractArgument`. This is used to limit the amount of data available to the `render` method by only supplying what is necessary from the `ItemStack`.
+首先是 `SpecialModelRenderer`。它的工作方式类似任何其他渲染器类（例如方块实体渲染器、实体渲染器）。它应接收提交过程中使用的静态数据（例如 `Model` 子类、纹理的 `SpriteId` 等）。需要注意两个方法。首先是 `extractArgument`。它用于限制 `submit` 方法可用的数据量，只从 `ItemStack` 中提供必要内容。
 
 :::note
-If you don't know what data you may need, you can just have this return the `ItemStack` in question. If you need no data from the stack, you can instead use `NoDataSpecialModelRenderer`, which implements this method for you.
+如果你不知道可能需要什么数据，可以直接让它返回相关的 `ItemStack`。如果你不需要堆叠中的任何数据，则可以改用 `NoDataSpecialModelRenderer`，它会为你实现此方法。
 :::
 
-Next is the `render` method. This takes in value returned from `extractArgument`, the display context of the item, the pose stack to render in, the buffer sources available to use, the packed light, the overlay texture, and a boolean if the stack is foiled (e.g. enchanted). All rendering should happen in this method.
+接下来是 `submit` 方法。它接收从 `extractArgument` 返回的值、pose stack、用于提交所需特性的 collector、packed light、overlay texture、堆叠是否带有 foil（例如已附魔），以及轮廓颜色。所有特性提交都应发生在此方法中。
 
 ```java
-public record ExampleSpecialRenderer(Model model, Material material) implements SpecialModelRenderer<Boolean> {
+public record ExampleSpecialRenderer(SpriteGetter spriteGetter, Model.Simple model, SpriteId sprite) implements SpecialModelRenderer<Boolean> {
 
     @Nullable
     public Boolean extractArgument(ItemStack stack) {
-        // Extract the data to be used
+        // 提取要使用的数据
         return stack.isBarVisible();
     }
 
-    // Render the model
+    // 提交模型的特性
     @Override
-    public void render(@Nullable Boolean barVisible, ItemDisplayContext displayContext, PoseStack pose, MultiBufferSource bufferSource, int light, int overlay, boolean hasFoil) {
-        this.model.renderToBuffer(pose, this.material.buffer(bufferSource, barVisible ? RenderType::entityCutout : RenderType::entitySolid), light, overlay);
+    public void submit(Boolean argument, PoseStack poseStack, SubmitNodeCollector collector, int lightCoords, int overlayCoords, boolean hasFoil, int outlineColor) {
+        collector.submitModel(
+            this.model, Unit.INSTANCE,
+            poseStack, this.sprite.renderType(barVisible ? RenderType::entityCutout : RenderType::entitySolid),
+            lightCoords, overlayCoords, -1, this.spriteGetter.get(this.sprite), outlineColor, null
+        );
     }
 }
 ```
 
-Next is the `SpecialModelRenderer.Unbaked` instance. This should contain data that can be read from a file to determine what to pass into the special renderer. This also contains two methods: `bake`, which is used to construct the special renderer instance; and `type`, which defines the `MapCodec` to use for encoding/decoding to file.
+接下来是 `SpecialModelRenderer.Unbaked` 实例。它应包含可从文件读取的数据，用来决定传给特殊渲染器什么内容。它也包含两个方法：`bake`，用于构造特殊渲染器实例；以及 `type`，用于定义编码/解码到文件所使用的 `MapCodec`。
 
 ```java
-public record ExampleSpecialRenderer(Model model, Material material) implements SpecialModelRenderer<Boolean> {
+public record ExampleSpecialRenderer(SpriteGetter spriteGetter, Model.Simple model, SpriteId sprite) implements SpecialModelRenderer<Boolean> {
 
     // ...
 
-    public record Unbaked(ResourceLocation texture) implements SpecialModelRenderer.Unbaked {
+    public record Unbaked(Identifier texture) implements SpecialModelRenderer.Unbaked {
 
-        public static final MapCodec<ExampleSpecialRenderer.Unbaked> MAP_CODEC = ResourceLocation.CODEC.fieldOf("texture")
+        public static final MapCodec<ExampleSpecialRenderer.Unbaked> MAP_CODEC = Identifier.CODEC.fieldOf("texture")
             .xmap(ExampleSpecialRenderer.Unbaked::new, ExampleSpecialRenderer.Unbaked::texture);
 
         @Override
@@ -1148,41 +1248,44 @@ public record ExampleSpecialRenderer(Model model, Material material) implements 
         }
 
         @Override
-        public SpecialModelRenderer<?> bake(EntityModelSet modelSet) {
-            // Resolve resource location to absolute path
-            ResourceLocation textureLoc = this.texture.withPath(path -> "textures/entity/" + path + ".png");
+        public SpecialModelRenderer<?> bake(SpecialModelRenderer.BakingContext ctx) {
+            // 将资源位置解析为绝对路径
+            Identifier textureLoc = this.texture.withPath(path -> "textures/entity/" + path + ".png");
 
-            // Get the model and the material to render
-            return new ExampleSpecialRenderer(...);
+            // 获取要渲染的模型和 sprite
+            return new ExampleSpecialRenderer(ctx.sprites(), ...);
         }
     }
 }
 ```
 
-Finally, we register the objects to their necessary locations. For the client items, this is done via `RegisterSpecialModelRendererEvent` on the [mod event bus][modbus]. If the special renderer should also be used as part of a `BlockEntityRenderer`, such as when rendering in some item-like context (e.g., enderman holding the block), then an `Unbaked` version for the block should be registered via `RegisterSpecialBlockModelRendererEvent` on the [mod event bus][modbus].
+最后，我们把对象注册到必要位置。对于客户端物品，这通过 [mod 事件总线][modbus]上的 `RegisterSpecialModelRendererEvent` 完成。如果特殊渲染器也应作为 `BlockEntityRenderer` 的一部分使用，例如在某些类似物品的上下文中渲染（例如末影人持有方块），则应通过 [mod 事件总线][modbus]上的 `RegisterBlockModelsEvent` 为方块注册一个 `Unbaked` 版本。
 
 ```java
-// In some event handler class
-@SubscribeEvent // on the mod event bus only on the physical client
+// 在某个事件处理器类中
+@SubscribeEvent // 仅在物理客户端上的 mod 事件总线
 public static void registerSpecialRenderers(RegisterSpecialModelRendererEvent event) {
     event.register(
-        // The name to reference as the type
-        ResourceLocation.fromNamespaceAndPath("examplemod", "example_special"),
-        // The map codec
+        // 作为 type 引用的名称
+        Identifier.fromNamespaceAndPath("examplemod", "example_special"),
+        // map codec
         ExampleSpecialRenderer.Unbaked.MAP_CODEC
-    )
+    );
 }
 
-// For rendering a block in an item-like context
-// Assume some DeferredBlock<ExampleBlock> EXAMPLE_BLOCK
-@SubscribeEvent // on the mod event bus only on the physical client
-public static void registerSpecialBlockRenderers(RegisterSpecialBlockModelRendererEvent event) {
+// 用于在类似物品的上下文中渲染方块
+// 假设存在某个 DeferredBlock<ExampleBlock> EXAMPLE_BLOCK
+@SubscribeEvent // 仅在物理客户端上的 mod 事件总线
+public static void registerSpecialBlockRenderers(RegisterBlockModelsEvent event) {
     event.register(
-        // The block to render for
+        // 要使用的 unbaked 实例
+        new SpecialBlockModelWrapper.Unbaked(
+            new ExampleSpecialRenderer.Unbaked(Identifier.fromNamespaceAndPath("examplemod", "entity/example_special")),
+            Optional.empty()
+        ),
+        // 要为其渲染的方块
         EXAMPLE_BLOCK.get()
-        // The unbaked instance to use
-        new ExampleSpecialRenderer.Unbaked(ResourceLocation.fromNamespaceAndPath("examplemod", "entity/example_special"))
-    )
+    );
 }
 ```
 
@@ -1190,22 +1293,22 @@ public static void registerSpecialBlockRenderers(RegisterSpecialBlockModelRender
 <TabItem value="json" label="JSON" default>
 
 ```json5
-// For some item 'examplemod:example_item'
-// JSON at 'assets/examplemod/items/example_item.json'
+// 对某个物品 'examplemod:example_item'
+// JSON 位于 'assets/examplemod/items/example_item.json'
 {
     "model": {
         "type": "minecraft:special",
 
-        // The parent model to read the particle texture and display transformation from
-        // Points to 'assets/minecraft/models/item/template_skull.json'
+        // 要从中读取粒子纹理和显示变换的父模型
+        // 指向 'assets/minecraft/models/item/template_skull.json'
         "base": "minecraft:item/template_skull",
         "model": {
-            // The special model renderer to use
+            // 要使用的特殊模型渲染器
             "type": "examplemod:example_special",
 
-            // Properties defined by `ExampleSpecialRenderer.Unbaked`
-            // The texture to use when rendering
-            // Points to 'assets/examplemod/textures/entity/example/example_texture.png'
+            // 由 `ExampleSpecialRenderer.Unbaked` 定义的属性
+            // 要使用的纹理
+            // 指向 'assets/examplemod/textures/entity/example/example_texture.png'
             "texture": "examplemod:example/example_texture"
         }
     }
@@ -1214,24 +1317,24 @@ public static void registerSpecialBlockRenderers(RegisterSpecialBlockModelRender
 
 </TabItem>
 
-<TabItem value="datagen" label="Datagen">
+<TabItem value="datagen" label="数据生成">
 
 ```java
-// Assume there is some DeferredItem<Item> EXAMPLE_ITEM
-// Within an extended ModelProvider
+// 假设存在某个 DeferredItem<Item> EXAMPLE_ITEM
+// 位于扩展后的 ModelProvider 中
 @Override
 protected void registerModels(BlockModelGenerators blockModels, ItemModelGenerators itemModels) {
     itemModels.itemModelOutput.accept(
         EXAMPLE_ITEM.get(),
         new SpecialModelWrapper.Unbaked(
-            // The parent model to read the particle texture and display transformation from
-            // Points to 'assets/minecraft/models/item/template_skull.json'
-            ResourceLocation.fromNamespaceAndPath("minecraft", "item/template_skull"),
-            // The special model renderer to use
+            // 要从中读取粒子纹理和显示变换的父模型
+            // 指向 'assets/minecraft/models/item/template_skull.json'
+            Identifier.fromNamespaceAndPath("minecraft", "item/template_skull"),
+            // 要使用的特殊模型渲染器
             new ExampleSpecialRenderer.Unbaked(
-                // The texture to use when rendering
-                // Points to 'assets/examplemod/textures/entity/example/example_texture.png'
-                ResourceLocation.fromNamespaceAndPath("examplemod", "example/example_texture")
+                // 要使用的纹理
+                // 指向 'assets/examplemod/textures/entity/example/example_texture.png'
+                Identifier.fromNamespaceAndPath("examplemod", "example/example_texture")
             )
         )
     );
@@ -1241,60 +1344,60 @@ protected void registerModels(BlockModelGenerators blockModels, ItemModelGenerat
 </TabItem>
 </Tabs>
 
-## Dynamic Fluid Container
+## 动态流体容器
 
-NeoForge adds an item model that constructs a dynamic fluid container, capable of re-texturing itself at runtime to match the contained fluid.
+NeoForge 添加了一个物品模型，用于构造动态流体容器，它能在运行时重新给自身贴图，以匹配所包含的流体。
 
 :::note
-For the fluid tint to apply to the fluid texture, the item in question must have a `Capabilities.FluidHandler.ITEM` attached. If your item does not directly use `BucketItem` (not a subtype either), then you need to [register the capability to your item][capability].
+若要让流体着色应用到流体纹理，相关物品必须附加 `Capabilities.FluidHandler.ITEM`。如果你的物品没有直接使用 `BucketItem`（也不是其子类型），则需要[为你的物品注册该 capability][capability]。
 :::
 
 <Tabs>
 <TabItem value="json" label="JSON" default>
 
 ```json5
-// For some item 'examplemod:example_item'
-// JSON at 'assets/examplemod/items/example_item.json'
+// 对某个物品 'examplemod:example_item'
+// JSON 位于 'assets/examplemod/items/example_item.json'
 {
     "model": {
         "type": "neoforge:fluid_container",
 
-        // The textures used to construct the container
-        // These are in reference to the block atlas, so they are relative to the `textures` directory
+        // 用于构造容器的纹理
+        // 这些引用的是方块图集，因此它们相对于 `textures` 目录
         "textures": {
-            // Sets the model particle sprite
-            // If not set, uses the first texture that is not null:
-            // - Fluid still texture
-            // - Container base texture
-            // - Container cover texture, if not used as a mask
-            // Points to 'assets/minecraft/textures/item/bucket.png'
+            // 设置模型粒子 sprite
+            // 如果未设置，则使用第一个不为 null 的纹理：
+            // - 流体静态纹理
+            // - 容器基础纹理
+            // - 容器 cover 纹理，如果未作为 mask 使用
+            // 指向 'assets/minecraft/textures/item/bucket.png'
             "particle": "minecraft:item/bucket",
-            // Sets the texture to use on the first layer, generally the container of the fluid
-            // If not set, the layer will not be added
-            // Points to 'assets/minecraft/textures/item/bucket.png'
+            // 设置第一层要使用的纹理，通常是流体的容器
+            // 如果未设置，则不会添加该层
+            // 指向 'assets/minecraft/textures/item/bucket.png'
             "base": "minecraft:item/bucket",
-            // Sets the texture to use as the mask for the still fluid texture
-            // Areas where the fluid is seen should be pure white
-            // If not set or the fluid is empty, then the layer is not rendered
-            // Points to 'assets/neoforge/textures/item/mask/bucket_fluid.png'
+            // 设置要作为静态流体纹理 mask 使用的纹理
+            // 显示流体的区域应为纯白色
+            // 如果未设置或流体为空，则不会绘制该层
+            // 指向 'assets/neoforge/textures/item/mask/bucket_fluid.png'
             "fluid": "neoforge:item/mask/bucket_fluid",
-            // Sets the texture to use as either
-            // - The overlay texture when 'cover_is_mask' is false
-            // - The mask to apply to the base texture (should be pure white to see) when 'cover_is_mask' is true
-            // If not set or no base texture is set when 'cover_is_mask' is true, then the layer is not rendered
-            // Points to 'assets/neoforge/textures/item/mask/bucket_fluid_cover.png'
+            // 设置要作为以下用途之一的纹理：
+            // - 当 'cover_is_mask' 为 false 时作为 overlay 纹理
+            // - 当 'cover_is_mask' 为 true 时，作为应用到基础纹理的 mask（应为纯白色才可见）
+            // 如果未设置，或当 'cover_is_mask' 为 true 时未设置 base 纹理，则不会绘制该层
+            // 指向 'assets/neoforge/textures/item/mask/bucket_fluid_cover.png'
             "cover": "neoforge:item/mask/bucket_fluid_cover",
         },
 
-        // When true, rotates the model 180 degrees for fluids whose density is negative or zero
-        // Defaults to false
+        // 为 true 时，对密度为负或零的流体将模型旋转 180 度
+        // 默认为 false
         "flip_gas": true,
-        // When true, uses the cover texture as a mask for the base texture
-        // Defaults to true
+        // 为 true 时，使用 cover 纹理作为基础纹理的 mask
+        // 默认为 true
         "cover_is_mask": true,
-        // When true, sets the lightmap of the fluid texture layer to its max value
-        // for fluids whose light level is greater than zero
-        // Defaults to true
+        // 为 true 时，对于光照等级大于零的流体，
+        // 将流体纹理层的 lightmap 设置为最大值
+        // 默认为 true
         "apply_fluid_luminosity": false
     }
 }
@@ -1302,50 +1405,50 @@ For the fluid tint to apply to the fluid texture, the item in question must have
 
 </TabItem>
 
-<TabItem value="datagen" label="Datagen">
+<TabItem value="datagen" label="数据生成">
 
 ```java
-// Assume there is some DeferredItem<ExampleFluidContainerItem> EXAMPLE_ITEM
-// Within an extended ModelProvider
+// 假设存在某个 DeferredItem<ExampleFluidContainerItem> EXAMPLE_ITEM
+// 位于扩展后的 ModelProvider 中
 @Override
 protected void registerModels(BlockModelGenerators blockModels, ItemModelGenerators itemModels) {
     itemModels.itemModelOutput.accept(
         EXAMPLE_ITEM.get(),
         new DynamicFluidContainerModel.Unbaked(
-            // The textures used to construct the container
-            // These are in reference to the block atlas, so they are relative to the `textures` directory
+            // 用于构造容器的纹理
+            // 这些引用的是方块图集，因此它们相对于 `textures` 目录
             new DynamicFluidContainerModel.Textures(
-                // Sets the model particle sprite
-                // If not set, uses the first texture that is not null:
-                // - Fluid still texture
-                // - Container base texture
-                // - Container cover texture, if not used as a mask
-                // Points to 'assets/minecraft/textures/item/bucket.png'
-                Optional.of(ResourceLocation.withDefaultNamespace("item/bucket")),
-                // Sets the texture to use on the first layer, generally the container of the fluid
-                // If not set, the layer will not be added
-                // Points to 'assets/minecraft/textures/item/bucket.png'
-                Optional.of(ResourceLocation.withDefaultNamespace("item/bucket")),
-                // Sets the texture to use as the mask for the still fluid texture
-                // Areas where the fluid is seen should be pure white
-                // If not set or the fluid is empty, then the layer is not rendered
-                // Points to 'assets/neoforge/textures/item/mask/bucket_fluid.png'
-                Optional.of(ResourceLocation.fromNamespaceAndPath("neoforge", "item/mask/bucket_fluid")),
-                // Sets the texture to use as either
-                // - The overlay texture when 'cover_is_mask' is false
-                // - The mask to apply to the base texture (should be pure white to see) when 'cover_is_mask' is true
-                // If not set or no base texture is set when 'cover_is_mask' is true, then the layer is not rendered
-                // Points to 'assets/neoforge/textures/item/mask/bucket_fluid_cover.png'
-                Optional.of(ResourceLocation.fromNamespaceAndPath("neoforge", "item/mask/bucket_fluid_cover"))
+                // 设置模型粒子 sprite
+                // 如果未设置，则使用第一个不为 null 的纹理：
+                // - 流体静态纹理
+                // - 容器基础纹理
+                // - 容器 cover 纹理，如果未作为 mask 使用
+                // 指向 'assets/minecraft/textures/item/bucket.png'
+                Optional.of(Identifier.withDefaultNamespace("item/bucket")),
+                // 设置第一层要使用的纹理，通常是流体的容器
+                // 如果未设置，则不会添加该层
+                // 指向 'assets/minecraft/textures/item/bucket.png'
+                Optional.of(Identifier.withDefaultNamespace("item/bucket")),
+                // 设置要作为静态流体纹理 mask 使用的纹理
+                // 显示流体的区域应为纯白色
+                // 如果未设置或流体为空，则不会渲染该层
+                // 指向 'assets/neoforge/textures/item/mask/bucket_fluid.png'
+                Optional.of(Identifier.fromNamespaceAndPath("neoforge", "item/mask/bucket_fluid")),
+                // 设置要作为以下用途之一的纹理：
+                // - 当 'cover_is_mask' 为 false 时作为 overlay 纹理
+                // - 当 'cover_is_mask' 为 true 时，作为应用到基础纹理的 mask（应为纯白色才可见）
+                // 如果未设置，或当 'cover_is_mask' 为 true 时未设置 base 纹理，则不会渲染该层
+                // 指向 'assets/neoforge/textures/item/mask/bucket_fluid_cover.png'
+                Optional.of(Identifier.fromNamespaceAndPath("neoforge", "item/mask/bucket_fluid_cover"))
             ),
-            // When true, rotates the model 180 degrees
-            // Defaults to false
+            // 为 true 时，将模型旋转 180 度
+            // 默认为 false
             true,
-            // When true, uses the cover texture as a mask for the base texture
-            // Defaults to true
+            // 为 true 时，使用 cover 纹理作为基础纹理的 mask
+            // 默认为 true
             true,
-            // When true, sets the lightmap of the fluid texture layer to its max value
-            // Defaults to true
+            // 为 true 时，将流体纹理层的 lightmap 设置为最大值
+            // 默认为 true
             false
         )
     );
@@ -1355,182 +1458,179 @@ protected void registerModels(BlockModelGenerators blockModels, ItemModelGenerat
 </TabItem>
 </Tabs>
 
-## Manually Rendering an Item
+<a id="manually-rendering-an-item"></a>
 
-If you need to render an item yourself, such as in some `BlockEntityRenderer` or `EntityRenderer`, it can be achieved through three steps. First, the renderer in question creates an `ItemStackRenderState` to hold the rendering information of the stack. Then, the `ItemModelResolver` updates the `ItemStackRenderState` using one of its methods to update the state to the current item to render. Finally, the item is rendered using the render state's `render` method.
+## 手动提交物品进行渲染
 
-The `ItemStackRenderState` keeps track of the data used to render. Each 'model' is given its own `ItemStackRenderState.LayerRenderState`, which contains the `BakedQuad`s to render, along with its render type, foil status, tint information, animated flag, extents, and any special renderers used. Layers are created using the `newLayer` method, and cleared for rendering using the `clear` method. If a predefined number of layers is used, then `ensureCapacity` is used to make sure there are the necessary number of `LayerRenderStates` to render properly.
+如果你需要提交物品[特性][features]，例如在某个 `BlockEntityRenderer` 或 `EntityRenderer` 中，可以通过三个步骤实现。首先，相关渲染器创建一个 `ItemStackRenderState` 来保存堆叠状态。然后，`ItemModelResolver` 使用自身方法之一更新 `ItemStackRenderState`，使状态对应当前正在提交的物品。最后，通过 `ItemStackRenderState#submit` 提交物品。
+
+`ItemStackRenderState` 会跟踪用于绘制的数据。每个“模型”都有自己的 `ItemStackRenderState.LayerRenderState`，其中包含要渲染的 `BakedQuad`，以及其渲染类型、foil 状态、着色信息、动画标记、范围，以及所使用的任何特殊渲染器。层使用 `newLayer` 方法创建，并使用 `clear` 方法清空以便渲染。如果使用预定义数量的层，则使用 `ensureCapacity` 来确保有必要数量的 `LayerRenderState` 可正确渲染。
 
 :::note
-[Screens][screens] use the subclass `TrackingItemStackRenderState` to hold model identity elements for caching the rendered state across frames.
+[屏幕][screens]使用子类 `TrackingItemStackRenderState` 来保存模型标识元素，以便跨帧缓存已渲染状态。
 :::
 
-`ItemModelResolver` is responsible for updating the `ItemStackRenderState`. This is done through either `updateForLiving` for items held by living entities, `updateForNonLiving` for items held by other kinds of entities, and `updateForTopItem` for all other cases. These methods take in the render state, stack to render, and current display context. The other parameters update information about the held hand, level, entity, and seeded value. Each method calls `ItemStackRenderState#clear` before calling `update` on the `ItemModel` obtained from  `DataComponents#ITEM_MODEL`. The `ItemModelResolver` can always be obtained via `Minecraft#getItemModelResolver` if you are not within some renderer context (e.g., `BlockEntityRenderer`, `EntityRenderer`).
+`ItemModelResolver` 负责更新 `ItemStackRenderState`。这通过以下方法之一完成：用于生物实体持有物品的 `updateForLiving`、用于其他种类实体持有物品的 `updateForNonLiving`，以及用于所有其他情况的 `updateForTopItem`。这些方法接收渲染状态、要渲染的堆叠，以及当前显示上下文。其他参数会更新关于持有手、level、物品所有者和 seed 值的信息。每个方法都会先调用 `ItemStackRenderState#clear`，然后对从 `DataComponents#ITEM_MODEL` 获取的 `ItemModel` 调用 `update`。如果你不在某个渲染器上下文中（例如 `BlockEntityRenderer`、`EntityRenderer`），始终可以通过 `Minecraft#getItemModelResolver` 获取 `ItemModelResolver`。
 
-## Custom Item Model Definitions
+## 自定义物品模型定义
 
-Creating your own `ItemModel` is broken into three parts: the `ItemModel` instance used update the render state, the `ItemModel.Unbaked` instance used to read and write to JSON, and the registration to use the `ItemModel`.
+创建你自己的 `ItemModel` 可分为三部分：用于更新渲染状态的 `ItemModel` 实例、用于读写 JSON 的 `ItemModel.Unbaked` 实例，以及使用该 `ItemModel` 的注册。
 
 :::warning
-Please make sure to check that your required item model can not be created with the existing systems above. In most cases, it is not necessary to create a custom `ItemModel`.
+请确保检查你所需的物品模型无法通过上面的现有系统创建。在大多数情况下，不需要创建自定义 `ItemModel`。
 :::
 
-First, there is the `ItemModel`. This is responsible for updating the `ItemStackRenderState` such that the item is rendered correctly. It should take in the static data used during the rendering process (e.g., the list of `BakedQuad`s, property information, etc.). The only method is `update`, which takes in the render state, stack, model resolver, display context, level, holding entity, and some seeded value to update the `ItemStackRenderState`. `ItemStackRenderState` should be the only parameter modified, with the rest treated as read-only data.
+首先是 `ItemModel`。它负责更新 `ItemStackRenderState`，使物品能正确绘制。它应接收提交过程中使用的静态数据（例如 `BakedQuad` 列表、属性信息等）。唯一的方法是 `update`，它接收渲染状态、堆叠、模型解析器、显示上下文、level、物品所有者和某个 seed 值，用于更新 `ItemStackRenderState`。`ItemStackRenderState` 应是唯一被修改的参数，其余参数应视为只读数据。
 
 ```java
-public record RenderTypeModelWrapper(List<BakedQuad> quads, List<ItemTintSource> tints, ModelRenderProperties properties, RenderType type) implements ItemModel {
+public record ExampleModelWrapper(QuadCollection quads, List<ItemTintSource> tints, ModelRenderProperties properties, Matrix4fc transformation) implements ItemModel {
 
-    // Update the render state
+    // 更新渲染状态
     @Override
-    public void update(ItemStackRenderState state, ItemStack stack, ItemModelResolver resolver, ItemDisplayContext displayContext, @Nullable ClientLevel level, @Nullable LivingEntity entity, int seed) {
-        // Set the identity used by the model
+    public void update(ItemStackRenderState state, ItemStack stack, ItemModelResolver resolver, ItemDisplayContext displayContext, @Nullable ClientLevel level, @Nullable ItemOwner owner, int seed) {
+        // 设置模型使用的 identity
         state.appendModelIdentityElement(this);
 
-        // Create a new layer to render the model in
+        // 创建新层
         ItemStackRenderState.LayerRenderState layerState = state.newLayer();
 
-        // Sets the foil to use
+        // 设置要使用的 foil
         if (stack.hasFoil()) {
             layerState.setFoilType(ItemStackRenderState.FoilType.STANDARD);
             state.appendModelIdentityElement(ItemStackRenderState.FoilType.STANDARD);
-            layerState.setAnimated();
         }
 
 
-        // Apply the tint sources
+        // 应用着色源
         int tintSize = this.tints.size();
         int[] tintLayers = layerState.prepareTintLayers(tintSize);
 
         for (int idx = 0; idx < tintSize; idx++) {
-            int tintColor = this.tints.get(idx).calculate(stack, level, entity);
+            int tintColor = this.tints.get(idx).calculate(stack, level, owner.asLivingEntity());
             tintLayers[idx] = tintColor;
             state.appendModelIdentityElement(tintColor);
         }
 
-        // Computes the bounds of the model to render on screen
-        // Used for GUI rendering bounds (when oversized) and item entity bobbing
-        layerState.setExtents(BlockModelWrapper.computeExtents(this.quads));
+        // 计算模型边界
+        // 用于 GUI 渲染边界（oversized 时）和物品实体上下浮动
+        layerState.setExtents(CuboidItemModelWrapper.computeExtents(this.quads.getAll()));
 
-        // Sets the current render type
-        layerState.setRenderType(this.type);
+        // 设置要为客户端物品应用的局部变换
+        layerState.setLocalTransform(this.transformation);
 
-        // Set other common model properties
+        // 设置其他通用模型属性
         this.properties.applyToLayer(layerState, displayContext);
 
-        // Adds the quads to render
-        layerState.prepareQuadList().addAll(this.quads);
+        // 添加要提交的 quad
+        layerState.prepareQuadList().addAll(this.quads.getAll());
+
+        // 如果带有关联材质标记，则设置为 animated
+        if (this.quads.hasMaterialFlag(BakedQuad.FLAG_ANIMATED)) {
+            layerState.setAnimated();
+        }
     }
 }
 ```
 
-Next is the `ItemModel.Unbaked` instance. This should contain data that can be read from a file to determine what to pass into the item model. This also contains two methods: `bake`, which is used to construct the `ItemModel` instance; and `type`, which defines the `MapCodec` to use for encoding/decoding to file.
+接下来是 `ItemModel.Unbaked` 实例。它应包含可从文件读取的数据，用来决定传给物品模型什么内容。它也包含两个方法：`bake`，用于构造 `ItemModel` 实例；以及 `type`，用于定义编码/解码到文件所使用的 `MapCodec`。
 
 ```java
-public record RenderTypeModelWrapper(List<BakedQuad> quads, List<ItemTintSource> tints, ModelRenderProperties properties, RenderType type) implements ItemModel {
+public record ExampleModelWrapper(QuadCollection quads, List<ItemTintSource> tints, ModelRenderProperties properties, Matrix4fc transformation) implements ItemModel {
 
     // ...
 
-     public record Unbaked(ResourceLocation model, List<ItemTintSource> tints, RenderType type) implements ItemModel.Unbaked {
-        // Create a render type map for the codec
-        private static final BiMap<String, RenderType> RENDER_TYPES = Util.make(HashBiMap.create(), map -> {
-            map.put("translucent_item", Sheets.translucentItemSheet());
-            map.put("cutout_block", Sheets.cutoutBlockSheet());
-        });
-        private static final Codec<RenderType> RENDER_TYPE_CODEC = ExtraCodecs.idResolverCodec(Codec.STRING, RENDER_TYPES::get, RENDER_TYPES.inverse()::get);
-
-        // The map codec to register
-        public static final MapCodec<RenderTypeModelWrapper.Unbaked> MAP_CODEC = RecordCodecBuilder.mapCodec(instance ->
+     public record Unbaked(Identifier model, List<ItemTintSource> tints, Optional<Transformation> transformation) implements ItemModel.Unbaked {
+        // 要注册的 map codec
+        public static final MapCodec<ExampleModelWrapper.Unbaked> MAP_CODEC = RecordCodecBuilder.mapCodec(instance ->
             instance.group(
-                ResourceLocation.CODEC.fieldOf("model").forGetter(RenderTypeModelWrapper.Unbaked::model),
-                ItemTintSources.CODEC.listOf().optionalFieldOf("tints", List.of()).forGetter(RenderTypeModelWrapper.Unbaked::tints)
-                RENDER_TYPE_CODEC.fieldOf("render_type").forGetter(RenderTypeModelWrapper.Unbaked::type)
+                Identifier.CODEC.fieldOf("model").forGetter(ExampleModelWrapper.Unbaked::model),
+                ItemTintSources.CODEC.listOf().optionalFieldOf("tints", List.of()).forGetter(ExampleModelWrapper.Unbaked::tints)
+                Transformation.EXTENDED_CODEC.optionalFieldOf("transformation").forGetter(ExampleModelWrapper.Unbaked::transformation)
             )
-            .apply(instance, RenderTypeModelWrapper.Unbaked::new)
+            .apply(instance, ExampleModelWrapper.Unbaked::new)
         );
 
         @Override
         public void resolveDependencies(ResolvableModel.Resolver resolver) {
-            // Mark all dependencies for this item model
+            // 标记此物品模型的所有依赖
             resolver.markDependency(this.model);
         }
 
         @Override
-        public ItemModel bake(ItemModel.BakingContext context) {
-            // Get the baked quads and return
+        public ItemModel bake(ItemModel.BakingContext context, Matrix4fc parentTransform) {
+            // 获取已烘焙 quad 并返回
             ModelBaker baker = context.blockModelBaker();
             ResolvedModel resolvedModel = baker.getModel(this.model);
             TextureSlots slots = resolvedModel.getTopTextureSlots();
 
-            return new RenderTypeModelWrapper(
-                resolvedModel.bakeTopGeometry(slots, baker, BlockModelRotation.X0_Y0).getAll(),
+            return new ExampleModelWrapper(
+                resolvedModel.bakeTopGeometry(slots, baker, BlockModelRotation.IDENTITY),
                 this.tints,
                 ModelRenderProperties.fromResolvedModel(baker, resolvedModel, slots),
-                this.type
+                Transformation.compose(parentTransform, this.transformation)
             );
         }
 
         @Override
-        public MapCodec<RenderTypeModelWrapper.Unbaked> type() {
+        public MapCodec<ExampleModelWrapper.Unbaked> type() {
             return MAP_CODEC;
         }
     }
 }
 ```
 
-Then, we register the map codec via `RegisterItemModelsEvent` on the [mod event bus][modbus].
+然后，我们在 [mod 事件总线][modbus]上通过 `RegisterItemModelsEvent` 注册 map codec。
 
 ```java
-// In some event handler class
-@SubscribeEvent // on the mod event bus only on the physical client
+// 在某个事件处理器类中
+@SubscribeEvent // 仅在物理客户端上的 mod 事件总线
 public static void registerItemModels(RegisterItemModelsEvent event) {
     event.register(
-        // The name to reference as the type
-        ResourceLocation.fromNamespaceAndPath("examplemod", "render_type"),
-        // The map codec
-        RenderTypeModelWrapper.Unbaked.MAP_CODEC
+        // 作为 type 引用的名称
+        Identifier.fromNamespaceAndPath("examplemod", "render_type"),
+        // map codec
+        ExampleModelWrapper.Unbaked.MAP_CODEC
     )
 }
 ```
 
-Finally, we can use the `ItemModel` in our JSON or as part of the datagen process.
+最后，我们可以在 JSON 中使用 `ItemModel`，也可以把它作为数据生成流程的一部分使用。
 
 <Tabs>
 <TabItem value="json" label="JSON" default>
 
 ```json5
-// For some item 'examplemod:example_item'
-// JSON at 'assets/examplemod/items/example_item.json'
+// 对某个物品 'examplemod:example_item'
+// JSON 位于 'assets/examplemod/items/example_item.json'
 {
     "model": {
         "type": "examplemod:render_type",
-        // Points to 'assets/examplemod/models/item/example_item.json'
+        // 指向 'assets/examplemod/models/item/example_item.json'
         "model": "examplemod:item/example_item",
-        // Any tints to apply to the model texture
+        // 要应用到模型纹理上的任何着色
         "tints": []
-        // Set the render type to use when rendering
-        "render_type": "cutout_block"
     }
 }
 ```
 
 </TabItem>
 
-<TabItem value="datagen" label="Datagen">
+<TabItem value="datagen" label="数据生成">
 
 ```java
-// Assume there is some DeferredItem<Item> EXAMPLE_ITEM
-// Within an extended ModelProvider
+// 假设存在某个 DeferredItem<Item> EXAMPLE_ITEM
+// 位于扩展后的 ModelProvider 中
 @Override
 protected void registerModels(BlockModelGenerators blockModels, ItemModelGenerators itemModels) {
     itemModels.itemModelOutput.accept(
         EXAMPLE_ITEM.get(),
-        new RenderTypeModelWrapper.Unbaked(
-            // Points to 'assets/examplemod/models/item/example_item.json'
+        new ExampleModelWrapper.Unbaked(
+            // 指向 'assets/examplemod/models/item/example_item.json'
             ModelLocationUtils.getModelLocation(EXAMPLE_ITEM.get()),
-            // Any tints to apply to the model texture
+            // 要应用到模型纹理上的任何着色
             List.of(),
-            // Set the render type to use when rendering
-            Sheets.cutoutBlockSheet()
+            // 在模型 JSON 变换之后应用的变换
+            Optional.empty()
         )
     );
 }
@@ -1543,8 +1643,9 @@ protected void registerModels(BlockModelGenerators blockModels, ItemModelGenerat
 [ber]: ../../../blockentities/ber.md
 [capability]: ../../../inventories/capabilities.md#registering-capabilities
 [composite]: modelloaders.md#composite-model
+[features]: pathname:///docs/rendering/feature
 [itemmodel]: #manually-rendering-an-item
 [modbus]: ../../../concepts/events.md#event-buses
 [models]: modelsystem.md
-[rl]: ../../../misc/resourcelocation.md
-[screens]: ../../../gui/screens.md#items
+[rl]: pathname:///docs/misc/identifier
+[screens]: pathname:///docs/rendering/screens#items

@@ -1,25 +1,36 @@
-# Data Load Conditions
+# 数据加载条件
 
-Sometimes, it is desirable to disable or enable certain features if another mod is present, or if any mod adds another type of ore, etc. For these use cases, NeoForge adds data load conditions. These were originally called recipe conditions, since recipes were the original use case for this system, but it has since been extended to other systems. This is also why some of the built-in conditions are limited to items.
+有时，如果另一个 mod 存在，或者任何 mod 添加了另一种矿石等，你可能希望禁用或启用某些功能。对于这些用例，NeoForge 添加了数据加载条件。它们最初称为配方条件，因为配方是该系统最早的用例，但后来已经扩展到其他系统。这也是为什么某些内置条件仅限于物品。
 
-Most JSON files can optionally declare a `neoforge:conditions` block in the root, which will be evaluated before the data file is actually loaded. Loading will continue if and only if all conditions pass, otherwise the data file will be ignored. (The exception to this rule are [loot tables][loottable], which will be replaced with an empty loot table instead.)
+大多数 JSON 文件都可以在根部可选声明 `neoforge:conditions` 块，它会在数据文件实际加载前被求值。当且仅当所有条件通过时，加载才会继续；否则该数据文件会被忽略。（此规则的例外是[战利品表][loottable]，它们会被替换为空战利品表。）
 
 ```json5
 {
     "neoforge:conditions": [
         {
-            // Condition 1
+            // 条件 1
         },
         {
-            // Condition 2
+            // 条件 2
         },
         // ...
     ],
-    // The rest of the data file
+    // 数据文件的其余部分
 }
 ```
 
-For example, if we want to only load our file if a mod with id `examplemod` is present, our file would look something like this:
+:::note
+如果要加载的值不是 map/object，则它会存储在 `neoforge:value` 中：
+
+```json5
+{
+    "neoforge:conditions": [ /* ...*/ ],
+    "neoforge:value": 2 // 要加载的值
+}
+```
+:::
+
+例如，如果我们只想在 id 为 `examplemod` 的 mod 存在时加载文件，该文件大致如下：
 
 ```json5
 {
@@ -37,60 +48,60 @@ For example, if we want to only load our file if a mod with id `examplemod` is p
 ```
 
 :::note
-Most vanilla files have been patched to use conditions using the `ConditionalCodec` wrapper. However, not all systems, especially those not using a [codec], can use conditions. To find out whether a data file can use conditions, check the backing codec definition. 
+大多数原版文件已经被修补为使用 `ConditionalCodec` 包装器来使用条件。不过，并非所有系统，尤其是不使用 [codec][codec] 的系统，都能使用条件。若要了解某个数据文件是否能使用条件，请检查其底层 codec 定义。
 :::
 
-## Built-In Conditions
+## 内置条件
 
-### `neoforge:true` and `neoforge:false`
+### `neoforge:always` 和 `neoforge:never`
 
-These consist of no data and return the expected value.
+这些条件不包含任何数据，并返回预期值。
 
 ```json5
 {
-    // Will always return true (or false for "neoforge:false")
-    "type": "neoforge:true"
+    // 始终返回 true（或对于 "neoforge:never" 返回 false）
+    "type": "neoforge:always"
 }
 ```
 
 :::tip
-Using the `neoforge:false` condition very cleanly allows disabling any data file. Simply place a file with the following contents at the needed location:
+使用 `neoforge:never` 条件可以非常干净地禁用任何数据文件。只需在所需位置放置包含以下内容的文件：
 
 ```json5
-{"neoforge:conditions":[{"type":"neoforge:false"}]}
+{"neoforge:conditions":[{"type":"neoforge:never"}]}
 ```
 
-Disabling files this way will **not** cause log spam.
+以这种方式禁用文件**不会**导致日志刷屏。
 :::
 
 ### `neoforge:not`
 
-This condition accepts another condition and inverts it.
+此条件接受另一个条件并反转它。
 
 ```json5
 {
-    // Inverts the result of the stored condition
+    // 反转所存储条件的结果
     "type": "neoforge:not",
     "value": {
-        // Another condition
+        // 另一个条件
     }
 }
 ```
 
-### `neoforge:and` and `neoforge:or`
+### `neoforge:and` 和 `neoforge:or`
 
-These conditions accept the condition(s) being operated upon and apply the expected logic. There is no limit to the amount of accepted conditions.
+这些条件接受要操作的条件，并应用预期逻辑。接受的条件数量没有限制。
 
 ```json5
 {
-    // ANDs the stored conditions together (or ORs for "neoforge:or")
+    // 把存储的条件一起 AND（或对于 "neoforge:or" 一起 OR）
     "type": "neoforge:and",
     "values": [
         {
-            // First condition
+            // 第一个条件
         },
         {
-            // Second condition
+            // 第二个条件
         }
     ]
 }
@@ -98,56 +109,76 @@ These conditions accept the condition(s) being operated upon and apply the expec
 
 ### `neoforge:mod_loaded`
 
-This condition returns true if a mod with the given mod id is loaded, and false otherwise.
+如果给定 mod id 的 mod 已加载，此条件返回 true，否则返回 false。
 
 ```json5
 {
     "type": "neoforge:mod_loaded",
-    // Returns true if "examplemod" is loaded
+    // 如果 "examplemod" 已加载，返回 true
     "modid": "examplemod"
 }
 ```
 
-### `neoforge:item_exists`
+### `neoforge:registered`
 
-This condition returns true if an item with the given registry name has been registered, and false otherwise.
+如果特定注册表中具有给定注册名的对象已经注册，此条件返回 true，否则返回 false。
 
 ```json5
 {
-    "type": "neoforge:item_exists",
-    // Returns true if "examplemod:example_item" has been registered
-    "item": "examplemod:example_item"
+    "type": "neoforge:registered",
+    // 要检查值的注册表
+    // 默认为 `minecraft:item`
+    "registry": "minecraft:item",
+    // 如果 "examplemod:example_item" 已注册，返回 true
+    "value": "examplemod:example_item"
 }
 ```
 
 ### `neoforge:tag_empty`
 
-This condition returns true if the given item [tag] is empty, and false otherwise.
+如果给定注册表[标签][tag]为空，此条件返回 true，否则返回 false。
 
 ```json5
 {
     "type": "neoforge:tag_empty",
-    // Returns true if "examplemod:example_tag" is an empty item tag
+    // 要检查标签的注册表
+    // 默认为 `minecraft:item`
+    "registry": "minecraft:item",
+    // 如果 "examplemod:example_tag" 是空标签，返回 true
     "tag": "examplemod:example_tag"
 }
 ```
 
-## Creating Custom Conditions
+### `neoforge:feature_flags_enabled`
 
-Custom conditions can be created by implementing `ICondition` and its `#test(IContext)` method, as well as creating a [map codec][codec] for it. The `IContext` parameter in `#test` has access to some parts of the game state. Currently, this only allows you to query tags from registries. Some objects with conditions may be loaded earlier than tags, in which case the context will be `IContext.EMPTY` and not contain any tag information at all.
+如果提供的[功能标志][flags]已启用，此条件返回 true，否则返回 false。
 
-For example, let's assume we want to reimplement the `tag_empty` condition, but for entity type tags instead of item tags, then our condition would look something like this:
+```json5
+{
+    "type": "neoforge:feature_flags_enabled",
+    // 如果 "examplemod:example_feature" 已启用，返回 true
+    "flags": [
+        "examplemod:example_feature"
+    ]
+}
+```
+
+## 创建自定义条件
+
+可以通过实现 `ICondition` 及其 `#test(IContext)` 方法，并为其创建[map codec][codec] 来创建自定义条件。`#test` 中的 `IContext` 参数可访问游戏状态的一些部分。目前，这只允许你从注册表查询标签。某些带条件的对象可能早于标签加载，在这种情况下 context 会是 `IContext.EMPTY`，且根本不包含任何标签信息。
+
+例如，假设我们想实现一个 `xor` 条件，那么条件大致如下：
 
 ```java
-// This class is basically a boiled-down copy of TagEmptyCondition, adjusted for entity types instead of items.
-public record EntityTagEmptyCondition(TagKey<EntityType<?>> tag) implements ICondition {
-    public static final MapCodec<EntityTagEmptyCondition> CODEC = RecordCodecBuilder.mapCodec(inst -> inst.group(
-            ResourceLocation.CODEC.xmap(rl -> TagKey.create(Registries.ENTITY_TYPES, rl), TagKey::location).fieldOf("tag").forGetter(EntityTagEmptyCondition::tag)
-    ).apply(inst, EntityTagEmptyCondition::new));
+public record XorCondition(ICondition first, ICondition second) implements ICondition {
+    public static final MapCodec<XorCondition> CODEC = RecordCodecBuilder.mapCodec(inst -> inst.group(
+            ICondition.CODEC.fieldOf("first").forGetter(XorCondition::first),
+            ICondition.CODEC.fieldOf("second").forGetter(XorCondition::second)
+    ).apply(inst, XorCondition::new));
 
     @Override
     public boolean test(ICondition.IContext context) {
-        return context.getTag(this.tag()).isEmpty();
+        return this.first.test(context) ^ this.second.test(context);
     }
 
     @Override
@@ -157,46 +188,56 @@ public record EntityTagEmptyCondition(TagKey<EntityType<?>> tag) implements ICon
 }
 ```
 
-Conditions are a registry of codecs. As such, we need to [register] our codec, like so:
+条件是 codec 的注册表。因此，我们需要[注册][register]我们的 codec，如下：
 
 ```java
 public static final DeferredRegister<MapCodec<? extends ICondition>> CONDITION_CODECS =
         DeferredRegister.create(NeoForgeRegistries.Keys.CONDITION_CODECS, ExampleMod.MOD_ID);
 
-public static final Supplier<MapCodec<EntityTagEmptyCondition>> ENTITY_TAG_EMPTY =
-        CONDITION_CODECS.register("entity_tag_empty", () -> EntityTagEmptyCondition.CODEC);
+public static final Supplier<MapCodec<XorCondition>> XOR =
+        CONDITION_CODECS.register("xor", () -> XorCondition.CODEC);
 ```
 
-And then, we can use our condition in some data file (assuming we registered the condition under the `examplemod` namespace):
+然后，我们就可以在某个数据文件中使用我们的条件（假设我们把条件注册在 `examplemod` 命名空间下）：
 
 ```json5
 {
     "neoforge:conditions": [
         {
-            "type": "examplemod:entity_tag_empty",
-            "tag": "minecraft:zombies"
+            "type": "examplemod:xor",
+            "first": {
+                // 要么此条件为 true
+                "type": "..."
+            },
+            "second": {
+                // 要么此条件为 true，但不能两者都为 true！
+                "type": "..."
+            }
         }
     ],
-    // The rest of the data file
+    // 数据文件的其余部分
 }
 ```
 
-## Datagen
+## 数据生成 {#datagen}
 
-While any datapack JSON file can use load conditions, only a few [data providers][datagen] have been modified to be able to generate them. These include:
+虽然任何数据包 JSON 文件都可以使用加载条件，但只有少数[数据提供器][datagen]已经被修改为能够生成它们。这些包括：
 
-- [`RecipeProvider`][recipeprovider] (via `RecipeOutput#withConditions`), including recipe advancements
-- `JsonCodecProvider` and its subclass `SpriteSourceProvider`
+- [`RecipeProvider`][recipeprovider]（通过 `RecipeOutput#withConditions`），包括配方进度
+- `JsonCodecProvider` 及其子类 `SpriteSourceProvider`
 - [`DataMapProvider`][datamapprovider]
 - [`GlobalLootModifierProvider`][glmprovider]
+- [`DatapackBuiltinEntriesProvider`][datapackentries]（通过 `Map<ResourceKey<?>, List<ICondition>>` 参数）
 
-For the conditions themselves, the `IConditionBuilder` interface provides static helpers for each of the built-in condition types that return the corresponding `ICondition`s.
+对于条件本身，`NeoForgeConditions` 类为每种内置条件类型提供静态辅助方法，返回对应的 `ICondition`。
 
-[codec]: ../../datastorage/codecs
+[codec]: ../../datastorage/codecs.md
 [datagen]: ../index.md#data-generation
 [datamapprovider]: datamaps/index.md#data-generation
+[datapackentries]: ../../concepts/registries.md#data-generation-for-datapack-registries
+[flags]: pathname:///docs/advanced/featureflags
 [glmprovider]: loottables/glm.md#datagen
 [loottable]: loottables/index.md
 [recipeprovider]: recipes/index.md#data-generation
-[register]: ../../concepts/registries
+[register]: ../../concepts/registries.md
 [tag]: tags.md

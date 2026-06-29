@@ -1,90 +1,90 @@
-# Resources
+# 资源 {#resources}
 
-Resources are external files that are used by the game, but are not code. The most prominent kinds of resources are textures, however, many other types of resources exist in the Minecraft ecosystem. Of course, all these resources require a consumer on the code side, so the consuming systems are grouped in this section as well.
+资源是游戏会使用、但不属于代码的外部文件。最常见的资源类型是纹理，不过 Minecraft 生态中还存在许多其他资源类型。当然，所有这些资源都需要代码侧有对应的消费者，因此消费这些资源的系统也一并归入本节。
 
-Minecraft generally has two kinds of resources: client-side resources, known as assets, and server-side resources, known as data. Assets are mostly display-only information, for example textures, display models, translations, or sounds, while data includes various things that affect gameplay, such as loot tables, recipes, or worldgen information. They are loaded from resource packs and data packs, respectively. NeoForge generates a built-in resource and data pack for every mod.
+Minecraft 通常有两类资源：客户端资源称为 assets，服务端资源称为 data。assets 大多只是显示信息，例如纹理、显示模型、翻译或声音；data 则包含会影响玩法的各种内容，例如战利品表、配方或世界生成信息。它们分别从资源包和数据包中加载。NeoForge 会为每个 mod 生成一个内置资源包和数据包。
 
-Both resource and data packs normally require a [`pack.mcmeta` file][packmcmeta]; however, modern NeoForge generates these at runtime for you, so you don't need to worry about it.
+资源包和数据包通常都需要一个 [`pack.mcmeta` 文件][packmcmeta]；不过，现代 NeoForge 会在运行时为你生成它们，所以你无需担心。
 
-If you are confused about the format of something, have a look at the vanilla resources. Your NeoForge development environment not only contains vanilla code, but also vanilla resources. They can be found in the External Resources section (IntelliJ)/Project Libraries section (Eclipse), under the name `ng_dummy_ng.net.minecraft:client:client-extra:<minecraft_version>` (for Minecraft resources) or `ng_dummy_ng.net.neoforged:neoforge:<neoforge_version>` (for NeoForge resources).
+如果你不确定某个内容的格式，可以查看原版资源。你的 NeoForge 开发环境不仅包含原版代码，也包含原版资源。它们可以在 External Resources 区域（IntelliJ）/Project Libraries 区域（Eclipse）中找到，名称为 `ng_dummy_ng.net.minecraft:client:client-extra:<minecraft_version>`（Minecraft 资源）或 `ng_dummy_ng.net.neoforged:neoforge:<neoforge_version>`（NeoForge 资源）。
 
-## Assets
+## 资源包资源 {#assets}
 
-_See also: [Resource Packs][mcwikiresourcepacks] on the [Minecraft Wiki][mcwiki]_
+_另请参阅：[Minecraft Wiki][mcwiki] 上的 [Resource Packs][mcwikiresourcepacks]_
 
-Assets, or client-side resources, are all resources that are only relevant on the [client][sides]. They are loaded from resource packs, sometimes also known by the old term texture packs (stemming from old versions when they could only affect textures). A resource pack is basically an `assets` folder. The `assets` folder contains subfolders for the various namespaces the resource pack includes; every namespace is one subfolder. For example, a resource pack for a mod with the id `coolmod` will probably contain a `coolmod` namespace, but may additionally include other namespaces, such as `minecraft`.
+Assets，也就是客户端资源，是所有只与[客户端][sides]相关的资源。它们从资源包中加载；资源包有时也被称作旧术语 texture pack（材质包），这个名称来自早期版本，那时资源包只能影响纹理。资源包本质上就是一个 `assets` 文件夹。`assets` 文件夹包含资源包所包含的各个命名空间的子文件夹；每个命名空间都是一个子文件夹。例如，id 为 `coolmod` 的 mod 的资源包通常会包含一个 `coolmod` 命名空间，但也可以额外包含其他命名空间，例如 `minecraft`。
 
-NeoForge automatically collects all mod resource packs into the `Mod resources` pack, which sits at the bottom of the Selected Packs side in the resource packs menu. It is currently not possible to disable the `Mod resources` pack. However, resource packs that sit above the `Mod resources` pack override resources defined in a resource pack below them. This mechanic allows resource pack makers to override your mod's resources, and also allows mod developers to override Minecraft resources if needed.
+NeoForge 会自动把所有 mod 资源包收集到 `Mod resources` 包中，该包位于资源包菜单中 Selected Packs 一侧的最底部。目前无法禁用 `Mod resources` 包。不过，位于 `Mod resources` 包上方的资源包会覆盖其下方资源包中定义的资源。这个机制允许资源包制作者覆盖你的 mod 资源，也允许 mod 开发者在需要时覆盖 Minecraft 资源。
 
-Resource packs can contain [models][models], [blockstate files][bsfile], [textures][textures], [sounds][sounds], [particle definitions][particles] and [translation files][translations].
+资源包可以包含[模型][models]、[方块状态文件][bsfile]、[纹理][textures]、[声音][sounds]、[粒子定义][particles]和[翻译文件][translations]。
 
-## Data
+## 数据包数据 {#data}
 
-_See also: [Data Packs][mcwikidatapacks] on the [Minecraft Wiki][mcwiki]_
+_另请参阅：[Minecraft Wiki][mcwiki] 上的 [Data Packs][mcwikidatapacks]_
 
-In contrast to assets, data is the term for all [server][sides] resources. Similar to resource packs, data is loaded through data packs (or datapacks). Like a resource pack, a data pack consists of a [`pack.mcmeta` file][packmcmeta] and a root folder, named `data`. Then, again like with resource packs, that `data` folder contains subfolders for the various namespaces the resource pack includes; every namespace is one subfolder. For example, a data pack for a mod with the id `coolmod` will probably contain a `coolmod` namespace, but may additionally include other namespaces, such as `minecraft`.
+与 assets 相对，data 是所有[服务端][sides]资源的统称。与资源包类似，data 通过数据包（data pack 或 datapack）加载。和资源包一样，数据包由一个 [`pack.mcmeta` 文件][packmcmeta]和一个名为 `data` 的根文件夹组成。然后，同样类似资源包，`data` 文件夹包含数据包所包含的各个命名空间的子文件夹；每个命名空间都是一个子文件夹。例如，id 为 `coolmod` 的 mod 的数据包通常会包含一个 `coolmod` 命名空间，但也可以额外包含其他命名空间，例如 `minecraft`。
 
-NeoForge automatically applies all mod data packs to a new world upon creation. It is currently not possible to disable mod data packs. However, most data files can be overridden (and thus be removed by replacing them with an empty file) by a data pack with a higher priority. Additional data packs can be enabled or disabled by placing them in a world's `datapacks` subfolder and then enabling or disabling them through the [`/datapack`][datapackcmd] command.
+NeoForge 会在创建新世界时自动应用所有 mod 数据包。目前无法禁用 mod 数据包。不过，大多数数据文件可以被优先级更高的数据包覆盖（因此也可以通过替换为空文件的方式移除）。可以把额外数据包放入世界的 `datapacks` 子文件夹，然后通过 [`/datapack`][datapackcmd] 命令启用或禁用它们。
 
 :::info
-There is currently no built-in way to apply a set of custom data packs to every world. However, there are a number of mods that achieve this.
+目前没有内置方式可以把一组自定义数据包应用到每个世界。不过，有一些 mod 实现了这个功能。
 :::
 
-Data packs may contain folders with files affecting the following things:
+数据包可以包含会影响下列内容的文件夹：
 
-| Folder name                                                           | Contents                     |
-|-----------------------------------------------------------------------|------------------------------|
-| `advancements`                                                        | [Advancements][advancements] |
-| `damage_type`                                                         | Damage types                 |
-| `loot_tables`                                                         | [Loot tables][loottables]    |
-| `recipes`                                                             | [Recipes][recipes]           |
-| `structures`                                                          | Structures                   |
-| `tags`                                                                | [Tags][tags]                 |
-| `dimension`, `dimension_type`, `worldgen`, `neoforge/biome_modifiers` | Worldgen files               |
-| `neoforge/global_loot_modifiers`                                      | [Global loot modifiers][glm] |
+| 文件夹名称                                                           | 内容                           |
+|-----------------------------------------------------------------------|--------------------------------|
+| `advancements`                                                        | [进度][advancements]           |
+| `damage_type`                                                         | 伤害类型                       |
+| `loot_tables`                                                         | [战利品表][loottables]         |
+| `recipes`                                                             | [配方][recipes]                |
+| `structures`                                                          | 结构                           |
+| `tags`                                                                | [标签][tags]                   |
+| `dimension`, `dimension_type`, `worldgen`, `neoforge/biome_modifiers` | 世界生成文件                   |
+| `neoforge/global_loot_modifiers`                                      | [全局战利品修改器][glm]        |
 
-Additionally, they may also contain subfolders for some systems that integrate with commands. These systems are rarely used in conjunction with mods, but worth mentioning regardless:
+此外，它们还可以包含一些与命令集成的系统所使用的子文件夹。这些系统很少与 mod 一起使用，但仍值得一提：
 
-| Folder name      | Contents                       |
-|------------------|--------------------------------|
-| `chat_type`      | [Chat types][chattype]         |
-| `functions`      | [Functions][function]          |
-| `item_modifiers` | [Item modifiers][itemmodifier] |
-| `predicates`     | [Predicates][predicate]        |
+| 文件夹名称      | 内容                     |
+|------------------|--------------------------|
+| `chat_type`      | [聊天类型][chattype]     |
+| `functions`      | [函数][function]         |
+| `item_modifiers` | [物品修改器][itemmodifier] |
+| `predicates`     | [谓词][predicate]        |
 
-## `pack.mcmeta`
+## `pack.mcmeta` {#packmcmeta}
 
-_See also: [`pack.mcmeta` (Resource Pack)][packmcmetaresourcepack] and [`pack.mcmeta` (Data Pack)][packmcmetadatapack] on the [Minecraft Wiki][mcwiki]_
+_另请参阅：[Minecraft Wiki][mcwiki] 上的 [`pack.mcmeta`（资源包）][packmcmetaresourcepack]和 [`pack.mcmeta`（数据包）][packmcmetadatapack]_
 
-`pack.mcmeta` files hold the metadata of a resource or data pack. For mods, NeoForge makes this file obsolete, as the `pack.mcmeta` is generated synthetically. In case you still need a `pack.mcmeta` file, the full specification can be found in the linked Minecraft Wiki articles.
+`pack.mcmeta` 文件保存资源包或数据包的元数据。对于 mod 来说，NeoForge 会合成生成 `pack.mcmeta`，因此这个文件已经不是必需的。如果你仍然需要 `pack.mcmeta` 文件，完整规范可以在链接的 Minecraft Wiki 文章中找到。
 
-## Data Generation
+## 数据生成 {#data-generation}
 
-Data generation, colloquially known as datagen, is a way to programmatically generate JSON resource files, in order to avoid the tedious and error-prone process of writing them by hand. The name is a bit misleading, as it works for assets as well as data.
+数据生成，常简称为 datagen，是一种以编程方式生成 JSON 资源文件的方式，用来避免手写这些文件时繁琐且容易出错的流程。这个名称有点误导，因为它既适用于 assets，也适用于 data。
 
-Datagen is run through the Data run configuration, which is generated for you alongside the Client and Server run configurations. The data run configuration follows the [mod lifecycle][lifecycle] until after the registry events are fired. It then fires the [`GatherDataEvent`][event], in which you can register your to-be-generated objects in the form of data providers, writes said objects to disk, and ends the process.
+Datagen 通过 Data 运行配置执行；该配置会与 Client 和 Server 运行配置一起为你生成。data 运行配置会沿着 [mod 生命周期][lifecycle]运行到注册表事件触发之后。随后它会触发 [`GatherDataEvent`][event]，你可以在其中以数据提供器（data provider）的形式注册要生成的对象，将这些对象写入磁盘，然后结束流程。
 
-All data providers extend the `DataProvider` interface and usually require one method to be overridden. The following is a list of noteworthy data generators Minecraft and NeoForge offer (the linked articles add further information, such as helper methods):
+所有数据提供器都扩展 `DataProvider` 接口，并且通常需要重写一个方法。下面列出了 Minecraft 和 NeoForge 提供的一些值得注意的数据生成器（链接文章包含更多信息，例如辅助方法）：
 
-| Class                                                | Method                           | Generates                               | Side   | Notes                                                                                                                                                                                                                         |
-|------------------------------------------------------|----------------------------------|-----------------------------------------|--------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| [`BlockStateProvider`][blockstateprovider]           | `registerStatesAndModels()`      | Blockstate files, block models          | Client |                                                                                                                                                                                                                               |
-| [`ItemModelProvider`][itemmodelprovider]             | `registerModels()`               | Item models                             | Client |                                                                                                                                                                                                                               |
-| [`LanguageProvider`][langprovider]                   | `addTranslations()`              | Translations                            | Client | Also requires passing the language in the constructor.                                                                                                                                                                        |
-| [`ParticleDescriptionProvider`][particleprovider]    | `addDescriptions()`              | Particle definitions                    | Client |                                                                                                                                                                                                                               |
-| [`SoundDefinitionsProvider`][soundprovider]          | `registerSounds()`               | Sound definitions                       | Client |                                                                                                                                                                                                                               |
-| `SpriteSourceProvider`                               | `gather()`                       | Sprite sources / atlases                | Client |                                                                                                                                                                                                                               |
-| [`AdvancementProvider`][advancementprovider]         | `generate()`                     | Advancements                            | Server | Make sure to use the NeoForge variant, not the Minecraft one.                                                                                                                                                                 |
-| [`LootTableProvider`][loottableprovider]             | `generate()`                     | Loot tables                             | Server | Requires extra methods and classes to work properly, see linked article for details.  |
-| [`RecipeProvider`][recipeprovider]                   | `buildRecipes(RecipeOutput)`     | Recipes                                 | Server |                                                                                                                                                                                                                               |
-| [Various subclasses of `TagsProvider`][tagsprovider] | `addTags(HolderLookup.Provider)` | Tags                                    | Server | Several specialized subclasses exist, for example `BlockTagsProvider`. If the one you need doesn't exist, extend `TagsProvider` (or `IntrinsicHolderTagsProvider` if applicable) with your tag type as the generic parameter. |
-| [`DatapackBuiltinEntriesProvider`][datapackprovider] | N/A                              | Datapack builtin entries, e.g. worldgen | Server | See linked article for details.                                                         |
-| [`DataMapProvider`][datamapprovider]                 | `gather()`                       | Data map entries                        | Server |                                                                                                                                                                                                                               |
-| [`GlobalLootModifierProvider`][glmprovider]          | `start()`                        | Global loot modifiers                   | Server |                                                                                                                                                                                                                               |
-| `PackMetadataGenerator`                              | N/A                              | `pack.mcmeta`                           | Both   | Metadata sections are added by constructor chaining via `#add`                        |
-| `JsonCodecProvider` (abstract class)                 | `gather()`                       | Objects with a codec                    | Both   | This can be extended for use with any object that has a codec to encode data to.      |
+| 类                                                   | 方法                             | 生成内容                               | 侧       | 备注                                                                                                                                                           |
+|------------------------------------------------------|----------------------------------|----------------------------------------|----------|----------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`BlockStateProvider`][blockstateprovider]           | `registerStatesAndModels()`      | 方块状态文件、方块模型                 | 客户端   |                                                                                                                                                                |
+| [`ItemModelProvider`][itemmodelprovider]             | `registerModels()`               | 物品模型                               | 客户端   |                                                                                                                                                                |
+| [`LanguageProvider`][langprovider]                   | `addTranslations()`              | 翻译                                   | 客户端   | 还需要在构造函数中传入语言。                                                                                                                                   |
+| [`ParticleDescriptionProvider`][particleprovider]    | `addDescriptions()`              | 粒子定义                               | 客户端   |                                                                                                                                                                |
+| [`SoundDefinitionsProvider`][soundprovider]          | `registerSounds()`               | 声音定义                               | 客户端   |                                                                                                                                                                |
+| `SpriteSourceProvider`                               | `gather()`                       | 精灵图源 / 图集                        | 客户端   |                                                                                                                                                                |
+| [`AdvancementProvider`][advancementprovider]         | `generate()`                     | 进度                                   | 服务端   | 请确保使用 NeoForge 变体，而不是 Minecraft 的变体。                                                                                                            |
+| [`LootTableProvider`][loottableprovider]             | `generate()`                     | 战利品表                               | 服务端   | 需要额外方法和类才能正常工作，详情见链接文章。                                                                                                                 |
+| [`RecipeProvider`][recipeprovider]                   | `buildRecipes(RecipeOutput)`     | 配方                                   | 服务端   |                                                                                                                                                                |
+| [`TagsProvider` 的各种子类][tagsprovider]            | `addTags(HolderLookup.Provider)` | 标签                                   | 服务端   | 存在多个专门子类，例如 `BlockTagsProvider`。如果你需要的子类不存在，请扩展 `TagsProvider`（适用时也可扩展 `IntrinsicHolderTagsProvider`），并以你的标签类型作为泛型参数。 |
+| [`DatapackBuiltinEntriesProvider`][datapackprovider] | N/A                              | 数据包内置条目，例如世界生成           | 服务端   | 详情见链接文章。                                                                                                                                               |
+| [`DataMapProvider`][datamapprovider]                 | `gather()`                       | 数据映射条目                           | 服务端   |                                                                                                                                                                |
+| [`GlobalLootModifierProvider`][glmprovider]          | `start()`                        | 全局战利品修改器                       | 服务端   |                                                                                                                                                                |
+| `PackMetadataGenerator`                              | N/A                              | `pack.mcmeta`                          | 双方     | 元数据节通过 `#add` 进行构造器链式添加。                                                                                                                       |
+| `JsonCodecProvider`（抽象类）                        | `gather()`                       | 带有 codec 的对象                      | 双方     | 可扩展它以用于任何拥有 codec、可编码为数据的对象。                                                                                                             |
 
-All of these providers follow the same pattern. First, you create a subclass and add your own resources to be generated. Then, you add the provider to the event in an [event handler][eventhandler]. An example using a `RecipeProvider`:
+这些提供器都遵循同一种模式。首先，创建一个子类并添加你自己的待生成资源。然后，在[事件处理器][eventhandler]中把提供器添加到事件。下面是使用 `RecipeProvider` 的示例：
 
 ```java
 public class MyRecipeProvider extends RecipeProvider {
@@ -94,78 +94,78 @@ public class MyRecipeProvider extends RecipeProvider {
     
     @Override
     protected void buildRecipes(RecipeOutput output) {
-        // Register your recipes here.
+        // 在这里注册你的配方。
     }
 }
 
-// In some event handler class
-@SubscribeEvent // on the mod event bus
+// 在某个事件处理器类中
+@SubscribeEvent // 位于 mod 事件总线
 public static void gatherData(GatherDataEvent event) {
-    // Data generators may require some of these as constructor parameters.
-    // See below for more details on each of these.
+    // 数据生成器可能需要其中一些作为构造器参数。
+    // 下面会更详细说明每一项。
     DataGenerator generator = event.getGenerator();
     PackOutput output = generator.getPackOutput();
     ExistingFileHelper existingFileHelper = event.getExistingFileHelper();
     CompletableFuture<HolderLookup.Provider> lookupProvider = event.getLookupProvider();
     
-    // Register the provider.
+    // 注册提供器。
     generator.addProvider(
-            // A boolean that determines whether the data should actually be generated.
-            // The event provides methods that determine this:
+            // 一个布尔值，决定是否真的要生成该数据。
+            // 事件提供了用于判定这一点的方法：
             // event.includeClient(), event.includeServer(),
-            // event.includeDev() and event.includeReports().
-            // Since recipes are server data, we only run them in a server datagen.
+            // event.includeDev() 和 event.includeReports()。
+            // 由于配方是服务端数据，我们只在服务端 datagen 中运行它们。
             event.includeServer(),
-            // Our provider.
+            // 我们的提供器。
             new MyRecipeProvider(output, lookupProvider)
     );
-    // Other data providers here.
+    // 这里放其他数据提供器。
 }
 ```
 
-The event offers some context for you to use:
+该事件提供了一些可用的上下文：
 
-- `event.getGenerator()` returns the `DataGenerator` that you register the providers to.
-- `event.getPackOutput()` returns a `PackOutput` that is used by some providers to determine their file output location.
-- `event.getExistingFileHelper()` returns an `ExistingFileHelper` that is used by providers for things that can reference other files (for example block models, which can specify a parent file).
-- `event.getLookupProvider()` returns a `CompletableFuture<HolderLookup.Provider>` that is mainly used by tags and datagen registries to reference other, potentially not yet existing elements.
-- `event.includeClient()`, `event.includeServer()`, `event.includeDev()` and `event.includeReports()` are `boolean` methods that allow you to check whether specific command line arguments (see below) are enabled.
+- `event.getGenerator()` 返回你用于注册提供器的 `DataGenerator`。
+- `event.getPackOutput()` 返回某些提供器用于确定文件输出位置的 `PackOutput`。
+- `event.getExistingFileHelper()` 返回 `ExistingFileHelper`，供提供器处理可引用其他文件的内容（例如可以指定父文件的方块模型）。
+- `event.getLookupProvider()` 返回 `CompletableFuture<HolderLookup.Provider>`，主要由标签和 datagen 注册表用来引用其他可能尚不存在的元素。
+- `event.includeClient()`、`event.includeServer()`、`event.includeDev()` 和 `event.includeReports()` 是 `boolean` 方法，可用于检查特定命令行参数（见下文）是否已启用。
 
-### Command Line Arguments
+### 命令行参数 {#command-line-arguments}
 
-The data generator can accept several command line arguments:
+数据生成器可以接受多个命令行参数：
 
-- `--mod examplemod`: Tells the data generator to run datagen for this mod. Automatically added by NeoGradle for the owning mod id, add this if you e.g. have multiple mods in one project.
-- `--output path/to/folder`: Tells the data generator to output into the given folder. It is recommended to use Gradle's `file(...).getAbsolutePath()` to generate an absolute path for you (with a path relative to the project root directory). Defaults to `file('src/generated/resources').getAbsolutePath()`.
-- `--existing path/to/folder`: Tells the data generator to consider the given folder when checking for existing files. Like with the output, it is recommended to use Gradle's `file(...).getAbsolutePath()`.
-- `--existing-mod examplemod`: Tells the data generator to consider the resources in the given mod's JAR file when checking for existing files.
-- Generator modes (all of these are boolean arguments and do not need any additional arguments):
-  - `--includeClient`: Whether to generate client resources (assets). Check at runtime with `GatherDataEvent#includeClient()`.
-  - `--includeServer`: Whether to generate server resources (data). Check at runtime with `GatherDataEvent#includeServer()`.
-  - `--includeDev`: Whether to run dev tools. Generally shouldn't be used by mods. Check at runtime with `GatherDataEvent#includeDev()`.
-  - `--includeReports`: Whether to dump a list of registered objects. Check at runtime with `GatherDataEvent#includeReports()`.
-  - `--all`: Enable all generator modes.
+- `--mod examplemod`：告诉数据生成器为该 mod 运行 datagen。NeoGradle 会自动为所属 mod id 添加它；如果你例如在一个项目中有多个 mod，可以添加此参数。
+- `--output path/to/folder`：告诉数据生成器输出到给定文件夹。推荐使用 Gradle 的 `file(...).getAbsolutePath()` 为你生成绝对路径（路径相对于项目根目录）。默认值为 `file('src/generated/resources').getAbsolutePath()`。
+- `--existing path/to/folder`：告诉数据生成器在检查已存在文件时考虑给定文件夹。和输出路径一样，推荐使用 Gradle 的 `file(...).getAbsolutePath()`。
+- `--existing-mod examplemod`：告诉数据生成器在检查已存在文件时考虑给定 mod 的 JAR 文件中的资源。
+- 生成器模式（以下全部是布尔参数，不需要任何额外参数）：
+  - `--includeClient`：是否生成客户端资源（assets）。运行时可用 `GatherDataEvent#includeClient()` 检查。
+  - `--includeServer`：是否生成服务端资源（data）。运行时可用 `GatherDataEvent#includeServer()` 检查。
+  - `--includeDev`：是否运行开发工具。mod 通常不应使用。运行时可用 `GatherDataEvent#includeDev()` 检查。
+  - `--includeReports`：是否导出注册对象列表。运行时可用 `GatherDataEvent#includeReports()` 检查。
+  - `--all`：启用所有生成器模式。
 
-All arguments can be added to the run configurations by adding the following to your `build.gradle`:
+所有参数都可以通过向 `build.gradle` 添加以下内容加入运行配置：
 
 ```groovy
 runs {
-    // other run configurations here
+    // 这里放其他运行配置
     
     data {
-        programArguments.addAll '--arg1', 'value1', '--arg2', 'value2', '--all' // boolean args have no value
+        programArguments.addAll '--arg1', 'value1', '--arg2', 'value2', '--all' // 布尔参数没有值
     }
 }
 ```
 
-For example, to replicate the default arguments, you could specify the following:
+例如，如果要复现默认参数，可以指定如下内容：
 
 ```groovy
 runs {
-    // other run configurations here
+    // 这里放其他运行配置
     
     data {
-        programArguments.addAll '--mod', 'examplemod', // insert your own mod id
+        programArguments.addAll '--mod', 'examplemod', // 插入你自己的 mod id
                 '--output', file('src/generated/resources').getAbsolutePath(),
                 '--includeClient',
                 '--includeServer'

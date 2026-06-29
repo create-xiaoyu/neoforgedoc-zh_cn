@@ -1,53 +1,53 @@
-# Model Datagen
+# 模型数据生成 {#model-datagen}
 
-Like most JSON data, block and item models can be [datagenned][datagen]. Since some things are common between item and block models, so is some of the datagen code.
+与大多数 JSON 数据一样，方块和物品模型也可以被[数据生成][datagen]。由于物品模型和方块模型之间有一些共通内容，它们的数据生成代码也有一些共通之处。
 
-## Model Datagen Classes
+## 模型数据生成类 {#model-datagen-classes}
 
 ### `ModelBuilder`
 
-Every model starts out as a `ModelBuilder` of some sort - usually a `BlockModelBuilder` or an `ItemModelBuilder`, depending on what you are generating. It contains all the properties of the model: its parent, its textures, its elements, its transforms, its loader, etc. Each of the properties can be set by a method:
+每个模型一开始都是某种 `ModelBuilder`，通常是 `BlockModelBuilder` 或 `ItemModelBuilder`，具体取决于你要生成什么。它包含模型的所有属性：父模型、纹理、元素、变换、加载器等。每个属性都可以通过方法设置：
 
-| Method                                           | Effect                                                                                                                                                                                                                                                                                                                                                  |
-|--------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `#texture(String key, ResourceLocation texture)` | Adds a texture variable with the given key and the given texture location. Has an overload where the second parameter is a `String`.                                                                                                                                                                                                                    |
-| `#renderType(ResourceLocation renderType)`       | Sets the render type. Has an overload where the parameter is a `String`. For a list of valid values, see the `RenderType` class.                                                                                                                                                                                                                        |
-| `#ao(boolean ao)`                                | Sets whether to use [ambient occlusion][ao] or not.                                                                                                                                                                                                                                                                                                     |
-| `#guiLight(GuiLight light)`                      | Sets the GUI light. May be `GuiLight.FRONT` or `GuiLight.SIDE`.                                                                                                                                                                                                                                                                                         |
-| `#element()`                                     | Adds a new `ElementBuilder` (equivalent to adding a new [element][elements] to the model). Returns said `ElementBuilder` for further modification.                                                                                                                                                                                                      |
-| `#transforms()`                                  | Returns the builder's `TransformVecBuilder`, used for setting the `display` on a model.                                                                                                                                                                                                                                                                 |
-| `#customLoader(BiFunction customLoaderFactory)`  | Using the given factory, makes this model use a [custom loader][custommodelloader], and thus, a custom loader builder. This changes the builder type, and as such may use different methods, depending on the loader's implementation. NeoForge provides a few custom loaders out of the box, see the linked article for more info (including datagen). |
+| 方法 | 效果 |
+|------|------|
+| `#texture(String key, ResourceLocation texture)` | 添加一个具有给定键和给定纹理位置的纹理变量。有一个第二个参数为 `String` 的重载。 |
+| `#renderType(ResourceLocation renderType)` | 设置渲染类型。有一个参数为 `String` 的重载。有效值列表见 `RenderType` 类。 |
+| `#ao(boolean ao)` | 设置是否使用[环境光遮蔽][ao]。 |
+| `#guiLight(GuiLight light)` | 设置 GUI 光照。可以是 `GuiLight.FRONT` 或 `GuiLight.SIDE`。 |
+| `#element()` | 添加一个新的 `ElementBuilder`（等价于向模型添加一个新[元素][elements]）。返回该 `ElementBuilder` 以供进一步修改。 |
+| `#transforms()` | 返回 builder 的 `TransformVecBuilder`，用于设置模型的 `display`。 |
+| `#customLoader(BiFunction customLoaderFactory)` | 使用给定 factory，让该模型使用[自定义加载器][custommodelloader]，从而使用自定义加载器 builder。这会改变 builder 类型，因此根据加载器实现不同，可能会使用不同方法。NeoForge 开箱提供了一些自定义加载器，更多信息（包括数据生成）见链接文章。 |
 
 :::tip
-While elaborate and complex models can be created through datagen, it is recommended to instead use modeling software such as [Blockbench][blockbench] to create more complex models and then have the exported models be used, either directly or as parents for other models.
+虽然可以通过数据生成创建精细复杂的模型，但更推荐使用 [Blockbench][blockbench] 等建模软件创建更复杂的模型，然后直接使用导出的模型，或将其作为其他模型的父模型。
 :::
 
 ### `ModelProvider`
 
-Both block and item model datagen utilize subclasses of `ModelProvider`, named `BlockModelProvider` and `ItemModelProvider`, respectively. While item model datagen directly extends `ItemModelProvider`, block model datagen uses the `BlockStateProvider` base class, which has an internal `BlockModelProvider` that can be accessed via `BlockStateProvider#models()`. Additionally, `BlockStateProvider` also has its own internal `ItemModelProvider`, accessible via `BlockStateProvider#itemModels()`. The most important part of `ModelProvider` is the `getBuilder(String path)` method, which returns a `BlockModelBuilder` (or `ItemModelBuilder`) at the given location.
+方块和物品模型数据生成都使用 `ModelProvider` 的子类，分别名为 `BlockModelProvider` 和 `ItemModelProvider`。物品模型数据生成直接扩展 `ItemModelProvider`，而方块模型数据生成使用 `BlockStateProvider` 基类；该类内部有一个 `BlockModelProvider`，可通过 `BlockStateProvider#models()` 访问。此外，`BlockStateProvider` 也有自己的内部 `ItemModelProvider`，可通过 `BlockStateProvider#itemModels()` 访问。`ModelProvider` 最重要的部分是 `getBuilder(String path)` 方法，它会在给定位置返回一个 `BlockModelBuilder`（或 `ItemModelBuilder`）。
 
-However, `ModelProvider` also contains various helper methods. The most important helper method is probably `withExistingParent(String name, ResourceLocation parent)`, which returns a new builder (via `getBuilder(name)`) and sets the given `ResourceLocation` as model parent. Two other very common helpers are `mcLoc(String name)`, which returns a `ResourceLocation` with the namespace `minecraft` and the given name as path, and `modLoc(String name)`, which does the same but with the provider's mod id (so usually your mod id) instead of `minecraft`. Furthermore, it provides various helper methods that are shortcuts for `#withExistingParent` for common things such as slabs, stairs, fences, doors, etc.
+不过，`ModelProvider` 也包含各种辅助方法。最重要的辅助方法大概是 `withExistingParent(String name, ResourceLocation parent)`，它会返回一个新 builder（通过 `getBuilder(name)`），并将给定 `ResourceLocation` 设置为模型父级。另外两个非常常用的 helper 是 `mcLoc(String name)` 和 `modLoc(String name)`：前者返回命名空间为 `minecraft`、路径为给定名称的 `ResourceLocation`；后者做同样的事，但使用 provider 的模组 ID（通常就是你的模组 ID）而不是 `minecraft`。此外，它还提供各种辅助方法，它们是对常见内容（如台阶、楼梯、栅栏、门等）调用 `#withExistingParent` 的快捷方式。
 
 ### `ModelFile`
 
-Finally, the last important class is `ModelFile`. A `ModelFile` is an in-code representation of a model JSON on disk. `ModelFile` is an abstract class and has two inner subclasses `ExistingModelFile` and `UncheckedModelFile`. An `ExistingModelFile`'s existence is verified using an `ExistingFileHelper`, while an `UncheckedModelFile` is assumed to be existent without further checking. In addition, a `ModelBuilder` is considered to be a `ModelFile` as well.
+最后一个重要类是 `ModelFile`。`ModelFile` 是磁盘上模型 JSON 的代码内表示。`ModelFile` 是抽象类，有两个内部子类：`ExistingModelFile` 和 `UncheckedModelFile`。`ExistingModelFile` 的存在性会用 `ExistingFileHelper` 验证，而 `UncheckedModelFile` 会在不进一步检查的情况下被假定存在。此外，`ModelBuilder` 本身也被视为一个 `ModelFile`。
 
-## Block Model Datagen
+## 方块模型数据生成 {#block-model-datagen}
 
-Now, to actually generate blockstate and block model files, extend `BlockStateProvider` and override the `registerStatesAndModels()` method. Note that block models will always be placed in the `models/block` subfolder, but references are relative to `models` (i.e. they must always be prefixed with `block/`). In most cases, it makes sense to choose from one of the many predefined helper methods:
+现在，为了实际生成方块状态和方块模型文件，需要扩展 `BlockStateProvider` 并重写 `registerStatesAndModels()` 方法。请注意，方块模型始终会放在 `models/block` 子文件夹中，但引用是相对于 `models` 的（即它们必须始终以 `block/` 为前缀）。在大多数情况下，从许多预定义辅助方法中选择一个会比较合理：
 
 ```java
 public class MyBlockStateProvider extends BlockStateProvider {
-    // Parameter values are provided by GatherDataEvent.
+    // 参数值由 GatherDataEvent 提供。
     public MyBlockStateProvider(PackOutput output, ExistingFileHelper existingFileHelper) {
-        // Replace "examplemod" with your own mod id.
+        // 将 "examplemod" 替换为你自己的模组 ID。
         super(output, "examplemod", existingFileHelper);
     }
     
     @Override
     protected void registerStatesAndModels() {
-        // Placeholders, their usages should be replaced with real values. See above for how to use the model builder,
-        // and below for the helpers the model builder offers.
+        // 占位符，其用法应替换为真实值。如何使用 model builder 见上文，
+        // model builder 提供的 helper 见下文。
         ModelFile exampleModel = models().withExistingParent("example_model", this.mcLoc("block/cobblestone"));
         Block block = MyBlocksClass.EXAMPLE_BLOCK.get();
         ResourceLocation exampleTexture = modLoc("block/example_texture");
@@ -56,100 +56,101 @@ public class MyBlockStateProvider extends BlockStateProvider {
         ResourceLocation sideTexture = modLoc("block/example_texture_front");
         ResourceLocation frontTexture = modLoc("block/example_texture_front");
 
-        // Create a simple block model with the same texture on each side.
-        // The texture must be located at assets/<namespace>/textures/block/<path>.png, where
-        // <namespace> and <path> are the block's registry name's namespace and path, respectively.
-        // Used by the majority of (full) blocks, such as planks, cobblestone or bricks.
+        // 创建一个每一面使用同一纹理的简单方块模型。
+        // 纹理必须位于 assets/<namespace>/textures/block/<path>.png，
+        // 其中 <namespace> 和 <path> 分别是方块注册名的命名空间和路径。
+        // 用于大多数（完整）方块，例如木板、圆石或砖块。
         simpleBlock(block);
-        // Overload that accepts a model file to use.
+        // 接受要使用的 model file 的重载。
         simpleBlock(block, exampleModel);
-        // Overload that accepts one or multiple (vararg) ConfiguredModel objects.
-        // See below for more info about ConfiguredModel.
+        // 接受一个或多个（可变参数）ConfiguredModel 对象的重载。
+        // 关于 ConfiguredModel 的更多信息见下文。
         simpleBlock(block, ConfiguredModel.builder().build());
-        // Adds an item model file with the block's name, parenting the given model file, for a block item to pick up.
+        // 添加一个与方块同名的物品模型文件，并将给定 model file 作为父级，用于方块物品。
         simpleBlockItem(block, exampleModel);
-        // Shorthand for calling #simpleBlock() (model file overload) and #simpleBlockItem.
+        // 调用 #simpleBlock()（model file 重载）和 #simpleBlockItem 的快捷方式。
         simpleBlockWithItem(block, exampleModel);
         
-        // Adds a log block model. Requires two textures at assets/<namespace>/textures/block/<path>.png and
-        // assets/<namespace>/textures/block/<path>_top.png, referencing the side and top texture, respectively.
-        // Note that the block input here is limited to RotatedPillarBlock, which is the class vanilla logs use.
+        // 添加原木方块模型。需要两张纹理：
+        // assets/<namespace>/textures/block/<path>.png 和
+        // assets/<namespace>/textures/block/<path>_top.png，分别引用侧面和顶部纹理。
+        // 注意这里的 block 输入被限制为 RotatedPillarBlock，也就是原版原木使用的类。
         logBlock(block);
-        // Like #logBlock, but the textures are named <path>_side.png and <path>_end.png instead of
-        // <path>.png and <path>_top.png, respectively. Used by quartz pillars and similar blocks.
-        // Has an overload that allow you to specify a different texture base name, that is then suffixed
-        // with _side and _end as needed, an overload that allows you to specify two resource locations
-        // for the side and end textures, and an overload that allows specifying side and end model files.
+        // 类似 #logBlock，但纹理名为 <path>_side.png 和 <path>_end.png，
+        // 而不是 <path>.png 和 <path>_top.png。用于石英柱和类似方块。
+        // 有一个重载允许你指定不同的纹理基名，然后按需追加 _side 和 _end；
+        // 还有一个重载允许你为侧面和端面纹理指定两个资源位置，
+        // 以及一个重载允许指定侧面和端面的 model file。
         axisBlock(block);
-        // Variants of #logBlock and #axisBlock that additionally allow for render types to be specified.
-        // Comes in string and resource location variants for the render type,
-        // in all combinations with all variants of #logBlock and #axisBlock.
+        // #logBlock 和 #axisBlock 的变体，还允许指定渲染类型。
+        // 渲染类型有字符串和资源位置两种变体，
+        // 并与 #logBlock 和 #axisBlock 的所有变体形成各种组合。
         logBlockWithRenderType(block, "minecraft:cutout");
         axisBlockWithRenderType(block, mcLoc("cutout_mipped"));
         
-        // Specifies a horizontally-rotatable block model with a side texture, a front texture, and a top texture.
-        // The bottom will use the side texture as well. If you don't need the front or top texture,
-        // just pass in the side texture twice. Used by e.g. furnaces and similar blocks.
+        // 指定一个可水平旋转的方块模型，包含侧面纹理、正面纹理和顶部纹理。
+        // 底部也会使用侧面纹理。如果你不需要正面或顶部纹理，
+        // 可以直接传入两次侧面纹理。例如熔炉和类似方块会使用它。
         horizontalBlock(block, sideTexture, frontTexture, topTexture);
-        // Specifies a horizontally-rotatable block model with a model file that will be rotated as needed.
-        // Has an overload that instead of a model file accepts a Function<BlockState, ModelFile>,
-        // allowing for different rotations to use different models. Used e.g. by the stonecutter.
+        // 指定一个可水平旋转的方块模型，使用会按需旋转的 model file。
+        // 有一个重载不接受 model file，而是接受 Function<BlockState, ModelFile>，
+        // 从而允许不同旋转使用不同模型。例如切石机会使用它。
         horizontalBlock(block, exampleModel);
-        // Specifies a horizontally-rotatable block model that is attached to a face, e.g. for buttons or levers.
-        // Accounts for placing the block on the ground and on the ceiling, and rotates them accordingly.
-        // Like #horizontalBlock, has an overload that accepts a Function<BlockState, ModelFile> instead.
+        // 指定一个附着在某个面的可水平旋转方块模型，例如按钮或拉杆。
+        // 会处理方块被放在地面和天花板上的情况，并相应旋转。
+        // 与 #horizontalBlock 类似，有一个接受 Function<BlockState, ModelFile> 的重载。
         horizontalFaceBlock(block, exampleModel);
-        // Similar to #horizontalBlock, but for blocks that are rotatable in all directions, including up and down.
-        // Again, has an overload that accepts a Function<BlockState, ModelFile> instead.
+        // 类似 #horizontalBlock，但用于可向所有方向旋转（包括上下）的方块。
+        // 同样有一个接受 Function<BlockState, ModelFile> 的重载。
         directionalBlock(block, exampleModel);
     }
 }
 ```
 
-Additionally, helpers for the following common block models exist in `BlockStateProvider`:
+此外，`BlockStateProvider` 中还存在以下常见方块模型的 helper：
 
-- Stairs
-- Slabs
-- Buttons
-- Pressure Plates
-- Signs
-- Fences
-- Fence Gates
-- Walls
-- Panes
-- Doors
-- Trapdoors
+- 楼梯
+- 台阶
+- 按钮
+- 压力板
+- 告示牌
+- 栅栏
+- 栅栏门
+- 墙
+- 玻璃板
+- 门
+- 活板门
 
-In some cases, the blockstates don't need special casing, but the models do. For this case, the `BlockModelProvider`, accessible via `BlockStateProvider#models()`, provides a few additional helpers, all of which accept a name as the first parameter and most of which are in some way related to full cubes. They will typically be used as model file parameters for e.g. `simpleBlock`. The helpers include supporting methods for the ones in `BlockStateProvider`, as well as:
+在某些情况下，方块状态不需要特殊处理，但模型需要。对于这种情况，可通过 `BlockStateProvider#models()` 访问的 `BlockModelProvider` 提供了一些额外 helper，它们都接受名称作为第一个参数，并且大多数都以某种方式与完整立方体相关。它们通常会作为 model file 参数用于例如 `simpleBlock`。这些 helper 包括对 `BlockStateProvider` 中 helper 的支持方法，以及：
 
-- `withExistingParent`: Already mentioned before, this method returns a new model builder with the given parent. The parent must either already exist or be created before the model.
-- `getExistingFile`: Performs a lookup in the model provider's `ExistingFileHelper`, returning the corresponding `ModelFile` if present and throwing an `IllegalStateException` otherwise.
-- `singleTexture`: Accepts a parent and a single texture location, returning a model with the given parent, and with the texture variable `texture` set to the given texture location.
-- `sideBottomTop`: Accepts a parent and three texture locations, returning a model with the given parent and the side, bottom and top textures set to the three texture locations.
-- `cube`: Accepts six texture resource locations for the six sides, returning a full cube model with the six sides set to the six textures.
-- `cubeAll`: Accepts a texture location, returning a full cube model with the given texture applied to all six sides. A mix between `singleTexture` and `cube`, if you will.
-- `cubeTop`: Accepts two texture locations, returning a full cube model with the first texture applied to the sides and the bottom, and the second texture applied to the top.
-- `cubeBottomTop`: Accepts three texture locations, returning a full cube model with the side, bottom and top textures set to the three texture locations. A mix between `cube` and `sideBottomTop`, if you will.
-- `cubeColumn` and `cubeColumnHorizontal`: Accepts two texture locations, returning a "standing" or "laying" pillar cube model with the side and end textures set to the two texture locations. Used by `BlockStateProvider#logBlock`, `BlockStateProvider#axisBlock` and their variants.
-- `orientable`: Accepts three texture locations, returning a cube with a "front" texture. The three texture locations are the side, front and top texture, respectively.
-- `orientableVertical`: Variant of `orientable` that omits the top parameter, instead using the side parameter as well.
-- `orientableWithBottom`: Variant of `orientable` that has a fourth parameter for a bottom texture between the front and top parameter.
-- `crop`: Accepts a texture location, returning a crop-like model with the given texture, as used by the four vanilla crops.
-- `cross`: Accepts a texture location, returning a cross model with the given texture, as used by flowers, saplings and many other foliage blocks.
-- `torch`: Accepts a texture location, returning a torch model with the given texture.
-- `wall_torch`: Accepts a texture location, returning a wall torch model with the given texture (wall torches are separate blocks from standing torches).
-- `carpet`: Accepts a texture location, returning a carpet model with the given texture.
+- `withExistingParent`：前文已经提到过，此方法会返回一个以给定父级为父模型的新 model builder。父级必须已经存在，或在该模型之前被创建。
+- `getExistingFile`：在 model provider 的 `ExistingFileHelper` 中执行查找；如果存在则返回对应 `ModelFile`，否则抛出 `IllegalStateException`。
+- `singleTexture`：接受一个父级和一个单独纹理位置，返回一个拥有给定父级、并将纹理变量 `texture` 设置为给定纹理位置的模型。
+- `sideBottomTop`：接受一个父级和三个纹理位置，返回一个拥有给定父级、并将侧面、底部和顶部纹理设置为这三个纹理位置的模型。
+- `cube`：接受六个面的六个纹理资源位置，返回一个将六面设置为这六张纹理的完整立方体模型。
+- `cubeAll`：接受一个纹理位置，返回一个将给定纹理应用到全部六个面的完整立方体模型。可以说它是 `singleTexture` 和 `cube` 的混合。
+- `cubeTop`：接受两个纹理位置，返回一个完整立方体模型，其中第一张纹理应用到侧面和底部，第二张纹理应用到顶部。
+- `cubeBottomTop`：接受三个纹理位置，返回一个将侧面、底部和顶部纹理设置为这三个纹理位置的完整立方体模型。可以说它是 `cube` 和 `sideBottomTop` 的混合。
+- `cubeColumn` 和 `cubeColumnHorizontal`：接受两个纹理位置，返回一个“竖立”或“横放”的柱状立方体模型，其中侧面和端面纹理设置为这两个纹理位置。由 `BlockStateProvider#logBlock`、`BlockStateProvider#axisBlock` 及其变体使用。
+- `orientable`：接受三个纹理位置，返回一个带“正面”纹理的立方体。这三个纹理位置分别是侧面、正面和顶部纹理。
+- `orientableVertical`：`orientable` 的变体，省略顶部参数，改为同样使用侧面参数。
+- `orientableWithBottom`：`orientable` 的变体，在正面和顶部参数之间额外有第四个底部纹理参数。
+- `crop`：接受一个纹理位置，返回一个使用给定纹理的作物式模型，用于四种原版作物。
+- `cross`：接受一个纹理位置，返回一个使用给定纹理的十字模型，用于花、树苗和许多其他植被方块。
+- `torch`：接受一个纹理位置，返回一个使用给定纹理的火把模型。
+- `wall_torch`：接受一个纹理位置，返回一个使用给定纹理的墙上火把模型（墙上火把与立式火把是不同方块）。
+- `carpet`：接受一个纹理位置，返回一个使用给定纹理的地毯模型。
 
-Finally, don't forget to register your block state provider to the event:
+最后，不要忘记把你的方块状态 provider 注册到事件：
 
 ```java
-@SubscribeEvent // on the mod event bus
+@SubscribeEvent // 在模组事件总线上
 public static void gatherData(GatherDataEvent event) {
     DataGenerator generator = event.getGenerator();
     PackOutput output = generator.getPackOutput();
     ExistingFileHelper existingFileHelper = event.getExistingFileHelper();
 
-    // other providers here
+    // 这里还有其他 provider
     generator.addProvider(
         event.includeClient(),
         new MyBlockStateProvider(output, existingFileHelper)
@@ -159,83 +160,83 @@ public static void gatherData(GatherDataEvent event) {
 
 ### `ConfiguredModel.Builder`
 
-If the default helpers won't do it for you, you can also directly build model objects using a `ConfiguredModel.Builder` and then use them in a `VariantBlockStateBuilder` to build a `variants` blockstate file, or in a `MultiPartBlockStateBuilder` to build a `multipart` blockstate file:
+如果默认 helper 不能满足你的需求，也可以直接使用 `ConfiguredModel.Builder` 构建模型对象，然后在 `VariantBlockStateBuilder` 中使用它们来构建 `variants` 方块状态文件，或在 `MultiPartBlockStateBuilder` 中使用它们来构建 `multipart` 方块状态文件：
 
 ```java
-// Create a ConfiguredModel.Builder. Alternatively, you can use one of the ways demonstrated below
-// (VariantBlockStateBuilder.PartialBlockstate#modelForState or MultiPartBlockStateBuilder#part) where applicable.
+// 创建 ConfiguredModel.Builder。或者，你也可以在适用场景中使用下面演示的方式之一
+//（VariantBlockStateBuilder.PartialBlockstate#modelForState 或 MultiPartBlockStateBuilder#part）。
 ConfiguredModel.Builder<?> builder = ConfiguredModel.builder()
-// Use a model file. As mentioned previously, can either be an ExistingModelFile, an UncheckedModelFile,
-// or some sort of ModelBuilder. See above for how to use ModelBuilder.
+// 使用 model file。如前所述，可以是 ExistingModelFile、UncheckedModelFile，
+// 或某种 ModelBuilder。如何使用 ModelBuilder 见上文。
         .modelFile(models().withExistingParent("example_model", this.mcLoc("block/cobblestone")))
-        // Set rotations around the x and y axes.
+        // 设置围绕 x 和 y 轴的旋转。
         .rotationX(90)
         .rotationY(180)
-        // Set a uvlock.
+        // 设置 uvlock。
         .uvlock(true)
-        // Set a weight.
+        // 设置权重。
         .weight(5);
-// Build the configured model. The return type is an array
-// to account for multiple possible models in the same blockstate.
+// 构建 configured model。返回类型是数组，
+// 以适配同一方块状态中可能存在多个模型的情况。
 ConfiguredModel[] model = builder.build();
 
-// Get a variant block state builder.
+// 获取 variant 方块状态 builder。
 VariantBlockStateBuilder variantBuilder = getVariantBuilder(MyBlocksClass.EXAMPLE_BLOCK.get());
-// Create a partial state and set properties on it.
+// 创建 partial state 并在其上设置属性。
 VariantBlockStateBuilder.PartialBlockstate partialState = variantBuilder.partialState();
-// Add one or multiple models for a partial blockstate. The models are a vararg parameter.
+// 为 partial blockstate 添加一个或多个模型。模型是可变参数。
 variantBuilder.addModels(partialState,
-    // Specify at least one ConfiguredModel.Builder, as seen above. Create through #modelForState().
+    // 至少指定一个 ConfiguredModel.Builder，如上所示。通过 #modelForState() 创建。
     partialState.modelForState()
         .modelFile(models().withExistingParent("example_variant_model", this.mcLoc("block/cobblestone")))
         .uvlock(true)
 );
-// Alternatively, forAllStates(Function<BlockState, ConfiguredModel[]>) creates a model for every state.
-// The passed function will be called once for each possible state.
+// 或者，forAllStates(Function<BlockState, ConfiguredModel[]>) 会为每个状态创建一个模型。
+// 传入的函数会对每个可能状态调用一次。
 variantBuilder.forAllStates(state -> {
-    // Return a ConfiguredModel depending on the state's properties.
-    // For example, the following code will rotate the model depending on the horizontal rotation of the block.
+    // 根据状态属性返回 ConfiguredModel。
+    // 例如，以下代码会根据方块的水平旋转来旋转模型。
     return ConfiguredModel.builder()
         .modelFile(models().withExistingParent("example_variant_model", this.mcLoc("block/cobblestone")))
         .rotationY((int) state.getValue(BlockStateProperties.HORIZONTAL_FACING).toYRot())
         .build();
 });
 
-// Get a multipart block state builder.
+// 获取 multipart 方块状态 builder。
 MultiPartBlockStateBuilder multipartBuilder = getMultipartBuilder(MyBlocksClass.EXAMPLE_BLOCK.get());
-// Add a new part. Starts with .part() and ends with .end().
+// 添加一个新 part。以 .part() 开始，以 .end() 结束。
 multipartBuilder.part()
-    // Step one: Build the model. multipartBuilder.part() returns a ConfiguredModel.Builder,
-    // meaning that all methods seen above can be used here as well.
+    // 第一步：构建模型。multipartBuilder.part() 返回 ConfiguredModel.Builder，
+    // 意味着上文看到的所有方法也都可在这里使用。
     .modelFile(models().withExistingParent("example_multipart_model", this.mcLoc("block/cobblestone")))
-    // Call .addModel(). Now that the model is built, we can proceed to step two: add the part data.
+    // 调用 .addModel()。现在模型已构建，可以进入第二步：添加 part 数据。
     .addModel()
-    // Add a condition for the part. Requires a property
-    // and at least one property value; property values are a vararg.
+    // 为该 part 添加条件。需要一个属性，
+    // 以及至少一个属性值；属性值是可变参数。
     .condition(BlockStateProperties.FACING, Direction.NORTH, Direction.SOUTH)
-    // Set the multipart conditions to be ORed instead of the default ANDing.
+    // 将 multipart 条件设置为 OR，而不是默认的 AND。
     .useOr()
-    // Creates a nested condition group.
+    // 创建一个嵌套条件组。
     .nestedGroup()
-    // Adds a condition to the nested group.
+    // 向嵌套组添加条件。
     .condition(BlockStateProperties.FACING, Direction.NORTH)
-    // Sets only this condition group to be ORed instead of ANDed.
+    // 只将这个条件组设置为 OR，而不是 AND。
     .useOr()
-    // Creates yet another nested condition group. There is no limit on how many groups can be nested.
+    // 再创建一个嵌套条件组。嵌套组数量没有限制。
     .nestedGroup()
-    // Ends the nested condition group, returning to the owning part builder or condition group level.
-    // Called twice here since we currently have two nested groups.
+    // 结束嵌套条件组，返回拥有它的 part builder 或条件组层级。
+    // 这里调用两次，因为我们当前有两个嵌套组。
     .endNestedGroup()
     .endNestedGroup()
-    // End the part builder and add the resulting part to the multipart builder.
+    // 结束 part builder，并把生成的 part 添加到 multipart builder。
     .end();
 ```
 
-## Item Model Datagen
+## 物品模型数据生成 {#item-model-datagen}
 
-Generating item models is considerably simpler, which is mainly due to the fact that we operate directly on an `ItemModelProvider` instead of using an intermediate class like `BlockStateProvider`, which is of course because item models don't have an equivalent to blockstate files and are instead used directly.
+生成物品模型要简单得多，主要原因是我们直接在 `ItemModelProvider` 上操作，而不是像 `BlockStateProvider` 那样使用中间类；这当然是因为物品模型没有等价的方块状态文件，而是直接使用。
 
-Similar to above, we create a class and have it extend the base provider, in this case `ItemModelProvider`. Since we are directly in a subclass of `ModelProvider`, all `models()` calls become `this` (or are omitted).
+类似上文，我们创建一个类并让它扩展基础 provider，在这里就是 `ItemModelProvider`。由于我们直接位于 `ModelProvider` 子类中，所有 `models()` 调用都会变成 `this`（或被省略）。
 
 ```java
 public class MyItemModelProvider extends ItemModelProvider {
@@ -243,32 +244,32 @@ public class MyItemModelProvider extends ItemModelProvider {
         super(output, "examplemod", existingFileHelper);
     }
     
-    // Assume that EXAMPLE_BLOCK_ITEM and EXAMPLE_ITEM are both DeferredItems
+    // 假设 EXAMPLE_BLOCK_ITEM 和 EXAMPLE_ITEM 都是 DeferredItems
     @Override
     protected void registerModels() {
-        // Block items generally use their corresponding block models as parent.
+        // 方块物品通常使用其对应方块模型作为父级。
         withExistingParent(MyItemsClass.EXAMPLE_BLOCK_ITEM.getId().toString(), modLoc("block/example_block"));
-        // Items generally use a simple parent and one texture. The most common parents are item/generated and item/handheld.
-        // In this example, the item texture would be located at assets/examplemod/textures/item/example_item.png.
-        // If you want a more complex model, you can use getBuilder() and then work from that, like you would with block models.
+        // 物品通常使用一个简单父级和一张纹理。最常见的父级是 item/generated 和 item/handheld。
+        // 在此示例中，物品纹理会位于 assets/examplemod/textures/item/example_item.png。
+        // 如果你想要更复杂的模型，可以使用 getBuilder()，然后像处理方块模型那样继续操作。
         withExistingParent(MyItemsClass.EXAMPLE_ITEM.getId().toString(), mcLoc("item/generated")).texture("layer0", "item/example_item");
-        // The above line is so common that there is a shortcut for it. Note that the item registry name and the
-        // texture path, relative to textures/item, must match.
+        // 上面这一行非常常见，因此有一个快捷方式。请注意，物品注册名和
+        // 相对于 textures/item 的纹理路径必须匹配。
         basicItem(MyItemsClass.EXAMPLE_ITEM.get());
     }
 }
 ```
 
-And like all data providers, don't forget to register your provider to the event:
+和所有数据 provider 一样，不要忘记把你的 provider 注册到事件：
 
 ```java
-@SubscribeEvent // on the mod event bus
+@SubscribeEvent // 在模组事件总线上
 public static void gatherData(GatherDataEvent event) {
     DataGenerator generator = event.getGenerator();
     PackOutput output = generator.getPackOutput();
     ExistingFileHelper existingFileHelper = event.getExistingFileHelper();
 
-    // other providers here
+    // 这里还有其他 provider
     generator.addProvider(
         event.includeClient(),
         new MyItemModelProvider(output, existingFileHelper)

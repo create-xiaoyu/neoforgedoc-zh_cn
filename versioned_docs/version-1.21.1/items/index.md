@@ -1,251 +1,278 @@
-# Items
+# 物品
 
-Along with blocks, items are a key component of Minecraft. While blocks make up the world around you, items exist within inventories.
+和方块一样，物品是 Minecraft 的关键组成部分。方块构成你周围的世界，而物品存在于物品栏中。
 
-## What Even Is an Item?
+## 物品到底是什么？ {#what-even-is-an-item}
 
-Before we get further into creating items, it is important to understand what an item actually is, and what distinguishes it from, say, a [block][block]. Let's illustrate this using an example:
+在进一步创建物品之前，理解物品到底是什么，以及它与[方块][block]之类的东西有什么区别非常重要。让我们用一个例子说明：
 
-- In the world, you encounter a dirt block and want to mine it. This is a **block**, because it is placed in the world. (Actually, it is not a block, but a blockstate. See the [Blockstates article][blockstates] for more detailed information.)
-    - Not all blocks drop themselves when breaking (e.g. leaves), see the article on [loot tables][loottables] for more information.
-- Once you have [mined the block][breaking], it is removed (= replaced with an air block) and the dirt drops. The dropped dirt is an item **entity**. This means that like other entities (pigs, zombies, arrows, etc.), it can inherently be moved by things like water pushing on it, or burned by fire and lava.
-- Once you pick up the dirt item entity, it becomes an **item stack** in your inventory. An item stack is, simply put, an instance of an item with some extra information, such as the stack size.
-- Item stacks are backed by their corresponding **item** (which is what we're creating). Items hold [data components][datacomponents] that contains the default information all items stacks are initialized to (for example, every iron sword has a max durability of 250), while item stacks can modify those data components, allowing two different stacks for the same item to have different information (for example, one iron sword has 100 uses left, while another iron sword has 200 uses left). For more information on what is done through items and what is done through item stacks, read on.
-    - The relationship between items and item stacks is roughly the same as between [blocks][block] and [blockstates][blockstates], in that a blockstate is always backed by a block. It's not a really accurate comparison (item stacks aren't singletons, for example), but it gives a good basic idea about what the concept is here.
+- 在世界中，你遇到一个泥土方块并想挖掘它。这是一个**方块**，因为它被放置在世界中。（实际上，它不是一个方块，而是一个方块状态。更多详细信息请参阅 [Blockstates 文章][blockstates]。）
+    - 并非所有方块在破坏时都会掉落自身（例如树叶），更多信息请参阅[战利品表][loottables]文章。
+- 一旦你[挖掘了该方块][breaking]，它会被移除（= 被空气方块替换），并掉落泥土。掉落的泥土是一个物品**[实体][entity]**。这意味着和其他实体（猪、僵尸、箭等）一样，它本身可以被水流推动，或被火和熔岩烧毁。
+- 一旦你捡起泥土物品实体，它就会成为你物品栏中的一个**物品堆叠**。简单来说，物品堆叠是物品的一个实例，并带有一些额外信息，例如堆叠大小。
+- 物品堆叠由其对应的**物品**支持（这正是我们要创建的东西）。物品持有[数据组件][datacomponents]，其中包含所有物品堆叠初始化时使用的默认信息（例如，每把铁剑都有 250 的最大耐久度）；而物品堆叠可以修改这些数据组件，使同一种物品的两个不同堆叠拥有不同信息（例如，一把铁剑还剩 100 次使用，另一把铁剑还剩 200 次使用）。关于哪些事情通过物品完成、哪些事情通过物品堆叠完成，请继续阅读。
+    - 物品和物品堆叠之间的关系，大致类似于[方块][block]和[方块状态][blockstates]之间的关系，因为方块状态始终由方块支持。这并不是非常精确的比较（例如物品堆叠不是单例），但它能很好地传达这里的基本概念。
 
-## Creating an Item
+## 创建物品 {#creating-an-item}
 
-Now that we understand what an item is, let's create one!
+现在我们理解了物品是什么，让我们创建一个！
 
-Like with basic blocks, for basic items that need no special functionality (think sticks, sugar, etc.), the `Item` class can be used directly. To do so, during registration, instantiate `Item` with a `Item.Properties` parameter. This `Item.Properties` parameter can be created using `Item.Properties#of`, and it can be customized by calling its methods:
+和基础方块一样，对于不需要特殊功能的基础物品（想想木棍、糖等），可以直接使用 `Item` 类。为此，在注册期间，用 `Item.Properties` 参数实例化 `Item`。该 `Item.Properties` 参数可以通过 `Item.Properties#of` 创建，并可以通过调用其方法进行自定义：
 
-- `stacksTo` - Sets the max stack size (via `DataComponents#MAX_STACK_SIZE`) of this item. Defaults to 64. Used e.g. by ender pearls or other items that only stack to 16.
-- `durability` - Sets the durability (via `DataComponents#MAX_DAMAGE`) of this item and the initial damge to 0 (via `DataComponents#DAMAGE`). Defaults to 0, which means "no durability". For example, iron tools use 250 here. Note that setting the durability automatically locks the max stack size to 1.
-- `craftRemainder` - Sets the crafting remainder of this item. Vanilla uses this for filled buckets that leave behind empty buckets after crafting.
-- `fireResistant` - Makes item entities that use this item immune to fire and lava (via `DataComponents#FIRE_RESISTANT`). Used by various netherite items.
-- `setNoRepair` - Disables anvil and crafting grid repairing for this item. Unused in vanilla.
-- `rarity` - Sets the rarity of this item (via `DataComponents#RARITY`). Currently, this simply changes the item's color. `Rarity` is an enum consisting of the four values `COMMON` (white, default), `UNCOMMON` (yellow), `RARE` (aqua) and `EPIC` (light purple). Be aware that mods may add more rarity types.
-- `requiredFeatures` - Sets the required feature flags for this item. This is mainly used for vanilla's feature locking system in minor versions. It is discouraged to use this, unless you're integrating with a system locked behind feature flags by vanilla.
-- `food` - Sets the [`FoodProperties`][food] of this item (via `DataComponents#FOOD`).
+- `setId` - 设置物品的资源键。
+    - 这**必须**在每个物品上设置；否则会抛出异常。
+- `overrideDescription` - 设置物品的翻译键。创建的 `Component` 会存储在 `DataComponents#ITEM_NAME` 中。
+- `useBlockDescriptionPrefix` - 便利辅助方法，它用翻译键 `block.<modid>.<registry_name>` 调用 `overrideDescription`。任何 `BlockItem` 都应调用它。
+- `requiredFeatures` - 设置此物品所需的特性标志。这主要用于原版在次要版本中的特性锁定系统。除非你要集成一个被原版特性标志锁定的系统，否则不建议使用它。
+- `stacksTo` - 设置此物品的最大堆叠大小（通过 `DataComponents#MAX_STACK_SIZE`）。默认为 64。例如末影珍珠或其他只能堆叠到 16 的物品会使用它。
+- `durability` - 设置此物品的耐久度（通过 `DataComponents#MAX_DAMAGE`），并将初始损伤设为 0（通过 `DataComponents#DAMAGE`）。默认为 0，表示“无耐久”。例如铁质工具在这里使用 250。注意，设置耐久度会自动把最大堆叠大小锁定为 1。
+- `fireResistant` - 使使用此物品的物品实体免疫火和熔岩（通过 `DataComponents#FIRE_RESISTANT`）。各种下界合金物品会使用它。
+- `rarity` - 设置此物品的稀有度（通过 `DataComponents#RARITY`）。当前，这只会改变物品颜色。`Rarity` 是一个枚举，包含四个值：`COMMON`（白色，默认）、`UNCOMMON`（黄色）、`RARE`（青色）和 `EPIC`（浅紫色）。请注意，模组可能会添加更多稀有度类型。
+- `setNoCombineRepair` - 禁用此物品在砂轮和合成网格中的修复。原版未使用。
+- `jukeboxPlayable` - 设置插入唱片机时要播放的数据包 `JukeboxSong` 的资源键。
+- `food` - 设置此物品的 [`FoodProperties`][food]（通过 `DataComponents#FOOD`）。
 
-For examples, or to look at the various values used by Minecraft, have a look at the `Items` class.
+如需示例，或查看 Minecraft 使用的各种值，请参阅 `Items` 类。
 
-### Food
+### 剩余物与冷却 {#remainders-and-cooldowns}
 
-The `Item` class provides default functionality for food items, meaning you don't need a separate class for that. To make your item edible, all you need to do is set the `FoodProperties` on it through the `food` method in `Item.Properties`.
+物品可能拥有一些额外属性，这些属性会在使用时应用，或阻止物品在一段时间内再次使用：
 
-`FoodProperties` are created using a `FoodProperties.Builder`. You can then set various properties on it:
+- `craftRemainder` - 设置此物品的合成剩余物。原版将它用于装满的桶，使其在合成后留下空桶。
+- `usingConvertsTo` - 设置物品通过 `Item#use`、`IItemExtension#finishUsingItem` 或 `Item#releaseUsing` 完成使用后返回的物品。该 `ItemStack` 存储在 `DataComponents#USE_REMAINDER` 上。
+- `useCooldown` - 设置物品再次可用前需要等待的秒数（通过 `DataComponents#USE_COOLDOWN`）。
 
-- `nutrition` - Sets how many hunger points are restored. Counts in half hunger points, so for example, Minecraft's steak restores 8 hunger points.
-- `saturationMod` - The saturation modifier used in calculating the [saturation value][hunger] restored when eating this food. The calculation is `min(2 * nutrition * saturationMod, playerNutrition)`, meaning that using `0.5` will make the effective saturation value the same as the nutrition value.
-- `alwaysEdible` - Whether this item can always be eaten, even if the hunger bar is full. `false` by default, `true` for golden apples and other items that provide bonuses beyond just filling the hunger bar.
-- `fast` - Whether fast eating should be enabled for this food. `false` by default, `true` for dried kelp in vanilla.
-- `effect` - Adds a [`MobEffectInstance`][mobeffectinstance] to apply when eating this item. The second parameter denotes the probability of the effect being applied; for example, Rotten Flesh has an 80% chance (= 0.8) of applying the Hunger effect when eaten. This method comes in two variants; you should use the one that takes in a supplier (the other one directly takes a mob effect instance and is deprecated by NeoForge due to classloading issues).
-- `usingConvertsTo` - Sets the item this will turn into after being used.
-- `build` - Once you've set everything you want to set, call `build` to get a `FoodProperties` object for further use.
+### 工具和护甲 {#tools-and-armor}
 
-For examples, or to look at the various values used by Minecraft, have a look at the `Foods` class.
+有些物品的行为类似[工具][tools]和[护甲][armor]。它们通过一系列物品属性构造，只有部分使用会委托给关联类：
 
-To get the `FoodProperties` for an item, call `Item#getFoodProperties(ItemStack, LivingEntity)`. This may return null, since not every item is edible. To determine whether an item is edible, null-check the result of the `getFoodProperties` call.
+- `enchantable` - 设置堆叠的最大[附魔][enchantment]值，允许物品被附魔（通过 `DataComponents#ENCHANTABLE`）。
+- `repairable` - 设置可用于修复此物品耐久的物品或标签（通过 `DataComponents#REPAIRABLE`）。必须有耐久组件，且不能有 `DataComponents#UNBREAKABLE`。
+- `equippable` - 设置该物品可以装备到的槽位（通过 `DataComponents#EQUIPPABLE`）。
+- `equippableUnswappable` - 与 `equippable` 相同，但禁用通过使用物品按钮（默认右键）进行快速替换。
 
-### More Functionality
+更多信息可在它们各自的相关页面找到。
 
-Directly using `Item` only allows for very basic items. If you want to add functionality, for example right-click interactions, a custom class that extends `Item` is required. The `Item` class has many methods that can be overridden to do different things; see the classes `Item` and `IItemExtension` for more information.
+### 更多功能 {#more-functionality}
 
-The two most common use cases for items are left-clicking and right-clicking. For left-clicking, see [Breaking a Block][breaking] and Attacking an Entity (WIP). For right-clicking, see [The Interaction Pipeline][interactionpipeline].
+直接使用 `Item` 只允许非常基础的物品。如果你想添加功能，例如右键交互，则需要一个扩展 `Item` 的自定义类。`Item` 类有许多可重写的方法，可以用于做不同事情；更多信息请参阅 `Item` 和 `IItemExtension` 类。
 
-### `DeferredRegister.Items`
+物品最常见的两个用例是左键点击和右键点击。由于它们比较复杂，并且会触及其他系统，因此会在单独的[交互文章][interactions]中解释。
 
-All registries use `DeferredRegister` to register their contents, and items are no exceptions. However, due to the fact that adding new items is such an essential feature of an overwhelming amount of mods, NeoForge provides the `DeferredRegister.Items` helper class that extends `DeferredRegister<Item>` and provides some item-specific helpers:
+### `DeferredRegister.Items` {#deferredregisteritems}
+
+所有注册表都使用 `DeferredRegister` 注册其内容，物品也不例外。不过，由于添加新物品是大量模组最基础的功能之一，NeoForge 提供了 `DeferredRegister.Items` 辅助类，它扩展 `DeferredRegister<Item>` 并提供一些特定于物品的辅助方法：
 
 ```java
 public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(ExampleMod.MOD_ID);
 
-public static final Supplier<Item> EXAMPLE_ITEM = ITEMS.registerItem(
+public static final DeferredItem<Item> EXAMPLE_ITEM = ITEMS.registerItem(
     "example_item",
-    Item::new, // The factory that the properties will be passed into.
-    new Item.Properties() // The properties to use.
+    Item::new, // properties 会被传入的工厂。
+    props -> props // 要使用的 properties 一元运算符。
 );
 ```
 
-Internally, this will simply call `ITEMS.register("example_item", () -> new Item(new Item.Properties()))` by applying the properties parameter to the provided item factory (which is commonly the constructor).
+在内部，这会通过把 properties 参数应用到提供的物品工厂（通常是构造器）上，简单调用 `ITEMS.register("example_item", registryName -> new Item(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, registryName))))`。id 会设置到 properties 上。
 
-If you want to use `Item::new`, you can leave out the factory entirely and use the `simple` method variant:
+如果你想使用 `Item::new`，可以完全省略工厂并使用 `simple` 方法变体：
 
 ```java
-public static final Supplier<Item> EXAMPLE_ITEM = ITEMS.registerSimpleItem(
+public static final DeferredItem<Item> EXAMPLE_ITEM = ITEMS.registerSimpleItem(
     "example_item",
-    new Item.Properties() // The properties to use.
+    props -> props // 要使用的 properties 一元运算符。
 );
 ```
 
-This does the exact same as the previous example, but is slightly shorter. Of course, if you want to use a subclass of `Item` and not `Item` itself, you will have to use the previous method instead.
+这与前一个示例完全相同，只是稍短一些。当然，如果你想使用 `Item` 的子类而不是 `Item` 本身，则必须改用前一个方法。
 
-Both of these methods also have overloads that omit the `new Item.Properties()` parameter:
+这两个方法也都有省略 `new Item.Properties()` 参数的重载：
 
 ```java
-public static final Supplier<Item> EXAMPLE_ITEM = ITEMS.registerItem("example_item", Item::new);
-// Variant that also omits the Item::new parameter
-public static final Supplier<Item> EXAMPLE_ITEM = ITEMS.registerSimpleItem("example_item");
+public static final DeferredItem<Item> EXAMPLE_ITEM = ITEMS.registerItem("example_item", Item::new);
+
+// 也省略 Item::new 参数的变体
+public static final DeferredItem<Item> EXAMPLE_ITEM = ITEMS.registerSimpleItem("example_item");
 ```
 
-Finally, there's also shortcuts for block items:
+最后，还有用于方块物品的快捷方式。除了 `setId` 之外，它们还会调用 `useBlockDescriptionPrefix`，把翻译键设置为方块使用的翻译键：
 
 ```java
-public static final Supplier<BlockItem> EXAMPLE_BLOCK_ITEM = ITEMS.registerSimpleBlockItem(
+public static final DeferredItem<BlockItem> EXAMPLE_BLOCK_ITEM = ITEMS.registerSimpleBlockItem(
     "example_block",
-    ExampleBlocksClass.EXAMPLE_BLOCK, new Item.Properties()
+    ExampleBlocksClass.EXAMPLE_BLOCK,
+    props -> props
 );
-// Variant that omits the properties parameter:
-public static final Supplier<BlockItem> EXAMPLE_BLOCK_ITEM = ITEMS.registerSimpleBlockItem(
+
+// 省略 properties 参数的变体：
+public static final DeferredItem<BlockItem> EXAMPLE_BLOCK_ITEM = ITEMS.registerSimpleBlockItem(
     "example_block",
     ExampleBlocksClass.EXAMPLE_BLOCK
 );
-// Variant that omits the name parameter, instead using the block's registry name:
-public static final Supplier<BlockItem> EXAMPLE_BLOCK_ITEM = ITEMS.registerSimpleBlockItem(
+
+// 省略 name 参数，改用方块注册名的变体：
+public static final DeferredItem<BlockItem> EXAMPLE_BLOCK_ITEM = ITEMS.registerSimpleBlockItem(
+    // 必须是 `Holder<Block>` 的实例
+    // DeferredBlock<T> 也可用
     ExampleBlocksClass.EXAMPLE_BLOCK,
-    new Item.Properties()
+    props -> props
 );
-// Variant that omits both the name and the properties:
-public static final Supplier<BlockItem> EXAMPLE_BLOCK_ITEM = ITEMS.registerSimpleBlockItem(
+
+// 同时省略 name 和 properties 的变体：
+public static final DeferredItem<BlockItem> EXAMPLE_BLOCK_ITEM = ITEMS.registerSimpleBlockItem(
+    // 必须是 `Holder<Block>` 的实例
+    // DeferredBlock<T> 也可用
     ExampleBlocksClass.EXAMPLE_BLOCK
 );
 ```
 
 :::note
-If you keep your registered blocks in a separate class, you should classload your blocks class before your items class.
+如果你把已注册方块保存在单独的类中，应在物品类之前加载方块类。
 :::
 
-### Resources
+### 资源 {#resources}
 
-If you register your item and get your item (via `/give` or through a [creative tab][creativetabs]), you will find it to be missing a proper model and texture. This is because textures and models  are handled by Minecraft's resource system.
+如果你注册物品并获得该物品（通过 `/give` 或[创造模式标签页][creativetabs]），会发现它缺少合适的模型和纹理。这是因为纹理和模型由 Minecraft 的资源系统处理。
 
-For every item, you will want to add - or [generate][datagen] - JSON files for the following:
+对于每个物品，你都需要为以下内容添加或[生成][datagen] JSON 文件：
 
-- An [item model][model] with an associated [texture]
-- A [translation][i18n]
-- A [recipe][recipes] (optional)
-- Some item [tags] (optional)
+- 带有关联[纹理][texture]的[客户端物品][citems]
+- [翻译][i18n]
+- [配方][recipes]（可选）
+- 一些物品[标签][tags]（可选）
 
-For all of the above, also reference the files and data generators of similar vanilla blocks.
+对于以上所有内容，也请参考类似原版方块的文件和数据生成器。
 
-## `ItemStack`s
+## `ItemStack` {#itemstacks}
 
-Like with blocks and blockstates, most places where you'd expect an `Item` actually use an `ItemStack` instead. `ItemStack`s represent a stack of one or multiple items in a container, e.g. an inventory. Again like with blocks and blockstates, methods should be overridden by the `Item` and called on the `ItemStack`, and many methods in `Item` get an `ItemStack` instance passed in.
+和方块与方块状态一样，大多数你预期会使用 `Item` 的地方，实际上会改用 `ItemStack`。`ItemStack` 表示容器（例如物品栏）中一个或多个物品的堆叠。同样类似方块和方块状态，方法应由 `Item` 重写并在 `ItemStack` 上调用，`Item` 中许多方法也会传入一个 `ItemStack` 实例。
 
-An `ItemStack` consists of three major parts:
+`ItemStack` 由三个主要部分组成：
 
-- The `Item` it represents, obtainable through `ItemStack#getItem`.
-- The stack size, typically between 1 and 64, obtainable through `getCount` and changeable through `setCount` or `shrink`.
-- The [data components][datacomponents] map, where stack-specific data is stored. Obtainable through `getComponents`. The components values are typically accessed and mutated via `has`, `get`, `set`, `update`, and `remove`.
+- 它表示的 `Item`，可通过 `ItemStack#getItem` 获取，或通过 `getItemHolder` 获取 `Holder<Item>`。
+- 堆叠大小，通常介于 1 和 64 之间，可通过 `getCount` 获取，并可通过 `setCount` 或 `shrink` 更改。
+- [数据组件][datacomponents]映射，存储堆叠特定的数据。可通过 `getComponents` 获取。组件值通常通过 `has`、`get`、`set`、`update` 和 `remove` 访问和修改。
 
-To create a new `ItemStack`, call `new ItemStack(Item)`, passing in the backing item. By default, this uses a count of 1 and no NBT data; there are constructor overloads that accept a count and NBT data as well if needed.
+要创建新的 `ItemStack`，调用 `new ItemStack(Item)` 并传入底层物品。默认情况下，这会使用数量 1 且没有 NBT 数据；如果需要，也有接受数量和 NBT 数据的构造器重载。注意，在组件绑定之前/关卡存在之前，`ItemStack` 不能存在。在那之前，你应使用下文详述的 `ItemStackTemplate`。
 
-`ItemStack`s are mutable objects (see below), however it is sometimes required to treat them as immutables. If you need to modify an `ItemStack` that is to be treated immutable, you can clone the stack using `#copy` or `#copyWithCount` if a specific stack size should be used.
+`ItemStack` 是可变对象（见下文），不过有时必须把它们视为不可变对象。如果你需要修改一个应被视为不可变的 `ItemStack`，可以用 `#copy` 克隆该堆叠，或在需要特定堆叠大小时使用 `#copyWithCount`。
 
-If you want to represent that a stack has no item, use `ItemStack.EMPTY`. If you want to check whether an `ItemStack` is empty, call `#isEmpty`.
+如果你想表示某个堆叠没有物品，请使用 `ItemStack.EMPTY`。如果你想检查 `ItemStack` 是否为空，请调用 `#isEmpty`。
 
-### Mutability of `ItemStack`s
+### `ItemStack` 的可变性 {#mutability-of-itemstacks}
 
-`ItemStack`s are mutable objects. This means that if you call for example `#setCount` or any data component map methods, the `ItemStack` itself will be modified. Vanilla uses the mutability of `ItemStack`s extensively, and several methods rely on it. For example, `#split` splits the given amount off the stack it is called on, both modifying the caller and returning a new `ItemStack` in the process.
+`ItemStack` 是可变对象。这意味着如果你调用例如 `#setCount` 或任何数据组件映射方法，`ItemStack` 本身会被修改。原版广泛使用 `ItemStack` 的可变性，多个方法也依赖它。例如，`#split` 会从调用它的堆叠中分离给定数量，同时修改调用者并返回一个新的 `ItemStack`。
 
-However, this can sometimes lead to issues when dealing with multiple `ItemStack`s at once. The most common instance where this arises is when handling inventory slots, since you have to consider both the `ItemStack` currently selected by the cursor, as well as the `ItemStack` you are trying to insert to/extract from.
+不过，在同时处理多个 `ItemStack` 时，这有时会导致问题。最常见的情况是处理物品栏槽位，因为你必须同时考虑光标当前选中的 `ItemStack`，以及你正在尝试插入/提取的 `ItemStack`。
 
 :::tip
-When in doubt, better be safe than sorry and `#copy` the stack.
+拿不准时，为稳妥起见，最好对堆叠执行 `#copy`。
 :::
 
-### JSON Representation
+## `ItemStackTemplate` {#itemstacktemplates}
 
-In many situations, for example [recipes], item stacks need to be represented as JSON objects. An item stack's JSON representation looks the following way:
+`ItemStackTemplate` 是 `ItemStack` 的不可变形式，通常表示不可变上下文中的堆叠，例如配方。模板包含构成 `ItemStack` 的基本元素：持有的 `Holder<Item>`、堆叠大小，以及物品拥有的[数据组件][datacomponents]，后者以 patch 形式存储。
+
+要创建新的 `ItemStackTemplate`，调用某个 `new ItemStackTemplate(...)` 方法，传入 `Item` 和任何其他所需元素。随后，当需要堆叠时，可以通过 `ItemStackTemplate#create` 创建 `ItemStack`。
+
+### JSON 表示 {#json-representation}
+
+在许多情况下，例如[配方][recipes]，`ItemStackTemplate` 需要表示为 JSON 对象。物品堆叠模板的 JSON 表示如下：
 
 ```json5
 {
-    // The item ID. Required.
+    // 物品 ID。必需。
     "id": "minecraft:dirt",
-    // The item stack count. Optional, defaults to 1.
+    // 物品堆叠数量 [1, 99]。可选，默认为 1。
     "count": 4,
-    // A map of data components. Optional, defaults to an empty map.
+    // 数据组件映射。可选，默认为空映射。
     "components": {
         "minecraft:enchantment_glint_override": true
     }
 }
 ```
 
-## Creative Tabs
+## `ItemInstance`
 
-By default, your item will only be available through `/give` and not appear in the creative inventory. Let's change that!
+`ItemInstance` 是 `ItemStack` 和 `ItemStackTemplate` 实现的超接口。通常，`ItemStack` 和 `ItemStackTemplate` 会在彼此隔离的上下文中使用。不过，当堆叠和模板可以互换使用时（例如堆叠/模板中的物品数量），会提供 `ItemInstance` 超接口，而不是某个具体类型。
 
-The way you get your item into the creative menu depends on what tab you want to add it to.
+`ItemInstance` 提供一些通用方法，用于检查 `Item`（`#is`）、堆叠大小（`count`），以及通过 `DataComponentGetter` 读取数据组件。
 
-### Existing Creative Tabs
+## 创造模式标签页 {#creative-tabs}
+
+默认情况下，你的物品只能通过 `/give` 获得，不会出现在创造模式物品栏中。让我们改变这一点！
+
+把物品加入创造模式菜单的方式取决于你想把它添加到哪个标签页。
+
+### 现有创造模式标签页 {#existing-creative-tabs}
 
 :::note
-This method is for adding your items to Minecraft's tabs, or to other mods' tabs. To add items to your own tabs, see below.
+此方法用于把你的物品添加到 Minecraft 的标签页，或其他模组的标签页。要把物品添加到你自己的标签页，请见下文。
 :::
 
-An item can be added to an existing `CreativeModeTab` via the `BuildCreativeModeTabContentsEvent`, which is fired on the [mod event bus][modbus], only on the [logical client][sides]. Add items by calling `event#accept`.
+可以通过 `BuildCreativeModeTabContentsEvent` 将物品添加到现有 `CreativeModeTab`。该事件在[模组事件总线][modbus]上触发，且只在[逻辑客户端][sides]。通过调用 `event#accept` 添加物品。
 
 ```java
-//MyItemsClass.MY_ITEM is a Supplier<? extends Item>, MyBlocksClass.MY_BLOCK is a Supplier<? extends Block>
-@SubscribeEvent // on the mod event bus
+//MyItemsClass.MY_ITEM 是 Supplier<? extends Item>，MyBlocksClass.MY_BLOCK 是 Supplier<? extends Block>
+@SubscribeEvent // 在模组事件总线上
 public static void buildContents(BuildCreativeModeTabContentsEvent event) {
-    // Is this the tab we want to add to?
+    // 这是我们想添加到的标签页吗？
     if (event.getTabKey() == CreativeModeTabs.INGREDIENTS) {
         event.accept(MyItemsClass.MY_ITEM.get());
-        // Accepts an ItemLike. This assumes that MY_BLOCK has a corresponding item.
+        // 接受 ItemLike。这里假设 MY_BLOCK 有对应物品。
         event.accept(MyBlocksClass.MY_BLOCK.get());
     }
 }
 ```
 
-The event also provides some extra information, such as `getFlags` to get the list of enabled feature flags, or `hasPermissions` to check if the player has permissions to view the operator items tab.
+该事件还提供一些额外信息，例如用 `getFlags` 获取已启用特性标志列表，或用 `hasPermissions` 检查玩家是否有权限查看操作员物品标签页。
 
-### Custom Creative Tabs
+### 自定义创造模式标签页 {#custom-creative-tabs}
 
-`CreativeModeTab`s are a registry, meaning custom `CreativeModeTab`s must be [registered][registering]. Creating a creative tab uses a builder system, the builder is obtainable through `CreativeModeTab#builder`. The builder provides options to set the title, icon, default items, and a number of other properties. In addition, NeoForge provides additional methods to customize the tab's image, label and slot colors, where the tab should be ordered, etc.
+`CreativeModeTab` 是一个注册表，这意味着自定义 `CreativeModeTab` 必须被[注册][registering]。创建创造模式标签页使用构建器系统，构建器可通过 `CreativeModeTab#builder` 获取。构建器提供设置标题、图标、默认物品以及许多其他属性的选项。此外，NeoForge 提供了额外方法来自定义标签页的图片、标签和槽位颜色、标签页排序位置等。
 
 ```java
-//CREATIVE_MODE_TABS is a DeferredRegister<CreativeModeTab>
+//CREATIVE_MODE_TABS 是 DeferredRegister<CreativeModeTab>
 public static final Supplier<CreativeModeTab> EXAMPLE_TAB = CREATIVE_MODE_TABS.register("example", () -> CreativeModeTab.builder()
-    //Set the title of the tab. Don't forget to add a translation!
+    //设置标签页标题。别忘了添加翻译！
     .title(Component.translatable("itemGroup." + MOD_ID + ".example"))
-    //Set the icon of the tab.
+    //设置标签页图标。
     .icon(() -> new ItemStack(MyItemsClass.EXAMPLE_ITEM.get()))
-    //Add your items to the tab.
+    //把你的物品添加到标签页。
     .displayItems((params, output) -> {
         output.accept(MyItemsClass.MY_ITEM.get());
-        // Accepts an ItemLike. This assumes that MY_BLOCK has a corresponding item.
+        // 接受 ItemLike。这里假设 MY_BLOCK 有对应物品。
         output.accept(MyBlocksClass.MY_BLOCK.get());
     })
     .build()
 );
 ```
 
-## `ItemLike`
+## `ItemLike` {#itemlike}
 
-`ItemLike` is an interface implemented by `Item`s and [`Block`s][block] in vanilla. It defines the method `#asItem`, which returns an item representation of whatever the object actually is: `Item`s just return themselves, while `Block`s return their associated `BlockItem` if available, and `Blocks.AIR` otherwise. `ItemLike`s are used in various contexts where the "origin" of the item isn't important, for example in many [data generators][datagen].
+`ItemLike` 是原版中由 `Item` 和 [`Block`][block] 实现的接口。它定义了 `#asItem` 方法，该方法返回对象实际内容的物品表示：`Item` 只返回自身，而 `Block` 会在可用时返回其关联的 `BlockItem`，否则返回 `Blocks.AIR`。`ItemLike` 用于各种“不关心物品来源”的上下文，例如许多[数据生成器][datagen]。
 
-It is also possible to implement `ItemLike` on your custom objects. Simply override `#asItem` and you're good to go.
+也可以在你的自定义对象上实现 `ItemLike`。只需重写 `#asItem`，就可以了。
 
+[armor]: pathname:///docs/items/armor
 [block]: ../blocks/index.md
 [blockstates]: ../blocks/states.md
 [breaking]: ../blocks/index.md#breaking-a-block
+[citems]: pathname:///docs/resources/client/models/items
 [creativetabs]: #creative-tabs
-[datacomponents]: ./datacomponents.md
+[datacomponents]: datacomponents.md
 [datagen]: ../resources/index.md#data-generation
-[food]: #food
+[enchantment]: ../resources/server/enchantments/index.md#enchantment-costs-and-levels
+[entity]: pathname:///docs/entities
+[food]: pathname:///docs/items/consumables#food
 [hunger]: https://minecraft.wiki/w/Hunger#Mechanics
-[i18n]: ../resources/client/i18n.md
-[interactionpipeline]: interactionpipeline.md
+[interactions]: pathname:///docs/items/interactions
 [loottables]: ../resources/server/loottables/index.md
-[mobeffectinstance]: mobeffects.md#mobeffectinstances
 [modbus]: ../concepts/events.md#event-buses
-[model]: ../resources/client/models/index.md
 [recipes]: ../resources/server/recipes/index.md
 [registering]: ../concepts/registries.md#methods-for-registering
-[resources]: ../resources/index.md#assets
 [sides]: ../concepts/sides.md
-[tags]: ../resources/server/tags.md
+[tools]: tools.md
+[i18n]: ../resources/client/i18n.md
 [texture]: ../resources/client/textures.md
-[wikicomponents]: https://minecraft.wiki/w/Data_component_format
+[tags]: ../resources/server/tags.md

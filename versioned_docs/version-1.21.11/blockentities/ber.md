@@ -1,55 +1,54 @@
-# BlockEntityRenderer
+# BlockEntityRenderer {#blockentityrenderer}
 
-A `BlockEntityRenderer`, often abbreviated as BER, is used to 'render' [blocks][block] in a way that cannot be represented with a [static baked model][model] (JSON, OBJ, others). For example, this could be used to dynamically render container contents of a chest-like block. A block entity renderer requires the block to have a [`BlockEntity`][blockentity], even if the block does not store any data otherwise.
+`BlockEntityRenderer` 通常缩写为 BER，用于以无法通过[静态烘焙模型][model]（JSON、OBJ 等）表示的方式“渲染”[方块][block]。例如，它可用于动态渲染类似箱子的方块中的容器内容。方块实体渲染器要求该方块拥有 [`BlockEntity`][blockentity]，即使该方块除此之外不存储任何数据。
 
-
-BERs directly implements the `BlockEntityRenderer`, which submits its [features] for rendering:
+BER 直接实现 `BlockEntityRenderer`，并提交其[特性][features]用于渲染：
 
 ```java
-// The generic type in the superinterface should be set to what block entity
-// you are trying to render, along with its extracted render state. More on this below.
+// 上级接口中的泛型类型应设置为你正在尝试渲染的方块实体，
+// 以及它提取出的渲染状态。下面会详细说明。
 public class MyBlockEntityRenderer implements BlockEntityRenderer<MyBlockEntity, MyBlockEntityRenderState> {
 
     public MyBlockEntityRenderer(BlockEntityRendererProvider.Context context) {
-        // Get whatever is necessary from the context
+        // 从 context 获取任何必要内容
     }
 
-    // Tell the renderer how to create a new render state.
+    // 告诉渲染器如何创建新的渲染状态。
     @Override
     public MyBlockEntityRenderState createRenderState() {
         return new MyBlockEntityRenderState();
     }
 
-    // Update the render state by copying the needed values from the passed block entity
-    // to the passed render state.
-    // The block entity and render state are the generic types passed to the renderer
+    // 通过从传入方块实体复制所需值到传入渲染状态，
+    // 来更新渲染状态。
+    // 方块实体和渲染状态是传给渲染器的泛型类型
     @Override
     public void extractRenderState(MyBlockEntity blockEntity, MyBlockEntityRenderState renderState, float partialTick, Vec3 cameraPos, @Nullable ModelFeatureRenderer.CrumblingOverlay crumblingOverlay) {
-        // Always call super or `BlockEntityRenderState#extractBase`
+        // 始终调用 super 或 `BlockEntityRenderState#extractBase`
         super.extractRenderState(blockEntity, renderState, partialTick, cameraPos, crumblingOverlay);
 
-        // Extract and store any additional values in the state here.
+        // 在这里提取任何额外值并存储到状态中。
         renderState.value = blockEntity.getValue();
     }
 
-    // Actually submit the features of the block entity to render.
-    // The first parameter matches the render state's generic type.
+    // 实际提交方块实体的特性以进行渲染。
+    // 第一个参数匹配渲染状态的泛型类型。
     @Override
     public void submit(MyBlockEntityRenderState renderState, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState cameraState) {
-        // Submit using the collector here.
+        // 在这里使用 collector 提交。
     }
 }
 ```
 
-Now that we have our BER, we also need to register and connect it to its owning block entity. This is done in [`EntityRenderersEvent.RegisterRenderers`][event] like so:
+现在有了 BER，还需要注册它，并将其连接到所属方块实体。这在 [`EntityRenderersEvent.RegisterRenderers`][event] 中完成，如下所示：
 
 ```java
-@SubscribeEvent // on the mod event bus only on the physical client
+@SubscribeEvent // 仅在物理客户端上的模组事件总线中
 public static void registerEntityRenderers(EntityRenderersEvent.RegisterRenderers event) {
     event.registerBlockEntityRenderer(
-            // The block entity type to register the renderer for.
+            // 要为其注册渲染器的方块实体类型。
             MyBlockEntities.MY_BLOCK_ENTITY.get(),
-            // A function of BlockEntityRendererProvider.Context to BlockEntityRenderer.
+            // 从 BlockEntityRendererProvider.Context 到 BlockEntityRenderer 的函数。
             MyBlockEntityRenderer::new
     );
 }
@@ -57,7 +56,7 @@ public static void registerEntityRenderers(EntityRenderersEvent.RegisterRenderer
 
 :::note
 
-In the event that you do not need the provider context in your BER, you can also remove the constructor:
+如果你的 BER 不需要 provider context，也可以移除构造函数：
 
 ```java
 public class MyBlockEntityRenderer implements BlockEntityRenderer<MyBlockEntity, MyBlockEntityRenderState> {
@@ -65,11 +64,11 @@ public class MyBlockEntityRenderer implements BlockEntityRenderer<MyBlockEntity,
     // ...
 }
 
-// In some event handler class
-@SubscribeEvent // on the mod event bus only on the physical client
+// 位于某个事件处理器类中
+@SubscribeEvent // 仅在物理客户端上的模组事件总线中
 public static void registerEntityRenderers(EntityRenderersEvent.RegisterRenderers event) {
     event.registerBlockEntityRenderer(MyBlockEntities.MY_BLOCK_ENTITY.get(),
-            // Pass the context to an empty (default) constructor call
+            // 将 context 传递给空（默认）构造函数调用
             context -> new MyBlockEntityRenderer()
     );
 }
@@ -77,9 +76,9 @@ public static void registerEntityRenderers(EntityRenderersEvent.RegisterRenderer
 
 :::
 
-## Block Entity Render States
+## 方块实体渲染状态 {#block-entity-render-states}
 
-As mentioned in the above example, block entity render states are used to extract the values used for rendering from the actual block entity's values. They are functionally mutable data storage objects extended from `BlockEntityRenderState`:
+如上例所述，方块实体渲染状态用于从实际方块实体的值中提取用于渲染的值。它们在功能上是从 `BlockEntityRenderState` 扩展出的可变数据存储对象：
 
 ```java
 public class MyBlockEntityRenderState extends BlockEntityRenderState {
@@ -87,13 +86,13 @@ public class MyBlockEntityRenderState extends BlockEntityRenderState {
 }
 ```
 
-The values should then be populated from the `BlockEntity` subclass within `BlockEntityRenderer#extractRenderState`.
+随后，应在 `BlockEntityRenderer#extractRenderState` 中从 `BlockEntity` 子类填充这些值。
 
-## Item Block Rendering
+## 物品方块渲染 {#item-block-rendering}
 
-As not all block entities with renderers can be represented by static item models, a special renderer can be created to more dynamically control the process. This is done using [`SpecialModelRenderer`s][special]. In these cases, both a special model renderer must be created to submit the desired [features], and a corresponding registered special block model renderer for scenarios when the block itself is being submitted for rendering rather than an item variant (e.g., enderman carrying a block).
+由于并非所有带渲染器的方块实体都能用静态物品模型表示，可以创建一个特殊渲染器来更动态地控制该过程。这通过 [`SpecialModelRenderer`][special] 完成。在这些情况下，既需要创建一个特殊模型渲染器来提交所需[特性][features]，也需要注册对应的特殊方块模型渲染器，用于方块本身而不是物品变体被提交渲染的场景（例如末影人搬运方块）。
 
-Please refer to the [client item documentation][special] for more information.
+更多信息请参阅[客户端物品文档][special]。
 
 [block]: ../blocks/index.md
 [blockentity]: index.md

@@ -1,44 +1,44 @@
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
-# Biome Modifiers
+# 生物群系修改器 {#biome-modifiers}
 
-Biome Modifiers are a data-driven system that allows for changing many aspects of a biome, including the ability to inject or remove PlacedFeatures, add or remove mob spawns, change the climate, and adjust foliage and water color. NeoForge provides several default biome modifiers that cover the majority of use cases for both players and modders.
+生物群系修改器是一套数据驱动系统，可用于改变生物群系的许多方面，包括注入或移除 `PlacedFeature`、添加或移除生物生成、改变气候，以及调整植被和水的颜色。NeoForge 提供了若干默认生物群系修改器，覆盖玩家和模组作者的大多数用例。
 
-### Recommended Section To Read:
+### 推荐阅读章节： {#recommended-section-to-read}
 
-- Players or pack developers:
-    - [Applying Biome Modifiers](#applying-biome-modifiers)
-    - [Built-in Neoforge Biome Modifiers](#built-in-biome-modifiers)
-
-
-- Modders doing simple additions or removal biome modifications:
-    - [Applying Biome Modifiers](#applying-biome-modifiers)
-    - [Built-in Neoforge Biome Modifiers](#built-in-biome-modifiers)
-    - [Datagenning Biome Modifiers](#datagenning-biome-modifiers)
-    - [Targeting Biomes That May Not Exist](#targeting-biomes-that-may-not-exist)
+- 玩家或整合包开发者：
+    - [应用生物群系修改器](#applying-biome-modifiers)
+    - [内置 NeoForge 生物群系修改器](#built-in-biome-modifiers)
 
 
-- Modders who want to do custom or complex biome modifications:
-    - [Applying Biome Modifiers](#applying-biome-modifiers)
-    - [Creating Custom Biome Modifiers](#creating-custom-biome-modifiers)
-    - [Datagenning Biome Modifiers](#datagenning-biome-modifiers)
-    - [Targeting Biomes That May Not Exist](#targeting-biomes-that-may-not-exist)
+- 做简单添加或移除生物群系修改的模组作者：
+    - [应用生物群系修改器](#applying-biome-modifiers)
+    - [内置 NeoForge 生物群系修改器](#built-in-biome-modifiers)
+    - [数据生成生物群系修改器](#datagenning-biome-modifiers)
+    - [面向可能不存在的生物群系](#targeting-biomes-that-may-not-exist)
 
 
-## Applying Biome Modifiers
+- 想做自定义或复杂生物群系修改的模组作者：
+    - [应用生物群系修改器](#applying-biome-modifiers)
+    - [创建自定义生物群系修改器](#creating-custom-biome-modifiers)
+    - [数据生成生物群系修改器](#datagenning-biome-modifiers)
+    - [面向可能不存在的生物群系](#targeting-biomes-that-may-not-exist)
 
-To have NeoForge load a biome modifier JSON file into the game, the file will need to be under `data/<modid>/neoforge/biome_modifier/<path>.json` folder in the mod's resources, or in a [Datapack][datapacks]. Then, once NeoForge loads the biome modifier, it will read its instructions and apply the described modifications to all target biomes when the world is loaded up. Pre-existing biome modifiers from mods can be overridden by datapacks having a new JSON file at the exact same location and name.
 
-The JSON file can be created by hand following the examples in the '[Built-in NeoForge Biome Modifiers](#built-in-biome-modifiers)' section or be datagenned as shown in the '[Datagenning Biome Modifiers](#datagenning-biome-modifiers)' section.
+## 应用生物群系修改器 {#applying-biome-modifiers}
 
-## Built-in Biome Modifiers
+要让 NeoForge 将某个生物群系修改器 JSON 文件加载进游戏，该文件需要位于模组资源中的 `data/<modid>/neoforge/biome_modifier/<path>.json` 文件夹下，或位于[数据包][datapacks]中。随后，当 NeoForge 加载该生物群系修改器时，它会读取其中的指令，并在世界加载时把所描述的修改应用到所有目标生物群系。来自模组的既有生物群系修改器可以被数据包覆盖，只要数据包在完全相同的位置和名称下提供新的 JSON 文件。
 
-These biome modifiers are registered by NeoForge for anyone to use.
+JSON 文件可以根据“[内置 NeoForge 生物群系修改器](#built-in-biome-modifiers)”章节中的示例手动创建，也可以按“[数据生成生物群系修改器](#datagenning-biome-modifiers)”章节所示通过数据生成创建。
 
-### None
+## 内置生物群系修改器 {#built-in-biome-modifiers}
 
-This biome modifier has no operation and will do no modification. Pack makers and players can use this in a datapack to disable mods' biome modifiers by overriding their biome modifier JSONs with the JSON below.
+这些生物群系修改器由 NeoForge 注册，供任何人使用。
+
+### 无操作 {#none}
+
+该生物群系修改器不执行任何操作，也不会做任何修改。整合包制作者和玩家可以在数据包中使用它，通过用下面的 JSON 覆盖模组的生物群系修改器 JSON 来禁用它们。
 
 <Tabs>
 <TabItem value="json" label="JSON" default>
@@ -50,19 +50,19 @@ This biome modifier has no operation and will do no modification. Pack makers an
 ```
 
 </TabItem>
-<TabItem value="datagen" label="Datagen">
+<TabItem value="datagen" label="数据生成">
 
 ```java
-// Define the ResourceKey for our BiomeModifier.
+// 为我们的 BiomeModifier 定义 ResourceKey。
 public static final ResourceKey<BiomeModifier> NO_OP_EXAMPLE = ResourceKey.create(
-    NeoForgeRegistries.Keys.BIOME_MODIFIERS, // The registry this key is for
-    ResourceLocation.fromNamespaceAndPath(MOD_ID, "no_op_example") // The registry name
+    NeoForgeRegistries.Keys.BIOME_MODIFIERS, // 该键所属的注册表
+    Identifier.fromNamespaceAndPath(MOD_ID, "no_op_example") // 注册表名称
 );
 
-// BUILDER is a RegistrySetBuilder passed to DatapackBuiltinEntriesProvider
-// in a listener for GatherDataEvent.
+// BUILDER 是传给 DatapackBuiltinEntriesProvider 的 RegistrySetBuilder，
+// 位于 `GatherDataEvent` 的监听器中。
 BUILDER.add(NeoForgeRegistries.Keys.BIOME_MODIFIERS, bootstrap -> {
-    // Register the biome modifiers.
+    // 注册生物群系修改器。
     bootstrap.register(NO_OP_EXAMPLE, NoneBiomeModifier.INSTANCE);
 });
 ```
@@ -70,9 +70,9 @@ BUILDER.add(NeoForgeRegistries.Keys.BIOME_MODIFIERS, bootstrap -> {
 </TabItem>
 </Tabs>
 
-### Add Features
+### 添加特性 {#add-features}
 
-This biome modifier type adds `PlacedFeature`s (such as trees or ores) to biomes so that they can spawn during world generation. The modifier takes in the biome id or tag of the biomes the features are added to, a `PlacedFeature` id or tag to add to the selected biomes, and the [`GenerationStep.Decoration`](#Available-Values-for-Decoration-Steps) the features will be generated within.
+此生物群系修改器类型会向生物群系添加 `PlacedFeature`（例如树或矿石），使其能够在世界生成期间生成。该修改器接收要向其中添加特性的生物群系 id 或标签、要添加到所选生物群系的 `PlacedFeature` id 或标签，以及特性将在哪个 [`GenerationStep.Decoration`](#available-values-for-decoration-steps) 中生成。
 
 <Tabs>
 <TabItem value="json" label="JSON" default>
@@ -80,47 +80,47 @@ This biome modifier type adds `PlacedFeature`s (such as trees or ores) to biomes
 ```json5
 {
     "type": "neoforge:add_features",
-    // Can either be a biome id, such as "minecraft:plains",
-    // or a list of biome ids, such as ["minecraft:plains", "minecraft:badlands", ...],
-    // or a biome tag, such as "#c:is_overworld".
+    // 可以是生物群系 id，例如 "minecraft:plains"，
+    // 或生物群系 id 列表，例如 ["minecraft:plains", "minecraft:badlands", ...]，
+    // 或生物群系标签，例如 "#c:is_overworld"。
     "biomes": "#namespace:your_biome_tag",
-    // Can either be a placed feature id, such as "examplemod:add_features_example",
-    // or a list of placed feature ids, such as ["examplemod:add_features_example", minecraft:ice_spike", ...],
-    // or a placed feature tag, such as "#examplemod:placed_feature_tag".
+    // 可以是 placed feature id，例如 "examplemod:add_features_example"，
+    // 或 placed feature id 列表，例如 ["examplemod:add_features_example", minecraft:ice_spike", ...]，
+    // 或 placed feature 标签，例如 "#examplemod:placed_feature_tag"。
     "features": "namespace:your_feature",
-    // See the GenerationStep.Decoration enum in code for a list of valid enum names.
-    // The decoration step section further down also has the list of values for reference.
+    // 有效枚举名列表见代码中的 GenerationStep.Decoration 枚举。
+    // 下方的 decoration step 章节也列出了这些值以供参考。
     "step": "underground_ores"
 }
 ```
 
 </TabItem>
-<TabItem value="datagen" label="Datagen">
+<TabItem value="datagen" label="数据生成">
 
 ```java
-// Assume we have some PlacedFeature named EXAMPLE_PLACED_FEATURE.
-// Define the ResourceKey for our BiomeModifier.
+// 假设我们有某个名为 EXAMPLE_PLACED_FEATURE 的 PlacedFeature。
+// 为我们的 BiomeModifier 定义 ResourceKey。
 public static final ResourceKey<BiomeModifier> ADD_FEATURES_EXAMPLE = ResourceKey.create(
-    NeoForgeRegistries.Keys.BIOME_MODIFIERS, // The registry this key is for
-    ResourceLocation.fromNamespaceAndPath(MOD_ID, "add_features_example") // The registry name
+    NeoForgeRegistries.Keys.BIOME_MODIFIERS, // 该键所属的注册表
+    Identifier.fromNamespaceAndPath(MOD_ID, "add_features_example") // 注册表名称
 );
 
-// BUILDER is a RegistrySetBuilder passed to DatapackBuiltinEntriesProvider
-// in a listener for GatherDataEvent.
+// BUILDER 是传给 DatapackBuiltinEntriesProvider 的 RegistrySetBuilder，
+// 位于 `GatherDataEvent` 的监听器中。
 BUILDER.add(NeoForgeRegistries.Keys.BIOME_MODIFIERS, bootstrap -> {
-    // Lookup any necessary registries.
-    // Static registries only need to be looked up if you need to grab the tag data.
+    // 查找任何必要的注册表。
+    // 静态注册表只有在需要获取标签数据时才需要查找。
     HolderGetter<Biome> biomes = bootstrap.lookup(Registries.BIOME);
     HolderGetter<PlacedFeature> placedFeatures = bootstrap.lookup(Registries.PLACED_FEATURE);
 
-    // Register the biome modifiers.
+    // 注册生物群系修改器。
     bootstrap.register(ADD_FEATURES_EXAMPLE,
         new AddFeaturesBiomeModifier(
-            // The biome(s) to generate within
+            // 要在其中生成的生物群系
             HolderSet.direct(biomes.getOrThrow(Biomes.PLAINS)),
-            // The feature(s) to generate within the biomes
+            // 要在生物群系中生成的特性
             HolderSet.direct(placedFeatures.getOrThrow(EXAMPLE_PLACED_FEATURE)),
-            // The generation step
+            // 生成步骤
             GenerationStep.Decoration.LOCAL_MODIFICATIONS
         )
     );
@@ -132,14 +132,14 @@ BUILDER.add(NeoForgeRegistries.Keys.BIOME_MODIFIERS, bootstrap -> {
 
 
 :::warning
-Care should be taken when adding vanilla `PlacedFeature`s to biomes, as doing so may cause what is known as a feature cycle violation (two biomes having the same two features in their feature lists, but in different orders within the same `GenerationStep`), leading to a crash. For similar reasons, you should not use the same `PlacedFeature` in more than one biome modifier.
+向生物群系添加原版 `PlacedFeature` 时应格外小心，因为这样做可能导致所谓的 feature cycle violation（两个生物群系在其特性列表中拥有相同的两个特性，但在同一个 `GenerationStep` 中顺序不同），从而导致崩溃。出于类似原因，你不应在多个生物群系修改器中使用同一个 `PlacedFeature`。
 
-Vanilla `PlacedFeature`s can be referenced in biome JSONs or added via biome modifiers, but should not be used in both. If you still need to add them this way, making a copy of the vanilla `PlacedFeature` under your own namespace is the easiest solution to avoid these problems.
+原版 `PlacedFeature` 可以在生物群系 JSON 中引用，也可以通过生物群系修改器添加，但不应两者都用。如果你仍然需要这样添加它们，最简单的解决方案是在你自己的命名空间下复制一份原版 `PlacedFeature`，以避免这些问题。
 :::
 
-### Remove Features
+### 移除特性 {#remove-features}
 
-This biome modifier type removes features (such as trees or ores) from biomes so that they will no longer spawn during world generation. The modifier takes in the biome id or tag of the biomes the features are removed from, a `PlacedFeature` id or tag to remove from the selected biomes, and the [`GenerationStep.Decoration`](#Available-Values-for-Decoration-Steps)s that the features will be removed from.
+此生物群系修改器类型会从生物群系中移除特性（例如树或矿石），使其不再在世界生成期间生成。该修改器接收要从其中移除特性的生物群系 id 或标签、要从所选生物群系移除的 `PlacedFeature` id 或标签，以及要从哪些 [`GenerationStep.Decoration`](#available-values-for-decoration-steps) 中移除这些特性。
 
 <Tabs>
 <TabItem value="json" label="JSON" default>
@@ -147,48 +147,48 @@ This biome modifier type removes features (such as trees or ores) from biomes so
 ```json5
 {
     "type": "neoforge:remove_features",
-    // Can either be a biome id, such as "minecraft:plains",
-    // or a list of biome ids, such as ["minecraft:plains", "minecraft:badlands", ...],
-    // or a biome tag, such as "#c:is_overworld".
+    // 可以是生物群系 id，例如 "minecraft:plains"，
+    // 或生物群系 id 列表，例如 ["minecraft:plains", "minecraft:badlands", ...]，
+    // 或生物群系标签，例如 "#c:is_overworld"。
     "biomes": "#namespace:your_biome_tag",
-    // Can either be a placed feature id, such as "examplemod:add_features_example",
-    // or a list of placed feature ids, such as ["examplemod:add_features_example", "minecraft:ice_spike", ...],
-    // or a placed feature tag, such as "#examplemod:placed_feature_tag".
+    // 可以是 placed feature id，例如 "examplemod:add_features_example"，
+    // 或 placed feature id 列表，例如 ["examplemod:add_features_example", "minecraft:ice_spike", ...]，
+    // 或 placed feature 标签，例如 "#examplemod:placed_feature_tag"。
     "features": "namespace:problematic_feature",
-    // Optional field specifying a GenerationStep, or a list of GenerationSteps, to remove features from.
-    // If omitted, defaults to all GenerationSteps.
-    // See the GenerationStep.Decoration enum in code for a list of valid enum names.
-    // The decoration step section further down also has the list of values for reference.
+    // 可选字段，指定要从中移除特性的 GenerationStep 或 GenerationStep 列表。
+    // 如果省略，则默认为所有 GenerationStep。
+    // 有效枚举名列表见代码中的 GenerationStep.Decoration 枚举。
+    // 下方的 decoration step 章节也列出了这些值以供参考。
     "steps": ["underground_ores", "underground_decoration"]
 }
 ```
 
 </TabItem>
-<TabItem value="datagen" label="Datagen">
+<TabItem value="datagen" label="数据生成">
 
 ```java
-// Define the ResourceKey for our BiomeModifier.
+// 为我们的 BiomeModifier 定义 ResourceKey。
 public static final ResourceKey<BiomeModifier> REMOVE_FEATURES_EXAMPLE = ResourceKey.create(
-    NeoForgeRegistries.Keys.BIOME_MODIFIERS, // The registry this key is for
-    ResourceLocation.fromNamespaceAndPath(MOD_ID, "remove_features_example") // The registry name
+    NeoForgeRegistries.Keys.BIOME_MODIFIERS, // 该键所属的注册表
+    Identifier.fromNamespaceAndPath(MOD_ID, "remove_features_example") // 注册表名称
 );
 
-// BUILDER is a RegistrySetBuilder passed to DatapackBuiltinEntriesProvider
-// in a listener for GatherDataEvent.
+// BUILDER 是传给 DatapackBuiltinEntriesProvider 的 RegistrySetBuilder，
+// 位于 `GatherDataEvent` 的监听器中。
 BUILDER.add(NeoForgeRegistries.Keys.BIOME_MODIFIERS, bootstrap -> {
-    // Lookup any necessary registries.
-    // Static registries only need to be looked up if you need to grab the tag data.
+    // 查找任何必要的注册表。
+    // 静态注册表只有在需要获取标签数据时才需要查找。
     HolderGetter<Biome> biomes = bootstrap.lookup(Registries.BIOME);
     HolderGetter<PlacedFeature> placedFeatures = bootstrap.lookup(Registries.PLACED_FEATURE);
 
-    // Register the biome modifiers.
+    // 注册生物群系修改器。
     bootstrap.register(REMOVE_FEATURES_EXAMPLE,
         new RemoveFeaturesBiomeModifier(
-            // The biome(s) to remove from
+            // 要从其中移除的生物群系
             biomes.getOrThrow(Tags.Biomes.IS_OVERWORLD),
-            // The feature(s) to remove from the biomes
+            // 要从生物群系中移除的特性
             HolderSet.direct(placedFeatures.getOrThrow(OrePlacements.ORE_DIAMOND)),
-            // The generation steps to remove from
+            // 要从中移除的生成步骤
             Set.of(
                 GenerationStep.Decoration.LOCAL_MODIFICATIONS,
                 GenerationStep.Decoration.UNDERGROUND_ORES
@@ -202,12 +202,14 @@ BUILDER.add(NeoForgeRegistries.Keys.BIOME_MODIFIERS, bootstrap -> {
 </Tabs>
 
 
-### Add Spawns 
+### 添加生成 {#add-spawns}
 
-This biome modifier type adds entity spawns to biomes. The modifier takes in the biome id or tag of the biomes the entity spawns are added to, and the `SpawnerData` of the entities to add. Each `SpawnerData` contains the entity id, the spawn weight, and the minimum/maximum number of entities to spawn at a given time.
+_另见[生物实体/自然生成][spawning]。_
+
+此生物群系修改器类型会向生物群系添加实体生成。该修改器接收要向其中添加实体生成的生物群系 id 或标签，以及要添加的实体的 `SpawnerData`。每个 `SpawnerData` 包含实体 id、生成权重，以及一次生成的实体最小/最大数量。
 
 :::note
-If you are a modder adding a new entity, make sure the entity has a spawn restriction registered to `RegisterSpawnPlacementsEvent`. Spawn restrictions are used to make entities spawn on surfaces or in water safely. If you do not register a spawn restriction, your entity could spawn in mid-air, fall and die.
+如果你是添加新实体的模组作者，请确保该实体已向 `RegisterSpawnPlacementsEvent` 注册生成限制。生成限制用于让实体安全地生成在表面或水中。如果不注册生成限制，你的实体可能会在半空中生成、坠落并死亡。
 :::
 
 <Tabs>
@@ -216,17 +218,17 @@ If you are a modder adding a new entity, make sure the entity has a spawn restri
 ```json5
 {
     "type": "neoforge:add_spawns",
-    // Can either be a biome id, such as "minecraft:plains",
-    // or a list of biome ids, such as ["minecraft:plains", "minecraft:badlands", ...],
-    // or a biome tag, such as "#c:is_overworld".
+    // 可以是生物群系 id，例如 "minecraft:plains"，
+    // 或生物群系 id 列表，例如 ["minecraft:plains", "minecraft:badlands", ...]，
+    // 或生物群系标签，例如 "#c:is_overworld"。
     "biomes": "#namespace:biome_tag",
-    // Can be either a single object or a list of objects.
+    // 可以是单个对象，也可以是对象列表。
     "spawners": [
         {
-            "type": "namespace:entity_type", // The id of the entity type to spawn
-            "weight": 100, // non-negative int, spawn weight
-            "minCount": 1, // positive int, minimum group size
-            "maxCount": 4 // positive int, maximum group size
+            "type": "namespace:entity_type", // 要生成的实体类型 id
+            "weight": 100, // 非负 int，生成权重
+            "minCount": 1, // 正 int，最小群组大小
+            "maxCount": 4 // 正 int，最大群组大小
         },
         {
             "type": "minecraft:ghast",
@@ -239,29 +241,29 @@ If you are a modder adding a new entity, make sure the entity has a spawn restri
 ```
 
 </TabItem>
-<TabItem value="datagen" label="Datagen">
+<TabItem value="datagen" label="数据生成">
 
 ```java
-// Assume we have some EntityType<?> named EXAMPLE_ENTITY.
-// Define the ResourceKey for our BiomeModifier.
+// 假设我们有某个名为 EXAMPLE_ENTITY 的 EntityType<?>。
+// 为我们的 BiomeModifier 定义 ResourceKey。
 public static final ResourceKey<BiomeModifier> ADD_SPAWNS_EXAMPLE = ResourceKey.create(
-    NeoForgeRegistries.Keys.BIOME_MODIFIERS, // The registry this key is for
-    ResourceLocation.fromNamespaceAndPath(MOD_ID, "add_spawns_example") // The registry name
+    NeoForgeRegistries.Keys.BIOME_MODIFIERS, // 该键所属的注册表
+    Identifier.fromNamespaceAndPath(MOD_ID, "add_spawns_example") // 注册表名称
 );
 
-// BUILDER is a RegistrySetBuilder passed to DatapackBuiltinEntriesProvider
-// in a listener for GatherDataEvent.
+// BUILDER 是传给 DatapackBuiltinEntriesProvider 的 RegistrySetBuilder，
+// 位于 `GatherDataEvent` 的监听器中。
 BUILDER.add(NeoForgeRegistries.Keys.BIOME_MODIFIERS, bootstrap -> {
-    // Lookup any necessary registries.
-    // Static registries only need to be looked up if you need to grab the tag data.
+    // 查找任何必要的注册表。
+    // 静态注册表只有在需要获取标签数据时才需要查找。
     HolderGetter<Biome> biomes = bootstrap.lookup(Registries.BIOME);
 
-    // Register the biome modifiers.
+    // 注册生物群系修改器。
     bootstrap.register(ADD_SPAWNS_EXAMPLE,
         new AddSpawnsBiomeModifier(
-            // The biome(s) to spawn the mobs within
+            // 要在其中生成生物的生物群系
             HolderSet.direct(biomes.getOrThrow(Biomes.PLAINS)),
-            // The spawners of the entities to add
+            // 要添加的实体生成器
             List.of(
                 new SpawnerData(EXAMPLE_ENTITY, 100, 1, 4),
                 new SpawnerData(EntityType.GHAST, 1, 5, 10)
@@ -275,9 +277,9 @@ BUILDER.add(NeoForgeRegistries.Keys.BIOME_MODIFIERS, bootstrap -> {
 </Tabs>
 
 
-### Remove Spawns
+### 移除生成 {#remove-spawns}
 
-This biome modifier type removes entity spawns from biomes. The modifier takes in the biome id or tag of the biomes the entity spawns are removed from, and the `EntityType` id or tag of the entities to remove.
+此生物群系修改器类型会从生物群系中移除实体生成。该修改器接收要从其中移除实体生成的生物群系 id 或标签，以及要移除的实体的 `EntityType` id 或标签。
 
 <Tabs>
 <TabItem value="json" label="JSON" default>
@@ -285,41 +287,41 @@ This biome modifier type removes entity spawns from biomes. The modifier takes i
 ```json5
 {
     "type": "neoforge:remove_spawns",
-    // Can either be a biome id, such as "minecraft:plains",
-    // or a list of biome ids, such as ["minecraft:plains", "minecraft:badlands", ...],
-    // or a biome tag, such as "#c:is_overworld".
+    // 可以是生物群系 id，例如 "minecraft:plains"，
+    // 或生物群系 id 列表，例如 ["minecraft:plains", "minecraft:badlands", ...]，
+    // 或生物群系标签，例如 "#c:is_overworld"。
     "biomes": "#namespace:biome_tag",
-    // Can either be an entity type id, such as "minecraft:ghast",
-    // or a list of entity type ids, such as ["minecraft:ghast", "minecraft:skeleton", ...],
-    // or an entity type tag, such as "#minecraft:skeletons".
+    // 可以是实体类型 id，例如 "minecraft:ghast"，
+    // 或实体类型 id 列表，例如 ["minecraft:ghast", "minecraft:skeleton", ...]，
+    // 或实体类型标签，例如 "#minecraft:skeletons"。
     "entity_types": "#namespace:entitytype_tag"
 }
 ```
 
 </TabItem>
-<TabItem value="datagen" label="Datagen">
+<TabItem value="datagen" label="数据生成">
 
 ```java
-// Define the ResourceKey for our BiomeModifier.
+// 为我们的 BiomeModifier 定义 ResourceKey。
 public static final ResourceKey<BiomeModifier> REMOVE_SPAWNS_EXAMPLE = ResourceKey.create(
-    NeoForgeRegistries.Keys.BIOME_MODIFIERS, // The registry this key is for
-    ResourceLocation.fromNamespaceAndPath(MOD_ID, "remove_spawns_example") // The registry name
+    NeoForgeRegistries.Keys.BIOME_MODIFIERS, // 该键所属的注册表
+    Identifier.fromNamespaceAndPath(MOD_ID, "remove_spawns_example") // 注册表名称
 );
 
-// BUILDER is a RegistrySetBuilder passed to DatapackBuiltinEntriesProvider
-// in a listener for GatherDataEvent.
+// BUILDER 是传给 DatapackBuiltinEntriesProvider 的 RegistrySetBuilder，
+// 位于 `GatherDataEvent` 的监听器中。
 BUILDER.add(NeoForgeRegistries.Keys.BIOME_MODIFIERS, bootstrap -> {
-    // Lookup any necessary registries.
-    // Static registries only need to be looked up if you need to grab the tag data.
+    // 查找任何必要的注册表。
+    // 静态注册表只有在需要获取标签数据时才需要查找。
     HolderGetter<Biome> biomes = bootstrap.lookup(Registries.BIOME);
     HolderGetter<EntityType<?>> entities = bootstrap.lookup(Registries.ENTITY_TYPE);
 
-    // Register the biome modifiers.
+    // 注册生物群系修改器。
     bootstrap.register(REMOVE_SPAWNS_EXAMPLE,
         new RemoveSpawnsBiomeModifier(
-            // The biome(s) to remove the spawns from
+            // 要从其中移除生成的生物群系
             biomes.getOrThrow(Tags.Biomes.IS_OVERWORLD),
-            // The entities to remove spawns for
+            // 要移除生成的实体
             entities.getOrThrow(EntityTypeTags.SKELETONS)
         )
     );
@@ -330,14 +332,14 @@ BUILDER.add(NeoForgeRegistries.Keys.BIOME_MODIFIERS, bootstrap -> {
 </Tabs>
 
 
-### Add Spawn Costs
+### 添加生成消耗 {#add-spawn-costs}
 
-Allows for adding new spawn costs to biomes. Spawn costs are a newer way of making mobs spawn spread out in a biome to reduce clustering. It works by having the entities give off a `charge` that surrounds them and adds up with other entities' `charge`. When spawning a new entity, the spawning algorithm looks for a spot where the total `charge` field at the location multiplied by the spawning entity's `charge` value is less than the spawning entity's `energy_budget`. This is an advanced way of spawning mobs, so it is a good idea to reference the Soul Sand Valley biome (which is the most prominent user of this system) for existing values to borrow.
+允许向生物群系添加新的生成消耗。生成消耗是一种较新的机制，用于让生物在生物群系中分散生成，以减少聚集。它的工作方式是让实体散发围绕自身的 `charge`，并与其他实体的 `charge` 相加。当生成新实体时，生成算法会寻找一个位置，使该位置总 `charge` 场乘以待生成实体的 `charge` 值后，小于该待生成实体的 `energy_budget`。这是一种高级的生物生成方式，因此建议参考灵魂沙峡谷生物群系（该系统最突出的使用者）以借用现有值。
 
-The modifier takes in the biome id or tag of the biomes the spawn costs are added to, the `EntityType` id or tag of the entity types to add spawn costs for, and the `MobSpawnSettings.MobSpawnCost` of the entity. The `MobSpawnCost` contains the energy budget, which indicates the maximum number of entities that can spawn in a location based on the charge provided for each entity spawned.
+该修改器接收要向其中添加生成消耗的生物群系 id 或标签、要为其添加生成消耗的实体类型的 `EntityType` id 或标签，以及该实体的 `MobSpawnSettings.MobSpawnCost`。`MobSpawnCost` 包含能量预算，用于表示根据每个已生成实体提供的 charge，某个位置可生成实体的最大数量。
 
 :::note
-If you are a modder adding a new entity, make sure the entity has a spawn restriction registered to `RegisterSpawnPlacementsEvent`.
+如果你是添加新实体的模组作者，请确保该实体已向 `RegisterSpawnPlacementsEvent` 注册生成限制。
 :::
 
 <Tabs>
@@ -346,51 +348,51 @@ If you are a modder adding a new entity, make sure the entity has a spawn restri
 ```json5
 {
     "type": "neoforge:add_spawn_costs",
-    // Can either be a biome id, such as "minecraft:plains",
-    // or a list of biome ids, such as ["minecraft:plains", "minecraft:badlands", ...],
-    // or a biome tag, such as "#c:is_overworld".
+    // 可以是生物群系 id，例如 "minecraft:plains"，
+    // 或生物群系 id 列表，例如 ["minecraft:plains", "minecraft:badlands", ...]，
+    // 或生物群系标签，例如 "#c:is_overworld"。
     "biomes": "#namespace:biome_tag",
-    // Can either be an entity type id, such as "minecraft:ghast",
-    // or a list of entity type ids, such as ["minecraft:ghast", "minecraft:skeleton", ...],
-    // or an entity type tag, such as "#minecraft:skeletons".
+    // 可以是实体类型 id，例如 "minecraft:ghast"，
+    // 或实体类型 id 列表，例如 ["minecraft:ghast", "minecraft:skeleton", ...]，
+    // 或实体类型标签，例如 "#minecraft:skeletons"。
     "entity_types": "#minecraft:skeletons",
     "spawn_cost": {
-        // The energy budget
+        // 能量预算
         "energy_budget": 1.0,
-        // The amount of charge each entity takes up from the budget
+        // 每个实体从预算中占用的 charge 数量
         "charge": 0.1
     }
 }
 ```
 
 </TabItem>
-<TabItem value="datagen" label="Datagen">
+<TabItem value="datagen" label="数据生成">
 
 ```java
-// Define the ResourceKey for our BiomeModifier.
+// 为我们的 BiomeModifier 定义 ResourceKey。
 public static final ResourceKey<BiomeModifier> ADD_SPAWN_COSTS_EXAMPLE = ResourceKey.create(
-    NeoForgeRegistries.Keys.BIOME_MODIFIERS, // The registry this key is for
-    ResourceLocation.fromNamespaceAndPath(MOD_ID, "add_spawn_costs_example") // The registry name
+    NeoForgeRegistries.Keys.BIOME_MODIFIERS, // 该键所属的注册表
+    Identifier.fromNamespaceAndPath(MOD_ID, "add_spawn_costs_example") // 注册表名称
 );
 
-// BUILDER is a RegistrySetBuilder passed to DatapackBuiltinEntriesProvider
-// in a listener for GatherDataEvent.
+// BUILDER 是传给 DatapackBuiltinEntriesProvider 的 RegistrySetBuilder，
+// 位于 `GatherDataEvent` 的监听器中。
 BUILDER.add(NeoForgeRegistries.Keys.BIOME_MODIFIERS, bootstrap -> {
-    // Lookup any necessary registries.
-    // Static registries only need to be looked up if you need to grab the tag data.
+    // 查找任何必要的注册表。
+    // 静态注册表只有在需要获取标签数据时才需要查找。
     HolderGetter<Biome> biomes = bootstrap.lookup(Registries.BIOME);
     HolderGetter<EntityType<?>> entities = bootstrap.lookup(Registries.ENTITY_TYPE);
 
-    // Register the biome modifiers.
+    // 注册生物群系修改器。
     bootstrap.register(ADD_SPAWN_COSTS_EXAMPLE,
         new AddSpawnCostsBiomeModifier(
-            // The biome(s) to add the spawn costs to
+            // 要向其中添加生成消耗的生物群系
             biomes.getOrThrow(Tags.Biomes.IS_OVERWORLD),
-            // The entities to add the spawn costs for
+            // 要为其添加生成消耗的实体
             entities.getOrThrow(EntityTypeTags.SKELETONS),
             new MobSpawnSettings.MobSpawnCost(
-                1.0, // The energy budget
-                0.1  // The amount of charge each entity takes up from the budget
+                1.0, // 能量预算
+                0.1  // 每个实体从预算中占用的 charge 数量
             )
         )
     );
@@ -401,9 +403,9 @@ BUILDER.add(NeoForgeRegistries.Keys.BIOME_MODIFIERS, bootstrap -> {
 </Tabs>
 
 
-### Remove Spawn Costs
+### 移除生成消耗 {#remove-spawn-costs}
 
-Allows for removing a spawn cost from a biome. Spawn costs are a newer way of making mobs spawn spread out in a biome to reduce clustering. The modifier takes in the biome id or tag of the biomes the spawn costs are removed from, and the `EntityType` id or tag of the entities to remove the spawn cost for.
+允许从生物群系中移除生成消耗。生成消耗是一种较新的机制，用于让生物在生物群系中分散生成，以减少聚集。该修改器接收要从其中移除生成消耗的生物群系 id 或标签，以及要移除生成消耗的实体的 `EntityType` id 或标签。
 
 <Tabs>
 <TabItem value="json" label="JSON" default>
@@ -411,41 +413,41 @@ Allows for removing a spawn cost from a biome. Spawn costs are a newer way of ma
 ```json5
 {
     "type": "neoforge:remove_spawn_costs",
-    // Can either be a biome id, such as "minecraft:plains",
-    // or a list of biome ids, such as ["minecraft:plains", "minecraft:badlands", ...],
-    // or a biome tag, such as "#c:is_overworld".
+    // 可以是生物群系 id，例如 "minecraft:plains"，
+    // 或生物群系 id 列表，例如 ["minecraft:plains", "minecraft:badlands", ...]，
+    // 或生物群系标签，例如 "#c:is_overworld"。
     "biomes": "#namespace:biome_tag",
-    // Can either be an entity type id, such as "minecraft:ghast",
-    // or a list of entity type ids, such as ["minecraft:ghast", "minecraft:skeleton", ...],
-    // or an entity type tag, such as "#minecraft:skeletons".
+    // 可以是实体类型 id，例如 "minecraft:ghast"，
+    // 或实体类型 id 列表，例如 ["minecraft:ghast", "minecraft:skeleton", ...]，
+    // 或实体类型标签，例如 "#minecraft:skeletons"。
     "entity_types": "#minecraft:skeletons"
 }
 ```
 
 </TabItem>
-<TabItem value="datagen" label="Datagen">
+<TabItem value="datagen" label="数据生成">
 
 ```java
-// Define the ResourceKey for our BiomeModifier.
+// 为我们的 BiomeModifier 定义 ResourceKey。
 public static final ResourceKey<BiomeModifier> REMOVE_SPAWN_COSTS_EXAMPLE = ResourceKey.create(
-    NeoForgeRegistries.Keys.BIOME_MODIFIERS, // The registry this key is for
-    ResourceLocation.fromNamespaceAndPath(MOD_ID, "remove_spawn_costs_example") // The registry name
+    NeoForgeRegistries.Keys.BIOME_MODIFIERS, // 该键所属的注册表
+    Identifier.fromNamespaceAndPath(MOD_ID, "remove_spawn_costs_example") // 注册表名称
 );
 
-// BUILDER is a RegistrySetBuilder passed to DatapackBuiltinEntriesProvider
-// in a listener for GatherDataEvent.
+// BUILDER 是传给 DatapackBuiltinEntriesProvider 的 RegistrySetBuilder，
+// 位于 `GatherDataEvent` 的监听器中。
 BUILDER.add(NeoForgeRegistries.Keys.BIOME_MODIFIERS, bootstrap -> {
-    // Lookup any necessary registries.
-    // Static registries only need to be looked up if you need to grab the tag data.
+    // 查找任何必要的注册表。
+    // 静态注册表只有在需要获取标签数据时才需要查找。
     HolderGetter<Biome> biomes = bootstrap.lookup(Registries.BIOME);
     HolderGetter<EntityType<?>> entities = bootstrap.lookup(Registries.ENTITY_TYPE);
 
-    // Register the biome modifiers.
+    // 注册生物群系修改器。
     bootstrap.register(REMOVE_SPAWN_COSTS_EXAMPLE,
         new RemoveSpawnCostsBiomeModifier(
-            // The biome(s) to remove the spawn costs from
+            // 要从其中移除生成消耗的生物群系
             biomes.getOrThrow(Tags.Biomes.IS_OVERWORLD),
-            // The entities to remove spawn costs for
+            // 要为其移除生成消耗的实体
             entities.getOrThrow(EntityTypeTags.SKELETONS)
         )
     );
@@ -456,9 +458,9 @@ BUILDER.add(NeoForgeRegistries.Keys.BIOME_MODIFIERS, bootstrap -> {
 </Tabs>
 
 
-### Add Legacy Carvers
+### 添加旧式雕刻器 {#add-legacy-carvers}
 
-This biome modifier type allows adding carver caves and ravines to biomes. These are what was used for cave generation before the Caves and Cliffs update. It CANNOT add noise caves to biomes, because noise caves are a part of certain noise-based chunk generator systems and not actually tied to biomes.
+此生物群系修改器类型允许向生物群系添加雕刻器洞穴和峡谷。这些是洞穴与山崖更新之前用于洞穴生成的东西。它不能向生物群系添加噪声洞穴，因为噪声洞穴属于某些基于噪声的区块生成器系统，并不实际绑定到生物群系。
 
 <Tabs>
 <TabItem value="json" label="JSON" default>
@@ -466,42 +468,42 @@ This biome modifier type allows adding carver caves and ravines to biomes. These
 ```json5
     {
     "type": "neoforge:add_carvers",
-    // Can either be a biome id, such as "minecraft:plains",
-    // or a list of biome ids, such as ["minecraft:plains", "minecraft:badlands", ...],
-    // or a biome tag, such as "#c:is_overworld".
+    // 可以是生物群系 id，例如 "minecraft:plains"，
+    // 或生物群系 id 列表，例如 ["minecraft:plains", "minecraft:badlands", ...]，
+    // 或生物群系标签，例如 "#c:is_overworld"。
     "biomes": "minecraft:plains",
-    // Can either be a carver id, such as "examplemod:add_carvers_example",
-    // or a list of carver ids, such as ["examplemod:add_carvers_example", "minecraft:canyon", ...],
-    // or a carver tag, such as "#examplemod:configured_carver_tag".
+    // 可以是 carver id，例如 "examplemod:add_carvers_example"，
+    // 或 carver id 列表，例如 ["examplemod:add_carvers_example", "minecraft:canyon", ...]，
+    // 或 carver 标签，例如 "#examplemod:configured_carver_tag"。
     "carvers": "examplemod:add_carvers_example"
 }
 ```
 
 </TabItem>
-<TabItem value="datagen" label="Datagen">
+<TabItem value="datagen" label="数据生成">
 
 ```java
-// Assume we have some ConfiguredWorldCarver named EXAMPLE_CARVER.
-// Define the ResourceKey for our BiomeModifier.
+// 假设我们有某个名为 EXAMPLE_CARVER 的 ConfiguredWorldCarver。
+// 为我们的 BiomeModifier 定义 ResourceKey。
 public static final ResourceKey<BiomeModifier> ADD_CARVERS_EXAMPLE = ResourceKey.create(
-    NeoForgeRegistries.Keys.BIOME_MODIFIERS, // The registry this key is for
-    ResourceLocation.fromNamespaceAndPath(MOD_ID, "add_carvers_example") // The registry name
+    NeoForgeRegistries.Keys.BIOME_MODIFIERS, // 该键所属的注册表
+    Identifier.fromNamespaceAndPath(MOD_ID, "add_carvers_example") // 注册表名称
 );
 
-// BUILDER is a RegistrySetBuilder passed to DatapackBuiltinEntriesProvider
-// in a listener for GatherDataEvent.
+// BUILDER 是传给 DatapackBuiltinEntriesProvider 的 RegistrySetBuilder，
+// 位于 `GatherDataEvent` 的监听器中。
 BUILDER.add(NeoForgeRegistries.Keys.BIOME_MODIFIERS, bootstrap -> {
-    // Lookup any necessary registries.
-    // Static registries only need to be looked up if you need to grab the tag data.
+    // 查找任何必要的注册表。
+    // 静态注册表只有在需要获取标签数据时才需要查找。
     HolderGetter<Biome> biomes = bootstrap.lookup(Registries.BIOME);
     HolderGetter<ConfiguredWorldCarver<?>> carvers = bootstrap.lookup(Registries.CONFIGURED_CARVER);
 
-    // Register the biome modifiers.
+    // 注册生物群系修改器。
     bootstrap.register(ADD_CARVERS_EXAMPLE,
         new AddCarversBiomeModifier(
-            // The biome(s) to generate within
+            // 要在其中生成的生物群系
             HolderSet.direct(biomes.getOrThrow(Biomes.PLAINS)),
-            // The carver(s) to generate within the biomes
+            // 要在生物群系中生成的雕刻器
             HolderSet.direct(carvers.getOrThrow(EXAMPLE_CARVER))
         )
     );
@@ -511,9 +513,9 @@ BUILDER.add(NeoForgeRegistries.Keys.BIOME_MODIFIERS, bootstrap -> {
 </TabItem>
 </Tabs>
 
-### Removing Legacy Carvers
+### 移除旧式雕刻器 {#removing-legacy-carvers}
 
-This biome modifier type allows removing carver caves and ravines from biomes. These are what was used for cave generation before the Caves and Cliffs update. It CANNOT remove noise caves from biomes, because noise caves are baked into the dimension's noise settings system and not actually tied to biomes.
+此生物群系修改器类型允许从生物群系中移除雕刻器洞穴和峡谷。这些是洞穴与山崖更新之前用于洞穴生成的东西。它不能从生物群系中移除噪声洞穴，因为噪声洞穴被烘焙进维度的噪声设置系统，并不实际绑定到生物群系。
 
 <Tabs>
 <TabItem value="json" label="JSON" default>
@@ -521,41 +523,41 @@ This biome modifier type allows removing carver caves and ravines from biomes. T
 ```json5
 {
     "type": "neoforge:remove_carvers",
-    // Can either be a biome id, such as "minecraft:plains",
-    // or a list of biome ids, such as ["minecraft:plains", "minecraft:badlands", ...],
-    // or a biome tag, such as "#c:is_overworld".
+    // 可以是生物群系 id，例如 "minecraft:plains"，
+    // 或生物群系 id 列表，例如 ["minecraft:plains", "minecraft:badlands", ...]，
+    // 或生物群系标签，例如 "#c:is_overworld"。
     "biomes": "minecraft:plains",
-    // Can either be a carver id, such as "examplemod:add_carvers_example",
-    // or a list of carver ids, such as ["examplemod:add_carvers_example", "minecraft:canyon", ...],
-    // or a carver tag, such as "#examplemod:configured_carver_tag".
+    // 可以是 carver id，例如 "examplemod:add_carvers_example"，
+    // 或 carver id 列表，例如 ["examplemod:add_carvers_example", "minecraft:canyon", ...]，
+    // 或 carver 标签，例如 "#examplemod:configured_carver_tag"。
     "carvers": "examplemod:add_carvers_example"
 }
 ```
 
 </TabItem>
-<TabItem value="datagen" label="Datagen">
+<TabItem value="datagen" label="数据生成">
 
 ```java
-// Define the ResourceKey for our BiomeModifier.
+// 为我们的 BiomeModifier 定义 ResourceKey。
 public static final ResourceKey<BiomeModifier> REMOVE_CARVERS_EXAMPLE = ResourceKey.create(
-    NeoForgeRegistries.Keys.BIOME_MODIFIERS, // The registry this key is for
-    ResourceLocation.fromNamespaceAndPath(MOD_ID, "remove_carvers_example") // The registry name
+    NeoForgeRegistries.Keys.BIOME_MODIFIERS, // 该键所属的注册表
+    Identifier.fromNamespaceAndPath(MOD_ID, "remove_carvers_example") // 注册表名称
 );
 
-// BUILDER is a RegistrySetBuilder passed to DatapackBuiltinEntriesProvider
-// in a listener for GatherDataEvent.
+// BUILDER 是传给 DatapackBuiltinEntriesProvider 的 RegistrySetBuilder，
+// 位于 `GatherDataEvent` 的监听器中。
 BUILDER.add(NeoForgeRegistries.Keys.BIOME_MODIFIERS, bootstrap -> {
-    // Lookup any necessary registries.
-    // Static registries only need to be looked up if you need to grab the tag data.
+    // 查找任何必要的注册表。
+    // 静态注册表只有在需要获取标签数据时才需要查找。
     HolderGetter<Biome> biomes = bootstrap.lookup(Registries.BIOME);
     HolderGetter<ConfiguredWorldCarver<?>> carvers = bootstrap.lookup(Registries.CONFIGURED_CARVER);
 
-    // Register the biome modifiers.
+    // 注册生物群系修改器。
     bootstrap.register(REMOVE_CARVERS_EXAMPLE,
         new AddFeaturesBiomeModifier(
-            // The biome(s) to remove from
+            // 要从其中移除的生物群系
             biomes.getOrThrow(Tags.Biomes.IS_OVERWORLD),
-            // The carver(s) to remove from the biomes
+            // 要从生物群系中移除的雕刻器
             HolderSet.direct(carvers.getOrThrow(Carvers.CAVE))
         )
     );
@@ -565,54 +567,54 @@ BUILDER.add(NeoForgeRegistries.Keys.BIOME_MODIFIERS, bootstrap -> {
 </TabItem>
 </Tabs>
 
-### Available Values for Decoration Steps
+### Decoration Step 可用值 {#available-values-for-decoration-steps}
 
-The `step` or `steps` fields in many of the aforementioned JSONs are referring to the `GenerationStep.Decoration` enum. This enum has the steps listed out in the following order, which is the same order that the game uses for generating during worldgen. Try to put features in the step that makes the most sense for them.
+上述许多 JSON 中的 `step` 或 `steps` 字段指的是 `GenerationStep.Decoration` 枚举。该枚举按以下顺序列出步骤，这也是游戏在世界生成期间使用的生成顺序。请尽量把特性放在最符合其含义的步骤中。
 
-|           Step           | Description                                                                             |
+|           Step           | 描述                                                                                     |
 |:------------------------:|:----------------------------------------------------------------------------------------|
-|     `raw_generation`     | First to run. This is used for special terrain-like features such as Small End Islands. |
-|         `lakes`          | Dedicated to spawning pond-like feature such as Lava Lakes.                             |
-|  `local_modifications`   | For modifications to terrain such as Geodes, Icebergs, Boulders, or Dripstone.          |
-| `underground_structures` | Used for small underground structure-like features such as Dungeons or Fossils.         |
-|   `surface_structures`   | For small surface only structure-like features such as Desert Wells.                    |
-|      `strongholds`       | Dedicated for Stronghold structures. No feature is added here in unmodified Minecraft.  |
-|    `underground_ores`    | The step for all Ores and Veins to be added to. This includes Gold, Dirt, Granite, etc. |
-| `underground_decoration` | Used typically for decorating caves. Dripstone Cluster and Sculk Vein are here.         |
-|     `fluid_springs`      | The small Lavafalls and Waterfalls come from features in this stage.                    |
-|   `vegetal_decoration`   | Nearly all plants (flowers, trees, vines, and more) are added to this stage.            |
-| `top_layer_modification` | Last to run. Used for placing Snow and Ice on the surface of cold biomes.               |
+|     `raw_generation`     | 最先运行。用于类似特殊地形的特性，例如小型末地岛屿。                                   |
+|         `lakes`          | 专门用于生成类似池塘的特性，例如熔岩湖。                                                 |
+|  `local_modifications`   | 用于对地形进行修改，例如晶洞、冰山、巨石或滴水石。                                       |
+| `underground_structures` | 用于类似小型地下结构的特性，例如地牢或化石。                                             |
+|   `surface_structures`   | 用于仅在地表出现的小型结构类特性，例如沙漠水井。                                         |
+|      `strongholds`       | 专用于要塞结构。未修改的 Minecraft 不会在这里添加任何特性。                              |
+|    `underground_ores`    | 添加所有矿石和矿脉的步骤。这包括金、泥土、花岗岩等。                                     |
+| `underground_decoration` | 通常用于装饰洞穴。滴水石簇和幽匿脉络位于这里。                                           |
+|     `fluid_springs`      | 小型熔岩瀑布和水瀑布来自此阶段的特性。                                                   |
+|   `vegetal_decoration`   | 几乎所有植物（花、树、藤蔓等）都会添加到此阶段。                                         |
+| `top_layer_modification` | 最后运行。用于在寒冷生物群系的表面放置雪和冰。                                           |
 
 
-## Creating Custom Biome Modifiers
+## 创建自定义生物群系修改器 {#creating-custom-biome-modifiers}
 
-### The `BiomeModifier` Implementation
+### `BiomeModifier` 实现 {#the-biomemodifier-implementation}
 
-Under the hood, Biome Modifiers are made up of three parts:
+在底层，生物群系修改器由三部分组成：
 
-- The [datapack registered][datareg] `BiomeModifier` used to modify the biome builder.
-- The [statically registered][staticreg] `MapCodec` that encodes and decodes the modifiers.
-- The JSON that constructs the `BiomeModifier`, using the registered id of the `MapCodec` as the indexable type.
+- 用于修改生物群系构建器的[数据包注册][datareg] `BiomeModifier`。
+- 用于编码和解码修改器的[静态注册][staticreg] `MapCodec`。
+- 构造 `BiomeModifier` 的 JSON，它使用已注册 `MapCodec` 的 id 作为可索引类型。
 
-A `BiomeModifier` contains two methods: `#modify` and `#codec`. `modify` takes in a `Holder` of the current `Biome`, the current `BiomeModifier.Phase`, and the builder of the biome to modify. Every `BiomeModifier` is called once per `Phase` to organize when certain modifications to the biome should occur:
+`BiomeModifier` 包含两个方法：`#modify` 和 `#codec`。`modify` 接收当前 `Biome` 的 `Holder`、当前 `BiomeModifier.Phase`，以及要修改的生物群系构建器。每个 `BiomeModifier` 都会为每个 `Phase` 调用一次，以组织对生物群系的某些修改应在何时发生：
 
-| Phase               | Description                                                              |
-|:-------------------:|:-------------------------------------------------------------------------|
-| `BEFORE_EVERYTHING` | A catch-all for everything that needs to run before the standard phases. |
-| `ADD`               | Adding features, mob spawns, etc.                                        |
-| `REMOVE`            | Removing features, mob spawns, etc.                                      |
-| `MODIFY`            | Modifying single values (e.g., climate, colors).                         |
-| `AFTER_EVERYTHING`  | A catch-all for everything that needs to run after the standard phases.  |
+| Phase               | 描述                                                                 |
+|:-------------------:|:---------------------------------------------------------------------|
+| `BEFORE_EVERYTHING` | 万用阶段，用于所有需要在标准阶段之前运行的内容。                     |
+| `ADD`               | 添加特性、生物生成等。                                               |
+| `REMOVE`            | 移除特性、生物生成等。                                               |
+| `MODIFY`            | 修改单个值（例如气候、颜色）。                                       |
+| `AFTER_EVERYTHING`  | 万用阶段，用于所有需要在标准阶段之后运行的内容。                     |
 
-All `BiomeModifier`s contain a `type` key that references the id of the `MapCodec` used for the `BiomeModifier`. The `codec` takes in the `MapCodec` that encodes and decodes the modifiers. This `MapCodec` is [statically registered][staticreg], with its id used as the `type` of the `BiomeModifier`.
+所有 `BiomeModifier` 都包含一个 `type` 键，它引用用于该 `BiomeModifier` 的 `MapCodec` 的 id。`codec` 接收用于编码和解码修改器的 `MapCodec`。该 `MapCodec` 会被[静态注册][staticreg]，其 id 会用作 `BiomeModifier` 的 `type`。
 
 ```java
 public record ExampleBiomeModifier(HolderSet<Biome> biomes, int value) implements BiomeModifier {
     
     @Override
     public void modify(Holder<Biome> biome, Phase phase, ModifiableBiomeInfo.BiomeInfo.Builder builder) {
-        if (phase == /* Pick the phase that best matches what your want to modify */) {
-            // Modify the 'builder', checking any information about the biome itself
+        if (phase == /* 选择最符合你想修改内容的阶段 */) {
+            // 修改 'builder'，并检查关于生物群系本身的任何信息。
         }
     }
 
@@ -622,7 +624,7 @@ public record ExampleBiomeModifier(HolderSet<Biome> biomes, int value) implement
     }
 }
 
-// In some registration class
+// 在某个注册类中
 private static final DeferredRegister<MapCodec<? extends BiomeModifier>> BIOME_MODIFIERS =
     DeferredRegister.create(NeoForgeRegistries.Keys.BIOME_MODIFIER_SERIALIZERS, MOD_ID);
 
@@ -636,27 +638,27 @@ public static final Supplier<MapCodec<ExampleBiomeModifier>> EXAMPLE_BIOME_MODIF
 ```
 
 
-## Datagenning Biome Modifiers
+## 数据生成生物群系修改器 {#datagenning-biome-modifiers}
 
-A `BiomeModifier` JSON can be created through [data generation][datagen] by passing a `RegistrySetBuilder` to `DatapackBuiltinEntriesProvider`. The JSON will be placed at `data/<modid>/neoforge/biome_modifier/<path>.json`.
+可通过[数据生成][datagen]创建 `BiomeModifier` JSON，做法是将 `RegistrySetBuilder` 传给 `DatapackBuiltinEntriesProvider`。JSON 会放在 `data/<modid>/neoforge/biome_modifier/<path>.json`。
 
-For more information on how `RegistrySetBuilder` and `DatapackBuiltinEntriesProvider` work, please see the article on [Data Generation for Datapack Registries][datapackdatagen].
+关于 `RegistrySetBuilder` 和 `DatapackBuiltinEntriesProvider` 的工作方式，更多信息请参阅[数据包注册表的数据生成][datapackdatagen]一文。
 
 ```java
-// Define the ResourceKey for our BiomeModifier.
+// 为我们的 BiomeModifier 定义 ResourceKey。
 public static final ResourceKey<BiomeModifier> EXAMPLE_MODIFIER = ResourceKey.create(
-    NeoForgeRegistries.Keys.BIOME_MODIFIERS, // The registry this key is for
-    ResourceLocation.fromNamespaceAndPath(MOD_ID, "example_modifier") // The registry name
+    NeoForgeRegistries.Keys.BIOME_MODIFIERS, // 该键所属的注册表
+    Identifier.fromNamespaceAndPath(MOD_ID, "example_modifier") // 注册表名称
 );
 
-// BUILDER is a RegistrySetBuilder passed to DatapackBuiltinEntriesProvider
-// in a listener for GatherDataEvent.
+// BUILDER 是传给 DatapackBuiltinEntriesProvider 的 RegistrySetBuilder，
+// 位于 `GatherDataEvent` 的监听器中。
 BUILDER.add(NeoForgeRegistries.Keys.BIOME_MODIFIERS, bootstrap -> {
-    // Lookup any necessary registries.
-    // Static registries only need to be looked up if you need to grab the tag data.
+    // 查找任何必要的注册表。
+    // 静态注册表只有在需要获取标签数据时才需要查找。
     HolderGetter<Biome> biomes = bootstrap.lookup(Registries.BIOME);
 
-    // Register the biome modifiers.
+    // 注册生物群系修改器。
     bootstrap.register(EXAMPLE_MODIFIER,
         new ExampleBiomeModifier(
             biomes.getOrThrow(Tags.Biomes.IS_OVERWORLD),
@@ -666,22 +668,22 @@ BUILDER.add(NeoForgeRegistries.Keys.BIOME_MODIFIERS, bootstrap -> {
 });
 ```
 
-This will then result in the following JSON being created:
+这将生成以下 JSON：
 
 ```json5
-// In data/examplemod/neoforge/biome_modifier/example_modifier.json
+// 位于 data/examplemod/neoforge/biome_modifier/example_modifier.json
 {
-    // The registy key of the MapCodec for the modifier
+    // 修改器 MapCodec 的注册表键
     "type": "examplemod:example_biome_modifier",
-    // All additional settings are applied to the root object
+    // 所有额外设置都会应用到根对象上
     "biomes": "#c:is_overworld",
     "value": 20
 }
 ```
 
-## Targeting Biomes That May Not Exist
+## 面向可能不存在的生物群系 {#targeting-biomes-that-may-not-exist}
 
-There may be times when a biome modifier needs to target a biome that is not always present in the game. If a biome modifier targets the unregistered biome directly, it will crash on world loading. The way to work around this is to create a biome tag and add the target biome as an optional tag entry by setting required to false for the entry. An example is below:
+有时，生物群系修改器需要面向并不总是存在于游戏中的生物群系。如果生物群系修改器直接面向未注册的生物群系，世界加载时会崩溃。解决方式是创建一个生物群系标签，并通过把条目的 required 设置为 false，将目标生物群系作为可选标签条目加入。示例如下：
 
 ```json5
 {
@@ -695,23 +697,24 @@ There may be times when a biome modifier needs to target a biome that is not alw
 }
 ```
 
-Using that biome tag for a biome modifier will now not crash if the biome is not registered. One such use case is the Pale Garden biome, which is only created in 1.21.3 when the Winter Drop datapack is turned on. Otherwise, the biome does not exist in the biome registry at all. Another use case can be to target modded biomes while still functioning when the mods adding these biomes are not present.
+在生物群系修改器中使用该生物群系标签后，如果该生物群系未注册，就不会崩溃。一个这样的用例是 Pale Garden 生物群系，它只会在 1.21.3 中启用 Winter Drop 数据包时创建。否则，该生物群系完全不存在于生物群系注册表中。另一个用例是面向模组添加的生物群系，同时在添加这些生物群系的模组不存在时仍能正常工作。
 
-To datagen optional entries for biome tags, the datagen code would look something along these lines:
+要为生物群系标签数据生成可选条目，数据生成代码大致如下：
 
 ```java
-// In a TagsProvider<Biome> subclass
-// Assume we have some example TagKey<Biome> OPTIONAL_BIOMES_TAG
+// 在 KeyTagProvider<Biome> 子类中
+// 假设我们有某个示例 TagKey<Biome> OPTIONAL_BIOMES_TAG
 @Override
 protected void addTags(HolderLookup.Provider registries) {
     this.tag(OPTIONAL_BIOMES_TAG)
-        // Must be a ResourceLocation representing the registry object
-        .addOptional(WinterDropBiomes.PALE_GARDEN.location());
+        // 必须是 ResourceKey<Biome>
+        .addOptional(Biomes.PALE_GARDEN);
 }
 ```
 
-[datareg]: ../concepts/registries.md#datapack-registries
-[staticreg]: ../concepts/registries.md#methods-for-registering
-[datapacks]: ../resources/index.md#data
 [datagen]: ../resources/index.md#data-generation
 [datapackdatagen]: ../concepts/registries#data-generation-for-datapack-registries
+[datapacks]: ../resources/index.md#data
+[datareg]: ../concepts/registries.md#datapack-registries
+[spawning]: pathname:///docs/entities/livingentity#natural-spawning
+[staticreg]: ../concepts/registries.md#methods-for-registering

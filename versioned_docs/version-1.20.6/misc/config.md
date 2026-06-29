@@ -1,162 +1,162 @@
-# Configuration
+# 配置 {#configuration}
 
-Configurations define settings and consumer preferences that can be applied to a mod instance. NeoForge uses a configuration system using [TOML][toml] files and read with [NightConfig][nightconfig].
+配置定义了可应用于模组实例的设置和用户偏好。NeoForge 使用基于 [TOML][toml] 文件的配置系统，并通过 [NightConfig][nightconfig] 读取。
 
-## Creating a Configuration
+## 创建配置 {#creating-a-configuration}
 
-A configuration can be created using a subtype of `IConfigSpec`. NeoForge implements the type via `ModConfigSpec` and enables its construction through `ModConfigSpec.Builder`. The builder can separate the config values into sections via `Builder#push` to create a section and `Builder#pop` to leave a section. Afterwards, the configuration can be built using one of two methods:
+可以使用 `IConfigSpec` 的子类型创建配置。NeoForge 通过 `ModConfigSpec` 实现该类型，并通过 `ModConfigSpec.Builder` 构造它。builder 可以通过 `Builder#push` 创建一个区段、通过 `Builder#pop` 离开一个区段，从而将配置值分隔到不同区段中。之后，可以使用以下两种方法之一构建配置：
 
- Method     | Description
- :---       | :---
-`build`     | Creates the `ModConfigSpec`.
-`configure` | Creates a pair of the class holding the config values and the `ModConfigSpec`.
+| 方法 | 描述 |
+|:-----|:-----|
+| `build` | 创建 `ModConfigSpec`。 |
+| `configure` | 创建一个由保存配置值的类和 `ModConfigSpec` 组成的 pair。 |
 
 :::note
-`ModConfigSpec.Builder#configure` is typically used with a `static` block and a class that takes in `ModConfigSpec.Builder` as part of its constructor to attach and hold the values:
+`ModConfigSpec.Builder#configure` 通常与 `static` 块，以及一个在构造函数中接收 `ModConfigSpec.Builder` 的类一起使用，用于附加并保存这些值：
 
 ```java
-// In some config class
+// 位于某个 config 类中
 ExampleConfig(ModConfigSpec.Builder builder) {
-    // Define values here in final fields
+    // 在 final 字段中定义值
 }
 
-// Somewhere the constructor is accessible
+// 位于构造函数可访问的位置
 static {
     Pair<ExampleConfig, ModConfigSpec> pair = new ModConfigSpec.Builder()
         .configure(ExampleConfig::new);
-    // Store pair values in some constant field
+    // 将 pair 的值存储到某个常量字段中
 }
 ```
 :::
 
-Each config value can be supplied with additional context to provide additional behavior. Contexts must be defined before the config value is fully built:
+每个配置值都可以附加额外上下文，以提供额外行为。上下文必须在配置值完全构建之前定义：
 
-| Method         | Description                                                                                                 |
-|:---------------|:------------------------------------------------------------------------------------------------------------|
-| `comment`      | Provides a description of what the config value does. Can provide multiple strings for a multiline comment. |
-| `translation`  | Provides a translation key for the name of the config value.                                                |
-| `worldRestart` | The world must be restarted before the config value can be changed.                                         |
+| 方法 | 描述 |
+|:-----|:-----|
+| `comment` | 提供该配置值作用的描述。可以提供多个字符串作为多行注释。 |
+| `translation` | 提供配置值名称的翻译键。 |
+| `worldRestart` | 修改该配置值前必须重启世界。 |
 
 ### ConfigValue
 
-Config values can be built with the provided contexts (if defined) using any of the `#define` methods.
+配置值可以使用任意 `#define` 方法，配合已提供的上下文（如果已定义）构建。
 
-All config value methods take in at least two components:
+所有配置值方法都至少接收两个部分：
 
-- A path representing the name of the variable: a `.` separated string representing the sections the config value is in
-- The default value when no valid configuration is present
+- 一个表示变量名称的路径：用 `.` 分隔的字符串，表示该配置值所在的区段
+- 没有有效配置时使用的默认值
 
-The `ConfigValue` specific methods take in two additional components:
+`ConfigValue` 专用方法还接收两个额外部分：
 
-- A validator to make sure the deserialized object is valid
-- A class representing the data type of the config value
+- 一个验证器，用于确保反序列化后的对象有效
+- 一个表示配置值数据类型的类
 
 ```java
-// For some ModConfigSpec.Builder builder
+// 对于某个 ModConfigSpec.Builder builder
 ConfigValue<T> value = builder.comment("Comment")
     .define("config_value_name", defaultValue);
 ```
 
-The values themselves can be obtained using `ConfigValue#get`. The values are additionally cached to prevent multiple readings from files.
+值本身可以通过 `ConfigValue#get` 获取。值还会被缓存，以避免多次从文件读取。
 
-#### Additional Config Value Types
+#### 其他配置值类型 {#additional-config-value-types}
 
-- **Range Values**
-    - Description: Value must be between the defined bounds
-    - Class Type: `Comparable<T>`
-    - Method Name: `#defineInRange`
-    - Additional Components:
-        - The minimum and maximum the config value may be
-        - A class representing the data type of the config value
+- **范围值**
+    - 描述：值必须位于定义的边界之间
+    - 类类型：`Comparable<T>`
+    - 方法名：`#defineInRange`
+    - 额外部分：
+        - 配置值可取的最小值和最大值
+        - 一个表示配置值数据类型的类
 
 :::note
-`DoubleValue`s, `IntValue`s, and `LongValue`s are range values which specify the class as `Double`, `Integer`, and `Long` respectively.
+`DoubleValue`、`IntValue` 和 `LongValue` 都是范围值，它们分别将类指定为 `Double`、`Integer` 和 `Long`。
 :::
 
-- **Whitelisted Values**
-    - Description: Value must be in supplied collection
-    - Class Type: `T`
-    - Method Name: `#defineInList`
-    - Additional Components:
-        - A collection of the allowed values the configuration can be
+- **白名单值**
+    - 描述：值必须位于提供的集合中
+    - 类类型：`T`
+    - 方法名：`#defineInList`
+    - 额外部分：
+        - 配置可取值的允许集合
 
-- **List Values**
-    - Description: Value is a list of entries
-    - Class Type: `List<T>`
-    - Method Name: `#defineList`, `#defineListAllowEmpty` if list can be empty
-    - Additional Components:
-        - A validator to make sure a deserialized element from the list is valid
+- **列表值**
+    - 描述：值是条目列表
+    - 类类型：`List<T>`
+    - 方法名：`#defineList`；如果列表可为空，则为 `#defineListAllowEmpty`
+    - 额外部分：
+        - 一个验证器，用于确保列表中反序列化出来的元素有效
 
-- **Enum Values**
-    - Description: An enum value in the supplied collection
-    - Class Type: `Enum<T>`
-    - Method Name: `#defineEnum`
-    - Additional Components:
-        - A getter to convert a string or integer into an enum
-        - A collection of the allowed values the configuration can be
+- **枚举值**
+    - 描述：提供集合中的某个枚举值
+    - 类类型：`Enum<T>`
+    - 方法名：`#defineEnum`
+    - 额外部分：
+        - 一个 getter，用于把字符串或整数转换为枚举
+        - 配置可取值的允许集合
 
-- **Boolean Values**
-    - Description: A `boolean` value
-    - Class Type: `Boolean`
-    - Method Name: `#define`
+- **布尔值**
+    - 描述：一个 `boolean` 值
+    - 类类型：`Boolean`
+    - 方法名：`#define`
 
-## Registering a Configuration
+## 注册配置 {#registering-a-configuration}
 
-Once a `ModConfigSpec` has been built, it must be registered to allow NeoForge to load, track, and sync the configuration settings as required. Configurations should be registered in the mod constructor via `ModContainer#registerConfig`. A configuration can be registered with a [given type][configtype] representing the side the config belongs to, the `ModConfigSpec`, and optionally a specific file name for the configuration.
+构建出 `ModConfigSpec` 后，必须注册它，让 NeoForge 能够按需加载、跟踪和同步配置设置。配置应在模组构造函数中通过 `ModContainer#registerConfig` 注册。注册配置时可以提供一个[给定类型][configtype]来表示该配置属于哪一侧、`ModConfigSpec`，以及可选的特定配置文件名。
 
 ```java
-// In the main mod file with a ModConfigSpec CONFIG_SPEC
+// 位于带有 ModConfigSpec CONFIG_SPEC 的主模组文件中
 public ExampleMod(ModContainer container) {
     container.registerConfig(ModConfig.Type.COMMON, CONFIG_SPEC);
 
-    // Do other things
+    // 执行其他事情
 }
 ```
 
-### Configuration Types
+### 配置类型 {#configuration-types}
 
-Configuration types determine where the configuration file is located, what time it is loaded, and whether the file is synced across the network. All configurations are, by default, either loaded from `.minecraft/config` on the physical client or `<server_folder>/config` on the physical server. Some nuances between each configuration type can be found in the following subsections.
+配置类型决定配置文件位于哪里、何时加载，以及是否会通过网络同步。默认情况下，所有配置都会从物理客户端的 `.minecraft/config` 或物理服务器的 `<server_folder>/config` 加载。每种配置类型之间的一些细微差别见以下小节。
 
 :::tip
-NeoForge documents the [config types][type] within their codebase.
+NeoForge 在其代码库中记录了[配置类型][type]。
 :::
 
 - `STARTUP`
-    - Loaded on both the physical client and physical server from the config folder
-    - Read immediately on registration
-    - **NOT** synced across the network
-    - Suffixed with `-startup` by default
+    - 从配置文件夹在物理客户端和物理服务器上加载
+    - 注册后立即读取
+    - **不会**通过网络同步
+    - 默认追加 `-startup` 后缀
 
 :::warning
-Configurations registered under the `STARTUP` type can cause desyncs between the client and server, such as if the configuration is used to disable the registration of content. Therefore, it is highly recommended that any configurations within `STARTUP` are not used to enable or disable features that may change the content of the mod.
+注册为 `STARTUP` 类型的配置可能导致客户端与服务器不同步，例如该配置用于禁用内容注册时。因此，强烈建议不要将 `STARTUP` 中的任何配置用于启用或禁用可能改变模组内容的功能。
 :::
 
 - `CLIENT`
-    - Loaded **ONLY** on the physical client from the config folder
-        - There is no server location for this configuration type
-    - Read immedately before `FMLCommonSetupEvent` is fired
-    - **NOT** synced across the network
-    - Suffixed with `-client` by default
+    - **只**在物理客户端从配置文件夹加载
+        - 此配置类型没有服务器位置
+    - 在 `FMLCommonSetupEvent` 触发前立即读取
+    - **不会**通过网络同步
+    - 默认追加 `-client` 后缀
 - `COMMON`
-    - Loaded on both the physical client and physical server from the config folder
-    - Read immedately before `FMLCommonSetupEvent` is fired
-    - **NOT** synced across the network
-    - Suffixed with `-common` by default
+    - 从配置文件夹在物理客户端和物理服务器上加载
+    - 在 `FMLCommonSetupEvent` 触发前立即读取
+    - **不会**通过网络同步
+    - 默认追加 `-common` 后缀
 - `SERVER`
-    - Loaded on both the physical client and physical server from the config folder
-        - Can be overridden for each world by adding a config to:
-            - Client: `.minecraft/saves/<world_name>/serverconfig`
-            - Server: `<server_folder>/world/serverconfig`
-    - Read immedately before `ServerAboutToStartEvent` is fired
-    - Synced across the network to the client
-    - Suffixed with `-server` by default
+    - 从配置文件夹在物理客户端和物理服务器上加载
+        - 可以通过向以下位置添加配置，按世界覆盖：
+            - 客户端：`.minecraft/saves/<world_name>/serverconfig`
+            - 服务器：`<server_folder>/world/serverconfig`
+    - 在 `ServerAboutToStartEvent` 触发前立即读取
+    - 通过网络同步到客户端
+    - 默认追加 `-server` 后缀
 
-## Configuration Events
+## 配置事件 {#configuration-events}
 
-Operations that occur whenever a config is loaded or reloaded can be done using the `ModConfigEvent.Loading` and `ModConfigEvent.Reloading` events. The events must be [registered][events] to the mod event bus.
+每当配置被加载或重新加载时要执行的操作，可以通过 `ModConfigEvent.Loading` 和 `ModConfigEvent.Reloading` 事件完成。这些事件必须[注册][events]到模组事件总线。
 
 :::caution
-These events are called for all configurations for the mod; the `ModConfig` object provided should be used to denote which configuration is being loaded or reloaded.
+这些事件会针对该模组的所有配置调用；应使用提供的 `ModConfig` 对象来表示正在加载或重新加载的是哪个配置。
 :::
 
 [toml]: https://toml.io/

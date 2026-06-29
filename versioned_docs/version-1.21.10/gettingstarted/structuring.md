@@ -1,23 +1,23 @@
-# Structuring Your Mod
+# 组织你的模组结构
 
-Structured mods are beneficial for maintenance, making contributions, and providing a clearer understanding of the underlying codebase. Some of the recommendations from Java, Minecraft, and NeoForge are listed below.
+结构清晰的模组有利于维护、接受贡献，也能让底层代码库更容易理解。下面列出了一些来自 Java、Minecraft 和 NeoForge 的建议。
 
 :::note
-You do not have to follow the advice below; you can structure your mod any way you see fit. However, it is still highly recommended to do so.
+你不必强制遵循下面的建议；你可以按自己认为合适的方式组织模组。不过，仍然强烈建议你这样做。
 :::
 
-## Packaging
+## 包结构
 
-When structuring your mod, pick a unique, top-level package structure. Many programmers will use the same name for different classes, interfaces, etc. Java allows classes to have the same name as long as they are in different packages. As such, if two classes have the same package with the same name, only one would be loaded, most likely causing the game to crash.
+组织模组结构时，请选择唯一的顶级包结构。许多程序员会为不同的类、接口等使用相同名称。Java 允许类同名，只要它们位于不同包中即可。因此，如果两个类拥有相同的包和相同的名称，通常只会加载其中一个，这很可能导致游戏崩溃。
 
 ```
 a.jar
     - com.example.ExampleClass
 b.jar
-    - com.example.ExampleClass // This class will not normally be loaded
+    - com.example.ExampleClass // 这个类通常不会被加载
 ```
 
-This is even more relevant when it comes to loading modules. If there are class files in two packages under the same name in separate modules, this will cause the mod loader to crash on startup since mod modules are exported to the game and other mods.
+在加载模块时，这一点更加重要。如果两个独立模块中存在同名包下的类文件，模组加载器会在启动时崩溃，因为模组模块会被导出给游戏和其他模组使用。
 
 ```
 module A
@@ -25,56 +25,56 @@ module A
         - class I
         - class J
 module B
-    - package X // This package will cause the mod loader to crash, as there already is a module with package X being exported
+    - package X // 这个包会导致模组加载器崩溃，因为已经有一个模块导出了包 X
         - class R
         - class S
         - class T
 ```
 
-As such, your top level package should be something that you own: a domain, email address, a (subdomain of a) website, etc. It can even be your name or username as long as you can guarantee that it will be uniquely identifiable within the expected target. Furthermore, the top-level package should also match your [group id][group].
+因此，你的顶级包应当使用你拥有的内容：域名、邮箱地址、网站（或其子域）等。只要你能保证它在预期目标范围内具有唯一可识别性，也可以使用你的姓名或用户名。此外，顶级包还应与你的 [group id][group] 匹配。
 
-|   Type    |       Value       | Top-Level Package   |
+|   类型    |       值       | 顶级包   |
 |:---------:|:-----------------:|:--------------------|
 |  Domain   |    example.com    | `com.example`       |
 | Subdomain | example.github.io | `io.github.example` |
 |   Email   | example@gmail.com | `com.gmail.example` |
 
-The next level package should then be your mod's id (e.g. `com.example.examplemod` where `examplemod` is the mod id). This will guarantee that, unless you have two mods with the same id (which should never be the case), your packages should not have any issues loading.
+下一层包应当是你的模组 ID（例如 `com.example.examplemod`，其中 `examplemod` 是模组 ID）。这样可以保证，除非你有两个相同 ID 的模组（这本不应发生），你的包在加载时不会出现问题。
 
-You can find some additional naming conventions on [Oracle's tutorial page][naming].
+你可以在 [Oracle 教程页面][naming]中找到更多命名约定。
 
-### Sub-package Organization
+### 子包组织
 
-In addition to the top-level package, it is highly recommend to break your mod's classes between subpackages. There are two major methods on how to do so:
+除了顶级包之外，也强烈建议将模组的类拆分到不同子包中。主要有两种做法：
 
-- **Group By Function**: Make subpackages for classes with a common purpose. For example, blocks can be under `block`, items under `item`, entities under `entity`, etc. Minecraft itself uses a similar structure (with some exceptions).
-- **Group By Logic**: Make subpackages for classes with a common logic. For example, if you were creating a new type of crafting table, you would put its block, menu, item, and more under `feature.crafting_table`.
+- **按功能分组**：为具有共同用途的类创建子包。例如，方块可以放在 `block` 下，物品可以放在 `item` 下，实体可以放在 `entity` 下，等等。Minecraft 本身也使用类似结构（存在一些例外）。
+- **按逻辑分组**：为具有共同逻辑的类创建子包。例如，如果你正在创建一种新的工作台，可以将它的方块、菜单、物品等都放在 `feature.crafting_table` 下。
 
-#### Client, Server, and Data Packages
+#### 客户端、服务器和数据包
 
-In general, code only for a given side or runtime should be isolated from the other classes in a separate subpackage. For example, code related to [data generation][datagen] should go in a `data` package, and code only on the dedicated server should go in a `server` package.
+一般来说，只适用于某个特定侧或运行时的代码，应与其他类隔离到单独子包中。例如，与[数据生成][datagen]相关的代码应放在 `data` 包中，而仅在专用服务器上运行的代码应放在 `server` 包中。
 
-It is highly recommended that [client-only code][sides] should be isolated in a `client` subpackage. This is because dedicated servers have no access to any of the client-only packages in Minecraft and will crash if your mod tries to access them anyway. As such, having a dedicated package provides a decent sanity check to verify you are not reaching across sides within your mod.
+强烈建议将[仅客户端代码][sides]隔离到 `client` 子包中。这是因为专用服务器无法访问 Minecraft 中任何仅客户端包；如果你的模组尝试访问它们，就会崩溃。因此，拥有一个专用包可以作为不错的健全性检查，帮助确认你的模组没有跨侧访问代码。
 
-## Class Naming Schemes
+## 类命名方案
 
-A common class naming scheme makes it easier to decipher the purpose of the class or to easily locate specific classes.
+统一的类命名方案可以让类的用途更容易辨认，也更容易定位特定类。
 
-Classes are commonly suffixed with its type, for example:
+类名通常会以其类型作为后缀，例如：
 
-- An `Item` called `PowerRing` -> `PowerRingItem`.
-- A `Block` called `NotDirt` -> `NotDirtBlock`.
-- A menu for an `Oven` -> `OvenMenu`.
+- 名为 `PowerRing` 的 `Item` -> `PowerRingItem`。
+- 名为 `NotDirt` 的 `Block` -> `NotDirtBlock`。
+- `Oven` 的菜单 -> `OvenMenu`。
 
 :::tip
-Mojang typically follows a similar structure for all classes except entities. Those are represented by just their names (e.g. `Pig`, `Zombie`, etc.).
+除了实体之外，Mojang 通常会为所有类遵循类似结构。实体只使用它们自己的名称表示（例如 `Pig`、`Zombie` 等）。
 :::
 
-## Choose One Method from Many
+## 从多种方法中选择一种
 
-There are many methods for performing a certain task: registering an object, listening for events, etc. It's generally recommended to be consistent by using a single method to accomplish a given task. This improves readability and avoids weird interactions or redundancies that may occur (e.g. your event listener running twice).
+执行某项任务通常有多种方法：注册对象、监听事件等。一般建议保持一致，对同一类任务只使用一种方法。这可以提高可读性，并避免可能出现的奇怪交互或冗余行为（例如事件监听器运行两次）。
 
-[group]: index.md#the-group-id
+[group]: modfiles.md#the-group-id
 [naming]: https://docs.oracle.com/javase/tutorial/java/package/namingpkgs.html
 [datagen]: ../resources/index.md#data-generation
 [sides]: ../concepts/sides.md

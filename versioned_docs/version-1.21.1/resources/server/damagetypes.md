@@ -1,133 +1,133 @@
-# Damage Types & Damage Sources
+# 伤害类型与伤害源
 
-A damage type denotes what kind of damage is being applied to an entity - physical damage, fire damage, drowning damage, magic damage, void damage, etc. The distinction into damage types is used for various immunities (e.g. blazes won't take fire damage), enchantments (e.g. blast protection will only protect against explosion damage), and many more use cases.
+伤害类型表示正在对[实体][entity]施加哪一种伤害：物理伤害、火焰伤害、溺水伤害、魔法伤害、虚空伤害等。伤害类型的区分用于各种免疫（例如烈焰人不会受到火焰伤害）、附魔（例如爆炸保护只会防护爆炸伤害），以及更多用例。
 
-A damage type is a template for a damage source, so to speak. Or in other words, a damage source can be viewed as a damage type instance. Damage types exist as [`ResourceKey`s][rk] in code, but have all of their properties defined in data packs. Damage sources, on the other hand, are created as needed by the game, based off the values in the data pack files. They can hold additional context, for example the attacking entity.
+可以说，伤害类型是伤害源的模板。换句话说，伤害源可以看作伤害类型的实例。伤害类型在代码中以 [`ResourceKey`][rk] 存在，但它们的所有属性都在数据包中定义。另一方面，伤害源会由游戏按需创建，基于数据包文件中的值。它们可以保存额外上下文，例如攻击实体。
 
-## Creating Damage Types
+## 创建伤害类型
 
-To get started, you want to create your own `DamageType`. `DamageType`s are a [datapack registry][dr], and as such, new `DamageType`s are not registered in code, but are registered automatically when the corresponding files are added. However, we still need to provide some point for the code to get the damage sources from. We do so by specifying a [resource key][rk]:
+首先，你需要创建自己的 `DamageType`。`DamageType` 是[数据包注册表][dr]，因此新的 `DamageType` 不是在代码中注册，而是在添加对应文件时自动注册。不过，我们仍然需要提供一个让代码获取伤害源的入口。我们通过指定[资源键][rk]做到这一点：
 
 ```java
 public static final ResourceKey<DamageType> EXAMPLE_DAMAGE =
-        ResourceKey.create(Registries.DAMAGE_TYPE, ResourceLocation.fromNamespaceAndPath(ExampleMod.MOD_ID, "example"));
+        ResourceKey.create(Registries.DAMAGE_TYPE, Identifier.fromNamespaceAndPath(ExampleMod.MOD_ID, "example"));
 ```
 
-Now that we can reference it from code, let's specify some properties in the data file. Our data file is located at `data/examplemod/damage_type/example.json` (swap out `examplemod` and `example` for the mod id and the name of the resource location) and contains the following:
+现在我们可以从代码引用它了，接下来在数据文件中指定一些属性。我们的数据文件位于 `data/examplemod/damage_type/example.json`（把 `examplemod` 和 `example` 替换为 mod id 和资源位置名称），并包含以下内容：
 
 ```json5
 {
-    // The death message id of the damage type. The full death message translation key will be
-    // "death.examplemod.example" (with swapped-out mod ids and names).
-    "message_id": "example",
-    // Whether this damage type's damage amount scales with difficulty or not. Valid vanilla values are:
-    // - "never": The damage value remains the same on any difficulty. Common for player-caused damage types.
-    // - "when_caused_by_living_non_player": The damage value is scaled if the entity is caused by a
-    //   living entity of some sort, including indirectly (e.g. an arrow shot by a skeleton), that is not a player.
-    // - "always": The damage value is always scaled. Commonly used by explosion-like damage.
+    // 伤害类型的死亡消息 id。完整死亡消息翻译键会是
+    // "death.attack.examplemod.example"（其中 mod id 和名称替换为你的值）。
+    "message_id": "examplemod.example",
+    // 此伤害类型的伤害数值是否随难度缩放。有效原版值为：
+    // - "never"：任意难度下伤害值保持不变。常用于玩家造成的伤害类型。
+    // - "when_caused_by_living_non_player"：如果伤害由某种生物实体造成，
+    //   包括间接造成（例如骷髅射出的箭），且该实体不是玩家，则伤害值会缩放。
+    // - "always"：伤害值始终缩放。常用于类似爆炸的伤害。
     "scaling": "when_caused_by_living_non_player",
-    // The amount of exhaustion caused by receiving this kind of damage.
+    // 受到此类伤害时造成的饥饿消耗量。
     "exhaustion": 0.1,
-    // The damage effects (currently only sound effects) that are applied when receiving this kind of damage. Optional.
-    // Valid vanilla values are "hurt" (default), "thorns", "drowning", "burning", "poking", and "freezing".
+    // 受到此类伤害时应用的伤害效果（目前只有音效）。可选。
+    // 有效原版值为 "hurt"（默认）、"thorns"、"drowning"、"burning"、"poking" 和 "freezing"。
     "effects": "hurt",
-    // The death message type. Determines how the death message is built. Optional.
-    // Valid vanilla values are "default" (default), "fall_variants", and "intentional_game_design".
+    // 死亡消息类型。决定死亡消息如何构建。可选。
+    // 有效原版值为 "default"（默认）、"fall_variants" 和 "intentional_game_design"。
     "death_message_type": "default"
 }
 ```
 
 :::tip
-The `scaling`, `effects` and `death_message_type` fields are internally controlled by the enums `DamageScaling`, `DamageEffects` and `DeathMessageType`, respectively. These enums can be [extended][extenum] to add custom values if needed.
+`scaling`、`effects` 和 `death_message_type` 字段分别由枚举 `DamageScaling`、`DamageEffects` 和 `DeathMessageType` 在内部控制。如有需要，可以[扩展][extenum]这些枚举以添加自定义值。
 :::
 
-The same format is also used for vanilla's damage types, and pack developers can change these values if needed.
+原版伤害类型也使用同一格式，包开发者可以在需要时修改这些值。
  
-## Creating and Using Damage Sources
+## 创建并使用伤害源 {#creating-and-using-damage-sources}
 
-`DamageSource`s are usually created on the fly when `Entity#hurt` is called. Be aware that since damage types are a [datapack registry][dr], you will need a `RegistryAccess` to query them, which can be obtained via `Level#registryAccess`. To create a `DamageSource`, call the `DamageSource` constructor with up to four parameters:
+`DamageSource` 通常会在调用 [`Entity#hurt`][entityhurt] 时即时创建。注意，由于伤害类型是[数据包注册表][dr]，你需要 `RegistryAccess` 来查询它们，可通过 `Level#registryAccess` 获取。若要创建 `DamageSource`，用最多四个参数调用 `DamageSource` 构造函数：
 
 ```java
 DamageSource damageSource = new DamageSource(
-        // The damage type holder to use. Query from the registry. This is the only required parameter.
-        registryAccess.registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(EXAMPLE_DAMAGE),
-        // The direct entity. For example, if a skeleton shot you, the skeleton would be the causing entity
-        // (= the parameter above), and the arrow would be the direct entity (= this parameter). Similar to
-        // the causing entity, this isn't always applicable and therefore nullable. Optional, defaults to null.
+        // 要使用的伤害类型 holder。从注册表查询。这是唯一必需参数。
+        registryAccess.lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(EXAMPLE_DAMAGE),
+        // 直接实体。例如，如果骷髅射中了你，骷髅是造成实体
+        // （= 上面的参数），箭则是直接实体（= 此参数）。与造成实体类似，
+        // 它并不总是适用，因此可为 null。可选，默认为 null。
         null,
-        // The entity causing the damage. This isn't always applicable (e.g. when falling out of the world)
-        // and may therefore be null. Optional, defaults to null.
+        // 造成伤害的实体。它并不总是适用（例如掉出世界时），
+        // 因此也可能为 null。可选，默认为 null。
         null,
-        // The damage source position. This is rarely used, one example would be intentional game design
-        // (= nether beds exploding). Nullable and optional, defaulting to null.
+        // 伤害源位置。很少使用，一个示例是 intentional game design
+        //（= 下界床爆炸）。可为 null 且可选，默认为 null。
         null
 );
 ```
 
 :::warning
-`DamageSources#source`, which is a wrapper around `new DamageSource`, flips the second and third parameters (direct entity and causing entity). Make sure you are supplying the correct values to the correct parameters.
+`DamageSources#source` 是 `new DamageSource` 的包装器，但它会交换第二和第三参数（直接实体和造成实体）。请确保把正确的值传给正确的参数。
 :::
 
-If `DamageSource`s have no entity or position context whatsoever, it makes sense to cache them in a field. For `DamageSource`s that do have entity or position context, it is common to add helper methods, like so:
+如果 `DamageSource` 完全没有实体或位置上下文，把它们缓存在字段中是合理的。对于确实有实体或位置上下文的 `DamageSource`，通常会添加辅助方法，如下：
 
 ```java
 public static DamageSource exampleDamage(Entity causer) {
     return new DamageSource(
-            causer.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(EXAMPLE_DAMAGE),
+            causer.level().registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(EXAMPLE_DAMAGE),
             causer);
 }
 ```
 
 :::tip
-Vanilla's `DamageSource` factories can be found in `DamageSources`, and vanilla's `DamageType` resource keys can be found in `DamageTypes`.
+原版的 `DamageSource` 工厂可在 `DamageSources` 中找到，原版的 `DamageType` 资源键可在 `DamageTypes` 中找到。实体还拥有 `Entity#damageSources` 方法，它是获取 `DamageSources` 实例的便捷 getter。
 :::
 
-The first and foremost use case for damage sources is `Entity#hurt`. This method is called whenever an entity is receiving damage. To hurt an entity with our own damage type, we simply call `Entity#hurt` ourselves:
+伤害源最首要的用例是 `Entity#hurt`。每当实体受到伤害时，都会调用此方法。若要用我们自己的伤害类型伤害实体，只需自己调用 `Entity#hurt`：
 
 ```java
-// The second parameter is the amount of damage, in half hearts.
+// 第二个参数是伤害量，单位为半颗心。
 entity.hurt(exampleDamage(player), 10);
 ```
 
-Other damage type-specific behavior, such as invulnerability checks, is often run through damage type [tags]. These are both added by Minecraft and NeoForge and can be found under `DamageTypeTags` and `Tags.DamageTypes`, respectively.
+其他伤害类型特定行为，例如无敌检查，通常通过伤害类型[标签][tags]运行。这些标签由 Minecraft 和 NeoForge 添加，分别位于 `DamageTypeTags` 和 `Tags.DamageTypes` 下。
 
-## Datagen
+## 数据生成 {#datagen}
 
-_For more info, see [Data Generation for Datapack Registries][drdatagen]._
+_更多信息见[数据包注册表的数据生成][drdatagen]。_
 
-Damage type JSON files can be [datagenned][datagen]. Since damage types are a datapack registry, we add a `DatapackBuiltinEntriesProvider` to the `GatherDataEvent` and put our damage types in the `RegistrySetBuilder`:
+伤害类型 JSON 文件可以通过 [datagen][datagen] 生成。由于伤害类型是数据包注册表，我们通过 `GatherDataEvent#createDatapackRegistryObjects` 添加一个 `DatapackBuiltinEntriesProvider`，并把我们的伤害类型放入 `RegistrySetBuilder`：
 
 ```java
-// In your datagen class
-@SubscribeEvent // on the mod event bus
-public static void onGatherData(GatherDataEvent event) {
-    CompletableFuture<HolderLookup.Provider> lookupProvider = event.getLookupProvider();
-    event.getGenerator().addProvider(
-            event.includeServer(),
-            output -> new DatapackBuiltinEntriesProvider(output, lookupProvider, new RegistrySetBuilder()
-                    // Add a datapack builtin entry provider for damage types. If this lambda becomes longer,
-                    // this should probably be extracted into a separate method for the sake of readability.
-                    .add(Registries.DAMAGE_TYPE, bootstrap -> {
-                        // Use new DamageType() to create an in-code representation of a damage type.
-                        // The parameters map to the values of the JSON file, in the order seen above.
-                        // All parameters except for the message id and the exhaustion value are optional.
-                        bootstrap.register(EXAMPLE_DAMAGE, new DamageType(EXAMPLE_DAMAGE.location(),
-                                DamageScaling.WHEN_CAUSED_BY_LIVING_NON_PLAYER,
-                                0.1f,
-                                DamageEffects.HURT,
-                                DeathMessageType.DEFAULT))
-                    })
-                    // Add datapack providers for other datapack entries, if applicable.
-                    .add(...),
-                    Set.of(ExampleMod.MOD_ID)
+// 在你的 datagen 类中
+@SubscribeEvent // 位于 mod 事件总线
+public static void onGatherData(GatherDataEvent.Client event) {
+    event.createDatapackRegistryObjects(new RegistrySetBuilder()
+        // 为伤害类型添加数据包内置条目提供器。如果这个 lambda 变长，
+        // 出于可读性考虑，可能应该提取到单独方法中。
+        .add(Registries.DAMAGE_TYPE, bootstrap -> {
+            // 使用 new DamageType() 创建伤害类型的代码内表示。
+            // 参数会按上文所示顺序映射到 JSON 文件的值。
+            // 除 message id 和 exhaustion 值外，所有参数都是可选的。
+            bootstrap.register(EXAMPLE_DAMAGE, new DamageType(EXAMPLE_DAMAGE.identifier(),
+                DamageScaling.WHEN_CAUSED_BY_LIVING_NON_PLAYER,
+                0.1f,
+                DamageEffects.HURT,
+                DeathMessageType.DEFAULT)
             )
+        })
+        // 如适用，为其他数据包条目添加数据包提供器。
+        .add(...)
     );
+
+    // ...
 }
 ```
 
 [datagen]: ../index.md#data-generation
 [dr]: ../../concepts/registries.md#datapack-registries
 [drdatagen]: ../../concepts/registries.md#data-generation-for-datapack-registries
+[entity]: pathname:///docs/entities
+[entityhurt]: pathname:///docs/entities#damaging-entities
 [extenum]: ../../advanced/extensibleenums.md
-[rk]: ../../misc/resourcelocation.md#resourcekeys
+[rk]: pathname:///docs/misc/identifier#resourcekeys
 [tags]: tags.md

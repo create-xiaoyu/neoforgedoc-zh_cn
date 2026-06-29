@@ -1,19 +1,19 @@
-# BlockEntityWithoutLevelRenderer
+# BlockEntityWithoutLevelRenderer {#blockentitywithoutlevelrenderer}
 
-`BlockEntityWithoutLevelRenderer` is a method to handle dynamic rendering on items.
+`BlockEntityWithoutLevelRenderer` 是一种用于处理物品动态渲染的方式。
 
-`BlockEntityWithoutLevelRenderer` allows you to render your item using `public void renderByItem(ItemStack itemStack, ItemDisplayContext ctx, PoseStack poseStack, MultiBufferSource bufferSource, int combinedLight, int combinedOverlay)`.
+`BlockEntityWithoutLevelRenderer` 允许你使用 `public void renderByItem(ItemStack itemStack, ItemDisplayContext ctx, PoseStack poseStack, MultiBufferSource bufferSource, int combinedLight, int combinedOverlay)` 渲染你的物品。
 
-In order to use an BEWLR, the `Item` must first satisfy the condition that its model returns true for `BakedModel#isCustomRenderer`. If it does not have one, it will use the default `ItemRenderer#getBlockEntityRenderer`. Once that returns true, the Item's BEWLR will be accessed for rendering. 
+要使用 BEWLR，`Item` 首先必须满足一个条件：它的模型对 `BakedModel#isCustomRenderer` 返回 true。如果物品没有自己的 BEWLR，则会使用默认的 `ItemRenderer#getBlockEntityRenderer`。一旦该方法返回 true，就会访问该物品的 BEWLR 来进行渲染。
 
 :::note
-`Block`s also render using a BEWLR if `BlockBehaviour#getRenderShape` is set to `RenderShape#ENTITYBLOCK_ANIMATED`.
+如果 `BlockBehaviour#getRenderShape` 被设置为 `RenderShape#ENTITYBLOCK_ANIMATED`，`Block` 也会使用 BEWLR 渲染。
 :::
 
-To set the BEWLR for an Item, an anonymous instance of `IClientItemExtensions` must be consumed within `Item#initializeClient`. Within the anonymous instance, `IClientItemExtensions#getCustomRenderer` should be overridden to return the instance of your BEWLR:
+要为 `Item` 设置 BEWLR，必须在 `Item#initializeClient` 中消费一个匿名的 `IClientItemExtensions` 实例。在该匿名实例中，应重写 `IClientItemExtensions#getCustomRenderer`，返回你的 BEWLR 实例：
 
 ```java
-// In your item class
+// 在你的物品类中
 @Override
 public void initializeClient(Consumer<IClientItemExtensions> consumer) {
   consumer.accept(new IClientItemExtensions() {
@@ -27,7 +27,7 @@ public void initializeClient(Consumer<IClientItemExtensions> consumer) {
 ```
 
 :::caution
-Each mod should only have one instance of a custom BEWLR.
+每个模组应当只有一个自定义 BEWLR 实例。
 :::
 
-That is it, no additional setup is necessary to use a BEWLR.
+就是这样，使用 BEWLR 不需要额外设置。

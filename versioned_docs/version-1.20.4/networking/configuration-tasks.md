@@ -1,27 +1,32 @@
-# Using Configuration Tasks
+# 使用配置任务 {#using-configuration-tasks}
 
-The networking protocol for the client and server has a specific phase where the server can configure the client before the player actually joins the game.
-This phase is called the configuration phase, and is for example used by the vanilla server to send the resource pack information to the client.
+客户端和服务器的网络协议有一个特定阶段，在玩家真正加入游戏之前，服务器可以在此阶段配置客户端。
+该阶段称为配置阶段，例如原版服务器会使用它向客户端发送资源包信息。
 
-This phase can also be used by mods to configure the client before the player joins the game.
+模组也可以使用该阶段，在玩家加入游戏前配置客户端。
 
-## Registering a configuration task
-The first step to using the configuration phase is to register a configuration task.
-This can be done by registering a new configuration task in the `OnGameConfigurationEvent` event.
+## 注册配置任务 {#registering-a-configuration-task}
+
+使用配置阶段的第一步是注册配置任务。
+这可以通过在 `OnGameConfigurationEvent` 事件中注册新的配置任务来完成。
+
 ```java
-@SubscribeEvent // on the mod event bus
+@SubscribeEvent // 在模组事件总线上
 public static void register(final OnGameConfigurationEvent event) {
     event.register(new MyConfigurationTask());
 }
 ```
-The `OnGameConfigurationEvent` event is fired on the mod bus, and exposes the current listener used by the server to configure the relevant client.
-A modder can use the exposed listener to figure out if the client is running the mod, and if so, register a configuration task.
 
-## Implementing a configuration task
-A configuration task is a simple interface: `ICustomConfigurationTask`.
-This interface has two methods: `void run(Consumer<CustomPacketPayload> sender);`, and `ConfigurationTask.Type type();` which returns the type of the configuration task.
-The type is used to identify the configuration task.
-An example of a configuration task is shown below:
+`OnGameConfigurationEvent` 事件会在模组总线上触发，并暴露服务器用于配置相关客户端的当前监听器。
+模组作者可以使用暴露的监听器判断客户端是否正在运行该模组；如果是，则注册配置任务。
+
+## 实现配置任务 {#implementing-a-configuration-task}
+
+配置任务是一个简单接口：`ICustomConfigurationTask`。
+该接口有两个方法：`void run(Consumer<CustomPacketPayload> sender);`，以及返回配置任务类型的 `ConfigurationTask.Type type();`。
+该类型用于标识配置任务。
+下面展示一个配置任务示例：
+
 ```java
 public record MyConfigurationTask implements ICustomConfigurationTask {
     public static final ConfigurationTask.Type TYPE = new ConfigurationTask.Type(new ResourceLocation("mymod:my_task"));
@@ -39,14 +44,17 @@ public record MyConfigurationTask implements ICustomConfigurationTask {
 }
 ```
 
-## Acknowledging a configuration task
-Your configuration is executed on the server, and the server needs to know when the next configuration task can be executed.
-This is done by acknowledging the execution of said configuration task.
+## 确认配置任务 {#acknowledging-a-configuration-task}
 
-There are two primary ways of achieving this:
+你的配置会在服务器上执行，服务器需要知道何时可以执行下一个配置任务。
+这是通过确认该配置任务已执行来完成的。
 
-### Capturing the listener
-When the client does not need to acknowledge the configuration task, then the listener can be captured, and the configuration task can be acknowledged directly on the server side.
+有两种主要方式可以做到这一点：
+
+### 捕获监听器 {#capturing-the-listener}
+
+当客户端不需要确认配置任务时，可以捕获监听器，并直接在服务器侧确认配置任务。
+
 ```java
 public record MyConfigurationTask(ServerConfigurationListener listener) implements ICustomConfigurationTask {
     public static final ConfigurationTask.Type TYPE = new ConfigurationTask.Type(new ResourceLocation("mymod:my_task"));
@@ -64,25 +72,30 @@ public record MyConfigurationTask(ServerConfigurationListener listener) implemen
     }
 }
 ```
-To use such a configuration task, the listener needs to be captured in the `OnGameConfigurationEvent` event.
+
+要使用这样的配置任务，需要在 `OnGameConfigurationEvent` 事件中捕获监听器。
+
 ```java
-@SubscribeEvent // on the mod event bus
+@SubscribeEvent // 在模组事件总线上
 public static void register(final OnGameConfigurationEvent event) {
     event.register(new MyConfigurationTask(event.listener()));
 }
 ```
-Then the next configuration task will be executed immediately after the current configuration task has completed, and the client does not need to acknowledge the configuration task.
-Additionally, the server will not wait for the client to properly process the send payloads.
 
-### Acknowledging the configuration task
-When the client needs to acknowledge the configuration task, then you will need to send your own payload to the client:
+这样，下一个配置任务会在当前配置任务完成后立即执行，并且客户端不需要确认该配置任务。
+此外，服务器不会等待客户端正确处理已发送的 payload。
+
+### 确认配置任务 {#acknowledging-the-configuration-task}
+
+当客户端需要确认配置任务时，你需要向客户端发送自己的 payload：
+
 ```java
 public record AckPayload() implements CustomPacketPayload {
     public static final ResourceLocation ID = new ResourceLocation("mymod:ack");
     
     @Override
     public void write(final FriendlyByteBuf buffer) {
-        // No data to write
+        // 没有数据要写入
     }
 
     @Override
@@ -91,14 +104,16 @@ public record AckPayload() implements CustomPacketPayload {
     }
 }
 ```
-When a payload from a server side configuration task is properly processed you can send this payload to the server to acknowledge the configuration task.
+
+当来自服务器侧配置任务的 payload 被正确处理后，可以把此 payload 发送到服务器，用于确认配置任务。
+
 ```java
 public void onMyData(MyData data, ConfigurationPayloadContext context) {
     context.submitAsync(() -> {
         blah(data.name());
     })
     .exceptionally(e -> {
-        // Handle exception
+        // 处理异常
         context.packetHandler().disconnect(Component.translatable("my_mod.configuration.failed", e.getMessage()));
         return null;
     })
@@ -107,16 +122,20 @@ public void onMyData(MyData data, ConfigurationPayloadContext context) {
     });     
 }
 ```
-Where `onMyData` is the handler for the payload that was sent by the server side configuration task.
 
-When the server receives this payload it will acknowledge the configuration task, and the next configuration task will be executed:
+其中 `onMyData` 是服务器侧配置任务发送的 payload 的处理器。
+
+当服务器收到该 payload 时，它会确认配置任务，随后下一个配置任务会执行：
+
 ```java
 public void onAck(AckPayload payload, ConfigurationPayloadContext context) {
     context.taskCompletedHandler().onTaskCompleted(MyConfigurationTask.TYPE);
 }
 ```
-Where `onAck` is the handler for the payload that was sent by the client.
 
-## Stalling the login process
-When the configuration is not acknowledged, then the server will wait forever, and the client will never join the game.
-So it is important to always acknowledge the configuration task, unless the configuration task failed, then you can disconnect the client.
+其中 `onAck` 是客户端发送的 payload 的处理器。
+
+## 暂停登录流程 {#stalling-the-login-process}
+
+当配置未被确认时，服务器会永远等待，客户端也永远不会加入游戏。
+因此，始终确认配置任务非常重要；除非配置任务失败，在这种情况下可以断开客户端连接。

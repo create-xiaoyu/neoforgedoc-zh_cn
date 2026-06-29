@@ -1,51 +1,51 @@
-# Getting Started with NeoForge
+# NeoForge 入门
 
-This section includes information about how to set up a NeoForge workspace, and how to run and test your mod.
+本节介绍如何设置 NeoForge 工作区，以及如何运行并测试你的模组。
 
-## Prerequisites
+## 前置要求
 
-- Familiarity with the Java programming language, specifically its object-oriented, polymorphic, generic, and functional features.
-- An installation of the Java 21 Development Kit (JDK) and 64-bit Java Virtual Machine (JVM). NeoForge recommends and officially supports the [Microsoft builds of OpenJDK][jdk], but any other JDK should work as well.
-
-:::caution
-Make sure you are using a 64-bit JVM. One way of checking is to run `java -version` in a terminal. Minecraft does not support 32-bit JVMs.
-:::
-
-- Familiarity with an Integrated Development Environment (IDE) of your choice.
-    - NeoForge officially supports [IntelliJ IDEA][intellij] and [Eclipse][eclipse], both of which have integrated Gradle support. However, any IDE can be used, ranging from Netbeans or Visual Studio Code to Vim or Emacs.
-- Familiarity with [Git][git] and [GitHub][github]. This is technically not required, but it will make your life a lot easier.
-
-## Setting Up the Workspace
-
-- Go to the [Mod Generator][modgen] webpage, type in a mod name (and optionally a mod id), package name, Minecraft version, and Gradle plugin (either [ModDevGradle][mdg] or [NeoGradle][ng]), click "Download Mod Project", and extract the downloaded ZIP file.
-- Open your IDE and import the Gradle project. Eclipse and IntelliJ IDEA will do this automatically for you. If you have an IDE that does not do this, you can also do it via the `gradlew` terminal command.
-    - When doing this for the first time, Gradle will download all dependencies of NeoForge, including Minecraft itself, and decompile them. This can take a fair amount of time (up to an hour, depending on your hardware and network strength).
-    - Whenever you make a change to the Gradle files, the Gradle changes will need to be reloaded, either through the "Reload Gradle" button in your IDE, or again through the `gradlew` terminal command.
-
-## Customizing Your Mod Information
-
-Many of the basic properties of your mod can be changed in the `gradle.properties` file. This includes basic things like the mod name or the mod version. For more information, see the comments in the `gradle.properties` file, or see [the documentation of the `gradle.properties` file][properties].
-
-If you want to modify the build process beyond that, you can edit the `build.gradle` and `settings.gradle` file. The Gradle plugins provided by NeoForge, either [ModDevGradle][mdg] or [NeoGradle][ng], provide several configuration options, a few of which are explained within the buildscript as comments.
+- 熟悉 Java 编程语言，尤其是它的面向对象、多态、泛型和函数式特性。
+- 安装 Java 25 开发工具包（JDK）和 64 位 Java 虚拟机（JVM）。NeoForge 推荐并官方支持 [Microsoft builds of OpenJDK][jdk]，但其他 JDK 通常也可以正常工作。
 
 :::caution
-Only edit the `build.gradle` and `settings.gradle` files if you know what you are doing. All basic properties can be set via `gradle.properties`.
+请确保你使用的是 64 位 JVM。一种检查方法是在终端中运行 `java -version`。Minecraft 不支持 32 位 JVM。
 :::
 
-## Building and Testing Your Mod
+- 熟悉你选择的集成开发环境（IDE）。
+    - NeoForge 官方支持 [IntelliJ IDEA][intellij] 和 [Eclipse][eclipse]，二者都集成了 Gradle 支持。不过你也可以使用任何 IDE，从 NetBeans、Visual Studio Code 到 Vim 或 Emacs 都可以。
+- 熟悉 [Git][git] 和 [GitHub][github]。从技术上说这不是必需的，但会让你的开发过程轻松很多。
 
-To build your mod, run `gradlew build`. This will output a file in `build/libs` with the name `<archivesBaseName>-<version>.jar`. `<archivesBaseName>` and `<version>` are properties set by the `build.gradle` and default to the `mod_id` and `mod_version` values in the `gradle.properties` file, respectively; this can be changed in the `build.gradle` if desired. The resulting JAR file can then be placed in the `mods` folder of a NeoForge-enabled Minecraft setup, or uploaded to a mod distribution platform.
+## 设置工作区
 
-To run your mod in a test environment, you can either use the generated run configurations or use the associated tasks (e.g. `gradlew runClient`). This will launch Minecraft from the corresponding runs directory (e.g. `runs/client` or `runs/server`), along with any source sets specified. The default MDK includes the `main` source set, so any code written in `src/main/java` will be applied.
+- 前往 [Mod Generator][modgen] 网页，输入模组名称（也可以输入模组 ID）、包名、Minecraft 版本和 Gradle 插件（[ModDevGradle][mdg] 或 [NeoGradle][ng]），点击 “Download Mod Project”，然后解压下载的 ZIP 文件。
+- 打开你的 IDE 并导入 Gradle 项目。Eclipse 和 IntelliJ IDEA 会自动为你完成这一步。如果你的 IDE 不会自动导入，也可以通过终端命令 `gradlew` 来完成。
+    - 第一次执行时，Gradle 会下载 NeoForge 的所有依赖，包括 Minecraft 本身，并对它们进行反编译。这可能需要相当长的时间（取决于你的硬件和网络状况，最多可能需要一小时）。
+    - 每当你修改 Gradle 文件后，都需要重新加载 Gradle 更改，可以通过 IDE 中的 “Reload Gradle” 按钮完成，也可以再次使用终端命令 `gradlew`。
 
-### Server Testing
+## 自定义你的模组信息
 
-If you are running a dedicated server, whether through the run configuration or `gradlew runServer`, the server will shut down immediately. You will need to accept the Minecraft EULA by editing the `eula.txt` file in the run directory.
+模组的许多基础属性都可以在 `gradle.properties` 文件中修改，例如模组名称或模组版本。更多信息请参阅 `gradle.properties` 文件中的注释，或查看 [`gradle.properties` 文件的文档][properties]。
 
-Once accepted, the server will load and become available under `localhost` (or `127.0.0.1` by default). However, you will still not able to join, because the server will be put into online mode by default, which requires authentication (that the Dev player does not have). To fix this, stop your server again and set the `online-mode` property in the `server.properties` file to `false`. Now, start your server, and you should be able to connect.
+如果你还想进一步修改构建流程，可以编辑 `build.gradle` 和 `settings.gradle` 文件。NeoForge 提供的 Gradle 插件（[ModDevGradle][mdg] 或 [NeoGradle][ng]）提供了若干配置选项，其中一部分已经在构建脚本中以注释形式说明。
+
+:::caution
+只有在你清楚自己在做什么时才应编辑 `build.gradle` 和 `settings.gradle` 文件。所有基础属性都可以通过 `gradle.properties` 设置。
+:::
+
+## 构建并测试你的模组
+
+要构建你的模组，请运行 `gradlew build`。这会在 `build/libs` 中输出一个名为 `<archivesBaseName>-<version>.jar` 的文件。`<archivesBaseName>` 和 `<version>` 是由 `build.gradle` 设置的属性，默认分别对应 `gradle.properties` 文件中的 `mod_id` 和 `mod_version` 值；如果需要，也可以在 `build.gradle` 中更改它们。生成的 JAR 文件可以放入启用了 NeoForge 的 Minecraft 安装环境的 `mods` 文件夹中，也可以上传到模组分发平台。
+
+要在测试环境中运行你的模组，可以使用生成的运行配置，也可以使用对应任务（例如 `gradlew runClient`）。这会从相应的 runs 目录（例如 `runs/client` 或 `runs/server`）启动 Minecraft，并加载指定的源集。默认 MDK 包含 `main` 源集，因此写在 `src/main/java` 中的任何代码都会生效。
+
+### 服务器测试
+
+如果你运行的是专用服务器，无论是通过运行配置还是 `gradlew runServer`，服务器都会立即关闭。你需要编辑运行目录中的 `eula.txt` 文件来接受 Minecraft EULA。
+
+接受后，服务器会加载并可通过 `localhost`（或默认的 `127.0.0.1`）访问。不过你仍然无法加入，因为服务器默认会处于在线模式，需要进行身份验证（开发环境中的 Dev 玩家没有该验证）。要修复这个问题，请再次停止服务器，并将 `server.properties` 文件中的 `online-mode` 属性设置为 `false`。现在重新启动服务器，你应该就能连接了。
 
 :::tip
-You should always test your mod in a dedicated server environment. This includes [client-only mods][client], as these should not do anything when loaded on the server.
+你应始终在专用服务器环境中测试你的模组。这也包括[仅客户端模组][client]，因为它们在服务器上加载时不应执行任何操作。
 :::
 
 [client]: ../concepts/sides.md
@@ -53,7 +53,7 @@ You should always test your mod in a dedicated server environment. This includes
 [git]: https://www.git-scm.com/
 [github]: https://github.com/
 [intellij]: https://www.jetbrains.com/idea/
-[jdk]: https://learn.microsoft.com/en-us/java/openjdk/download#openjdk-21
+[jdk]: https://learn.microsoft.com/en-us/java/openjdk/download#openjdk-25
 [mdg]: https://github.com/neoforged/ModDevGradle
 [modgen]: https://neoforged.net/mod-generator/
 [ng]: https://github.com/neoforged/NeoGradle

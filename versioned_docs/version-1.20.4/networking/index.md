@@ -1,18 +1,18 @@
-# Networking
+# 网络通信 {#networking}
 
-Communication between servers and clients is the backbone of a successful mod implementation.
+服务器与客户端之间的通信是成功实现模组的基础。
 
-There are two primary goals in network communication:
+网络通信有两个主要目标：
 
-1. Making sure the client view is "in sync" with the server view
-    - The flower at coordinates (X, Y, Z) just grew
-2. Giving the client a way to tell the server that something has changed about the player
-    - the player pressed a key
+1. 确保客户端视图与服务器视图“同步”
+    - 坐标 (X, Y, Z) 处的花刚刚生长了
+2. 给客户端一种方式，告诉服务器玩家身上发生了某些变化
+    - 玩家按下了某个按键
 
-The most common way to accomplish these goals is to pass messages between the client and the server. These messages will usually be structured, containing data in a particular arrangement, for easy sending and receiving.
+完成这些目标最常见的方式是在客户端和服务器之间传递消息。这些消息通常是结构化的，以特定排列包含数据，便于发送和接收。
 
-There is a technique provided by NeoForge to facilitate communication mostly built on top of [netty][].
-This technique can be used by listening for the `RegisterPayloadHandlerEvent` event, and then registering a specific type of [payloads][], its reader, and its handler function to the registrar.
+NeoForge 提供了一种主要基于 [netty][] 构建的技术来促进通信。
+可以通过监听 `RegisterPayloadHandlerEvent` 事件来使用该技术，然后向 registrar 注册特定类型的 [payload][payloads]、其读取器以及处理函数。
 
-[netty]: https://netty.io "Netty Website"
-[payloads]: ./payload.md "Registering custom Payloads"
+[netty]: https://netty.io "Netty 网站"
+[payloads]: ./payload.md "注册自定义 Payload"

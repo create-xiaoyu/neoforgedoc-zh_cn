@@ -1,21 +1,21 @@
-# Custom Model Loaders
+# 自定义模型加载器 {#custom-model-loaders}
 
-A model is simply a shape. It can be a cube, a collection of cubes, a collection of triangles, or any other geometrical shape (or collection of geometrical shape). For most contexts, it is not relevant how a model is defined, as everything will end up as a `BakedModel` in memory anyway. As such, NeoForge adds the ability to register custom model loaders that can transform any model you want into a `BakedModel` for the game to use.
+模型只是一个形状。它可以是一个立方体、一组立方体、一组三角形，或任何其他几何形状（或几何形状集合）。对于大多数上下文来说，模型如何定义并不重要，因为一切最终都会作为 `BakedModel` 存在于内存中。因此，NeoForge 添加了注册自定义模型加载器的能力，它可以把你想要的任何模型转换为游戏使用的 `BakedModel`。
 
-The entry point for a block model remains the model JSON file. However, you can specify a `loader` field in the root of the JSON that will swap out the default loader for your own loader. A custom model loader may ignore all fields the default loader requires.
+方块模型的入口点仍然是模型 JSON 文件。不过，你可以在 JSON 根部指定 `loader` 字段，用你自己的加载器替换默认加载器。自定义模型加载器可以忽略默认加载器所需的所有字段。
 
-## Builtin Model Loaders
+## 内置模型加载器 {#builtin-model-loaders}
 
-Besides the default model loader, NeoForge offers several builtin loaders, each serving a different purpose.
+除了默认模型加载器之外，NeoForge 还提供了几个内置加载器，每个加载器都有不同用途。
 
-### Composite Model
+### 复合模型 {#composite-model}
 
-A composite model can be used to specify different model parts in the parent and only apply some of them in a child. This is best illustrated by an example. Consider the following parent model at `examplemod:example_composite_model`:
+复合模型可用于在父模型中指定不同模型部分，并在子模型中只应用其中一部分。这个概念最好通过示例说明。考虑以下位于 `examplemod:example_composite_model` 的父模型：
 
 ```json5
 {
     "loader": "neoforge:composite",
-    // Specify model parts.
+    // 指定模型部分。
     "children": {
         "part_1": {
             "parent": "examplemod:some_model_1"
@@ -25,18 +25,18 @@ A composite model can be used to specify different model parts in the parent and
         }
     },
     "visibility": {
-        // Disable part 2 by default.
+        // 默认禁用 part 2。
         "part_2": false
     }
 }
 ```
 
-Then, we can disable and enable individual parts in a child model of `examplemod:example_composite_model`:
+然后，我们可以在 `examplemod:example_composite_model` 的子模型中禁用和启用单独部分：
 
 ```json5
 {
     "parent": "examplemod:example_composite_model",
-    // Override visibility. If a part is missing, it will use the parent model's visibility value.
+    // 覆盖可见性。如果某个部分缺失，会使用父模型的可见性值。
     "visibility": {
         "part_1": false,
         "part_2": true
@@ -44,50 +44,50 @@ Then, we can disable and enable individual parts in a child model of `examplemod
 }
 ```
 
-To [datagen][modeldatagen] this model, use the custom loader class `CompositeModelBuilder`.
+若要对该模型进行 [datagen][modeldatagen]，请使用自定义加载器类 `CompositeModelBuilder`。
 
-### Dynamic Fluid Container Model
+### 动态流体容器模型 {#dynamic-fluid-container-model}
 
-The dynamic fluid container model, also called dynamic bucket model after its most common use case, is used for items that represent a fluid container (such as a bucket or a tank) and want to show the fluid within the model. This only works if there is a fixed amount of fluids (e.g. only lava and powder snow) that can be used, use a [`BlockEntityWithoutLevelRenderer`][bewlr] instead if the fluid is arbitrary.
+动态流体容器模型也会按其最常见的用例被称为动态桶模型。它用于表示流体容器（例如桶或储罐）的物品，并希望在模型中显示其中流体的场景。只有在可用流体数量固定（例如只有熔岩和细雪）时才适合使用它；如果流体是任意的，请改用 [`BlockEntityWithoutLevelRenderer`][bewlr]。
 
 ```json5
 {
     "loader": "neoforge:fluid_container",
-    // Required. Must be a valid fluid id.
+    // 必需。必须是有效的流体 id。
     "fluid": "minecraft:water",
-    // The loader generally expects two textures: base and fluid.
+    // 加载器通常期望两个纹理：base 和 fluid。
     "textures": {
-        // The base container texture, i.e. the equivalent of an empty bucket.
+        // 基础容器纹理，即空桶的等价物。
         "base": "examplemod:item/custom_container",
-        // The fluid texture, i.e. the equivalent of water in a bucket.
+        // 流体纹理，即桶中水的等价物。
         "fluid": "examplemod:item/custom_container_fluid"
     },
-    // Optional, defaults to false. Whether to flip the model upside down, for gaseous fluids.
+    // 可选，默认为 false。是否为气态流体将模型上下翻转。
     "flip_gas": true,
-    // Optional, defaults to true. Whether to have the cover act as the mask.
+    // 可选，默认为 true。是否让 cover 作为遮罩。
     "cover_is_mask": false,
-    // Optional, defaults to true. Whether to apply the fluid's luminosity to the item model.
+    // 可选，默认为 true。是否把流体亮度应用到物品模型。
     "apply_fluid_luminosity": false,
   }
 ```
 
-Very often, dynamic fluid container models will directly use the bucket model. This is done by specifying the `neoforge:item_bucket` parent model, like so:
+动态流体容器模型经常会直接使用桶模型。可以通过指定 `neoforge:item_bucket` 父模型来做到这一点，如下所示：
 
 ```json5
 {
     "loader": "neoforge:fluid_container",
     "parent": "neoforge:item/bucket",
-    // Replace with your own fluid.
+    // 替换为你自己的流体。
     "fluid": "minecraft:water"
-    // Optional properties here. Note that the textures are handled by the parent.
+    // 可选属性写在这里。注意纹理由父模型处理。
 }
 ```
 
-To [datagen][modeldatagen] this model, use the custom loader class `DynamicFluidContainerModelBuilder`. Be aware that for legacy support reasons, this class also provides a method to set the `apply_tint` property, which is no longer used.
+若要对该模型进行 [datagen][modeldatagen]，请使用自定义加载器类 `DynamicFluidContainerModelBuilder`。请注意，出于旧版兼容原因，该类也提供了一个用于设置 `apply_tint` 属性的方法，而该属性已不再使用。
 
-### Elements Model
+### 元素模型 {#elements-model}
 
-An elements model consists of block model [elements][elements] and an optional [root transform][transform]. Intended mainly for usage outside regular model rendering, for example within a [BER][ber].
+元素模型由方块模型[元素][elements]和一个可选[根变换][transform]组成。它主要用于常规模型渲染之外的用途，例如在 [BER][ber] 中使用。
 
 ```json5
 {
@@ -97,9 +97,9 @@ An elements model consists of block model [elements][elements] and an optional [
 }
 ```
 
-### Empty Model
+### 空模型 {#empty-model}
 
-An empty model just renders nothing at all.
+空模型完全不渲染任何内容。
 
 ```json5
 {
@@ -107,12 +107,12 @@ An empty model just renders nothing at all.
 }
 ```
 
-### Item Layer Model
+### 物品层模型 {#item-layer-model}
 
-Item layer models are a variant of the standard `item/generated` model that offer the following additional features:
+物品层模型是标准 `item/generated` 模型的变体，提供以下额外功能：
 
-- Unlimited amount of layers (instead of the default 5)
-- Per-layer [render types][rendertype]
+- 无限数量的层（而不是默认 5 层）
+- 每层单独的[渲染类型][rendertype]
 
 ```json5
 {
@@ -126,62 +126,62 @@ Item layer models are a variant of the standard `item/generated` model that offe
         "layer5": "...",
     },
     "render_types": {
-        // Map render types to layer numbers. For example, layers 0, 2 and 4 will use cutout.
+        // 将渲染类型映射到层编号。例如，层 0、2 和 4 将使用 cutout。
         "minecraft:cutout": [0, 2, 4],
         "minecraft:cutout_mipped": [1, 3],
         "minecraft:translucent": [5]
     },
-    // other stuff the default loader allows here
+    // 其他默认加载器允许的内容写在这里
 }
 ```
 
-To [datagen][modeldatagen] this model, use the custom loader class `ItemLayerModelBuilder`.
+若要对该模型进行 [datagen][modeldatagen]，请使用自定义加载器类 `ItemLayerModelBuilder`。
 
-### OBJ Model
+### OBJ 模型 {#obj-model}
 
-The OBJ model loader allows you to use Wavefront `.obj` 3D models in the game, allowing for arbitrary shapes (including triangles, circles, etc.) to be included in a model. The `.obj` model must be placed in the `models` folder (or a subfolder thereof), and a `.mtl` file with the same name must be provided (or set manually), so for example, an OBJ model at `models/block/example.obj` must have a corresponding MTL file at `models/block/example.mtl`.
+OBJ 模型加载器允许你在游戏中使用 Wavefront `.obj` 3D 模型，从而允许模型包含任意形状（包括三角形、圆等）。`.obj` 模型必须放在 `models` 文件夹（或其子文件夹）中，并且必须提供同名 `.mtl` 文件（或手动设置），因此，例如位于 `models/block/example.obj` 的 OBJ 模型必须拥有对应的 MTL 文件 `models/block/example.mtl`。
 
 ```json5
 {
     "loader": "neoforge:obj",
-    // Required. Reference to the model file. Note that this is relative to the namespace root, not the model folder.
+    // 必需。对模型文件的引用。注意它相对于命名空间根目录，而不是 model 文件夹。
     "model": "examplemod:models/example.obj",
-    // Normally, .mtl files must be put into the same location as the .obj file, with only the file ending differing.
-    // This will cause the loader to automatically pick them up. However, you can also set the location
-    // of the .mtl file manually if needed.
+    // 通常，.mtl 文件必须放在与 .obj 文件相同的位置，只是文件结尾不同。
+    // 这会让加载器自动拾取它们。不过，如果需要，你也可以手动设置
+    // .mtl 文件的位置。
     "mtl_override": "examplemod:models/example_other_name.mtl",
-    // These textures can be referenced in the .mtl file as #texture0, #particle, etc.
-    // This usually requires manual editing of the .mtl file.
+    // 这些纹理可以在 .mtl 文件中作为 #texture0、#particle 等引用。
+    // 这通常需要手动编辑 .mtl 文件。
     "textures": {
         "texture0": "minecraft:block/cobblestone",
         "particle": "minecraft:block/stone"
     },
-    // Enable or disable automatic culling of the model. Optional, defaults to true.
+    // 启用或禁用模型的自动剔除。可选，默认为 true。
     "automatic_culling": false,
-    // Whether to shade the model or not. Optional, defaults to true.
+    // 是否为模型应用阴影。可选，默认为 true。
     "shade_quads": false,
-    // Some modeling programs will assume V=0 to be bottom instead of the top. This property flips the Vs upside-down.
-    // Optional, defaults to false.
+    // 一些建模程序会假设 V=0 是底部而不是顶部。此属性会把 V 上下翻转。
+    // 可选，默认为 false。
     "flip_v": true,
-    // Whether to enable emissivity or not. Optional, defaults to true.
+    // 是否启用自发光。可选，默认为 true。
     "emissive_ambient": false
 }
 ```
 
-To [datagen][modeldatagen] this model, use the custom loader class `ObjModelBuilder`.
+若要对该模型进行 [datagen][modeldatagen]，请使用自定义加载器类 `ObjModelBuilder`。
 
-### Separate Transforms Model
+### 分离变换模型 {#separate-transforms-model}
 
-A separate transforms model can be used to switch between different models based on the perspective. The perspectives are the same as for the `display` block in a [normal model][model]. This works by specifying a base model (as a fallback) and then specifying per-perspective override models. Note that each of these can be fully-fledged models if you so desire, but it is usually easiest to just refer to another model by using a child model of that model, like so:
+分离变换模型可用于根据视角在不同模型之间切换。视角与[普通模型][model]中 `display` 块的视角相同。它的工作方式是指定一个基础模型（作为回退），然后按视角指定覆盖模型。注意，如果你愿意，这些模型中的每一个都可以是完整模型；但通常最简单的做法是通过使用某个模型的子模型来引用另一个模型，如下所示：
 
 ```json5
 {
     "loader": "neoforge:separate_transforms",
-    // Use the cobblestone model normally.
+    // 通常使用圆石模型。
     "base": {
         "parent": "minecraft:block/cobblestone"
     },
-    // Use the stone model only when dropped.
+    // 仅在掉落时使用石头模型。
     "perspectives": {
         "ground": {
             "parent": "minecraft:block/stone"
@@ -190,85 +190,85 @@ A separate transforms model can be used to switch between different models based
 }
 ```
 
-To [datagen][modeldatagen] this model, use the custom loader class `SeparateTransformsModelBuilder`.
+若要对该模型进行 [datagen][modeldatagen]，请使用自定义加载器类 `SeparateTransformsModelBuilder`。
 
-## Creating Custom Model Loaders
+## 创建自定义模型加载器 {#creating-custom-model-loaders}
 
-To create your own model loader, you need three classes, plus an event handler:
+要创建你自己的模型加载器，需要三个类和一个事件处理器：
 
-- A geometry loader class
-- A geometry class
-- A dynamic [baked model][bakedmodel] class
-- A [client-side][sides] [event handler][event] for `ModelEvent.RegisterGeometryLoaders` that registers the geometry loader
+- 几何加载器类
+- 几何类
+- 动态[已烘焙模型][bakedmodel]类
+- 一个面向 `ModelEvent.RegisterGeometryLoaders` 的[客户端][sides][事件处理器][event]，用于注册几何加载器
 
-To illustrate how these classes are connected, we will follow a model being loaded:
+为了说明这些类之间如何连接，我们将跟随一个模型被加载的流程：
 
-- During model loading, a model JSON with the `loader` property set to your loader is passed to your geometry loader. The geometry loader then reads the model JSON and returns a geometry object using the model JSON's properties.
-- During model baking, the geometry is baked, returning a dynamic baked model.
-- During model rendering, the dynamic baked model is used for rendering.
+- 在模型加载期间，一个 `loader` 属性设为你的加载器的模型 JSON 会被传给你的几何加载器。几何加载器随后读取模型 JSON，并使用模型 JSON 的属性返回一个几何对象。
+- 在模型烘焙期间，几何体会被烘焙，返回一个动态已烘焙模型。
+- 在模型渲染期间，动态已烘焙模型用于渲染。
 
-Let's illustrate this further through a basic class setup. The geometry loader class is named `MyGeometryLoader`, the geometry class is named `MyGeometry`, and the dynamic baked model class is named `MyDynamicModel`:
+下面通过一个基础类设置进一步说明。几何加载器类名为 `MyGeometryLoader`，几何类名为 `MyGeometry`，动态已烘焙模型类名为 `MyDynamicModel`：
 
 ```java
 public class MyGeometryLoader implements IGeometryLoader<MyGeometry> {
-    // It is highly recommended to use a singleton pattern for geometry loaders, as all models can be loaded through one loader.
+    // 强烈建议几何加载器使用单例模式，因为所有模型都可以通过一个加载器加载。
     public static final MyGeometryLoader INSTANCE = new MyGeometryLoader();
-    // The id we will use to register this loader. Also used in the loader datagen class.
+    // 我们将用于注册该加载器的 id。也会在加载器 datagen 类中使用。
     public static final ResourceLocation ID = new ResourceLocation("examplemod", "my_custom_loader");
     
-    // In accordance with the singleton pattern, make the constructor private.        
+    // 按照单例模式，让构造器为 private。
     private MyGeometryLoader() {}
     
     @Override
     public MyGeometry read(JsonObject jsonObject, JsonDeserializationContext context) throws JsonParseException {
-        // Use the given JsonObject and, if needed, the JsonDeserializationContext to get properties from the model JSON.
-        // The MyGeometry constructor may have constructor parameters (see below).
+        // 使用给定的 JsonObject，并在需要时使用 JsonDeserializationContext，从模型 JSON 获取属性。
+        // MyGeometry 构造器可以有构造参数（见下文）。
         return new MyGeometry();
     }
 }
 
 public class MyGeometry implements IUnbakedGeometry<MyGeometry> {
-    // The constructor may have any parameters you need, and store them in fields for further usage below.
-    // If the constructor has parameters, the constructor call in MyGeometryLoader#read must match them.
+    // 构造器可以有任何你需要的参数，并把它们存入字段供下方使用。
+    // 如果构造器有参数，MyGeometryLoader#read 中的构造器调用必须与之匹配。
     public MyGeometry() {}
 
-    // Method responsible for model baking, returning our dynamic model. Parameters in this method are:
-    // - The geometry baking context. Contains many properties that we will pass into the model, e.g. light and ao values.
-    // - The model baker. Can be used for baking sub-models.
-    // - The sprite getter. Maps materials (= texture variables) to TextureAtlasSprites. Materials can be obtained from the context.
-    //   For example, to get a model's particle texture, call spriteGetter.apply(context.getMaterial("particle"));
-    // - The model state. This holds the properties from the blockstate file, e.g. rotations and the uvlock boolean.
-    // - The item overrides. This is the code representation of an "overrides" block in an item model.
-    // - The resource location of the model.
+    // 负责模型烘焙的方法，返回我们的动态模型。该方法中的参数包括：
+    // - 几何烘焙上下文。包含许多我们会传入模型的属性，例如 light 和 ao 值。
+    // - 模型烘焙器。可用于烘焙子模型。
+    // - sprite getter。将 material（= 纹理变量）映射到 TextureAtlasSprite。Material 可以从上下文获取。
+    //   例如，要获取模型的粒子纹理，调用 spriteGetter.apply(context.getMaterial("particle"));
+    // - 模型状态。它持有来自方块状态文件的属性，例如旋转和 uvlock boolean。
+    // - 物品覆盖。这是物品模型中 "overrides" 块的代码表示。
+    // - 模型的资源位置。
     @Override
     public BakedModel bake(IGeometryBakingContext context, ModelBaker baker, Function<Material, TextureAtlasSprite> spriteGetter, ModelState modelState, ItemOverrides overrides, ResourceLocation modelLocation) {
-        // See info on the parameters below.
+        // 见下方关于参数的说明。
         return new MyDynamicModel(context.useAmbientOcclusion(), context.isGui3d(), context.useBlockLight(),
             spriteGetter.apply(context.getMaterial("particle")), overrides);
     }
 
-    // Method responsible for correctly resolving parent properties. Required if this model loads any nested models or reuses the vanilla loader on itself (see below).
+    // 负责正确解析父属性的方法。如果此模型加载任何嵌套模型，或在自身上复用原版加载器（见下文），则需要它。
     @Override
     public void resolveParents(Function<ResourceLocation, UnbakedModel> modelGetter, IGeometryBakingContext context) {
         // UnbakedModel#resolveParents
     }
 }
 
-// BakedModelWrapper can be used as well to return default values for most methods, allowing you to only override what actually needs to be overridden.
+// 也可以使用 BakedModelWrapper 来返回大多数方法的默认值，让你只重写真正需要重写的内容。
 public class MyDynamicModel implements IDynamicBakedModel {
-    // Material of the missing texture. Its sprite can be used as a fallback when needed.
+    // 缺失纹理的 Material。需要时可以把它的 sprite 作为回退。
     private static final Material MISSING_TEXTURE = 
         new Material(TextureAtlas.LOCATION_BLOCKS, MissingTextureAtlasSprite.getLocation());
 
-    // Attributes for use in the methods below. Optional, the methods may also use constant values if applicable.
+    // 在下方方法中使用的属性。可选；如果适用，这些方法也可以使用常量值。
     private final boolean useAmbientOcclusion;
     private final boolean isGui3d;
     private final boolean usesBlockLight;
     private final TextureAtlasSprite particle;
     private final ItemOverrides overrides;
 
-    // The constructor does not require any parameters other than the ones for instantiating the final fields.
-    // It may specify any additional parameters to store in fields you deem necessary for your model to work.
+    // 构造器除了实例化 final 字段所需参数外，不需要其他参数。
+    // 你可以指定任何额外参数并存入字段，只要你认为模型工作需要它们。
     public MyDynamicModel(boolean useAmbientOcclusion, boolean isGui3d, boolean usesBlockLight, TextureAtlasSprite particle, ItemOverrides overrides) {
         this.useAmbientOcclusion = useAmbientOcclusion;
         this.isGui3d = isGui3d;
@@ -277,7 +277,7 @@ public class MyDynamicModel implements IDynamicBakedModel {
         this.overrides = overrides;
     }
 
-    // Use our attributes. Refer to the article on baked models for more information on the method's effects.
+    // 使用我们的属性。更多关于该方法效果的信息，请参阅已烘焙模型文章。
     @Override
     public boolean useAmbientOcclusion() {
         return useAmbientOcclusion;
@@ -295,99 +295,99 @@ public class MyDynamicModel implements IDynamicBakedModel {
 
     @Override
     public TextureAtlasSprite getParticleIcon() {
-        // Return MISSING_TEXTURE.sprite() if you don't need a particle, e.g. when in an item model context.
+        // 如果不需要粒子，例如处于物品模型上下文中，可以返回 MISSING_TEXTURE.sprite()。
         return particle;
     }
 
     @Override
     public ItemOverrides getOverrides() {
-        // Return ItemOverrides.EMPTY when in a block model context.
+        // 在方块模型上下文中返回 ItemOverrides.EMPTY。
         return overrides;
     }
 
-    // Override this to true if you want to use a custom block entity renderer instead of the default renderer.
+    // 如果你想使用自定义方块实体渲染器而不是默认渲染器，把它重写为 true。
     @Override
     public boolean isCustomRenderer() {
         return false;
     }
 
-    // This is where the magic happens. Return a list of the quads to render here. Parameters are:
-    // - The blockstate being rendered. May be null if rendering an item.
-    // - The side being culled against. May be null, which means quads that cannot be occluded should be returned.
-    // - A client-bound random source you can use for randomizing stuff.
-    // - The extra data to use. Originates from a block entity (if present), or from BakedModel#getModelData().
-    // - The render type for which quads are being requested.
-    // NOTE: This may be called many times in quick succession, up to several times per block.
-    // This should be as fast as possible and use caching wherever applicable.
+    // 魔法发生的地方。在这里返回要渲染的四边形列表。参数包括：
+    // - 正在渲染的方块状态。如果渲染物品，可能为 null。
+    // - 被剔除方向所针对的面。可能为 null，这意味着应返回无法被遮挡的四边形。
+    // - 可用于随机化内容的客户端随机源。
+    // - 要使用的额外数据。来源于方块实体（如果存在），或来源于 BakedModel#getModelData()。
+    // - 正在请求四边形的渲染类型。
+    // 注意：它可能在很短时间内被调用很多次，每个方块可达数次。
+    // 这里应尽可能快，并在适用时使用缓存。
     @Override
     public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side, RandomSource rand, ModelData extraData, @Nullable RenderType renderType) {
         List<BakedQuad> quads = new ArrayList<>();
-        // add elements to the quads list as needed here
+        // 按需向 quads 列表添加元素
         return quads;
     }
 }
 ```
 
-When all is done, don't forget to actually register your loader, otherwise all the work will have been for nothing:
+完成所有内容后，别忘了真正注册你的加载器，否则所有工作都会白费：
 
 ```java
-@SubscribeEvent // on the mod event bus only on the physical client
+@SubscribeEvent // 仅在物理客户端上的模组事件总线上
 public static void registerGeometryLoaders(ModelEvent.RegisterGeometryLoaders event) {
     event.register(MyGeometryLoader.ID, MyGeometryLoader.INSTANCE);
 }
 ```
 
-### Datagen
+### Datagen {#datagen}
 
-Of course, we can also [datagen] our models. To do so, we need a class that extends `CustomLoaderBuilder`:
+当然，我们也可以对模型进行 [datagen]。为此，需要一个扩展 `CustomLoaderBuilder` 的类：
 
 ```java
-// This assumes a block model. Use ItemModelBuilder as the generic parameter instead 
-// if you're making a custom item model.
+// 这里假设是方块模型。如果你在制作自定义物品模型，
+// 则使用 ItemModelBuilder 作为泛型参数。
 public class MyLoaderBuilder extends CustomLoaderBuilder<BlockModelBuilder> {
     public MyLoaderBuilder(BlockModelBuilder parent, ExistingFileHelper existingFileHelper) {
         super(
-            // Your model loader's id.
+            // 你的模型加载器 id。
             MyGeometryLoader.ID,
-            // The parent builder we use. This is always the first constructor parameter.
+            // 我们使用的父构建器。这始终是第一个构造器参数。
             parent,
-            // The existing file helper we use. This is always the second constructor parameter.
+            // 我们使用的 existing file helper。这始终是第二个构造器参数。
             existingFileHelper,
-            // Whether the loader allows inline vanilla elements as a fallback if the loader is absent.
+            // 如果加载器不存在，是否允许把内联原版元素作为回退。
             false
         );
     }
     
-    // Add fields and setters for the fields here. The fields can then be used below.
+    // 在这里添加字段以及这些字段的 setter。随后这些字段可以在下方使用。
     
-    // Serialize the model to JSON.
+    // 将模型序列化为 JSON。
     @Override
     public JsonObject toJson(JsonObject json) {
-        // Add your fields to the given JsonObject.
-        // Then call super, which adds the loader property and some other things.
+        // 把你的字段添加到给定 JsonObject 中。
+        // 然后调用 super，它会添加 loader 属性和其他一些内容。
         return super.toJson(json);
     }
 }
 ```
 
-To use this loader builder, do the following during block (or item) [model datagen][modeldatagen]:
+要使用该加载器构建器，请在方块（或物品）[模型 datagen][modeldatagen]期间执行以下操作：
 
 ```java
-// This assumes a BlockStateProvider. Use getBuilder("my_cool_block") directly in an ItemModelProvider.
-// The parameter for customLoader() is a BiFunction. The parameters of the BiFunction
-// are the result of the getBuilder() call and the provider's ExistingFileHelper.
+// 这里假设是 BlockStateProvider。在 ItemModelProvider 中可直接使用 getBuilder("my_cool_block")。
+// customLoader() 的参数是一个 BiFunction。该 BiFunction 的参数
+// 是 getBuilder() 调用的结果和 provider 的 ExistingFileHelper。
 MyLoaderBuilder loaderBuilder = models().getBuilder("my_cool_block").customLoader(MyLoaderBuilder::new);
 ```
 
-Then, call your field setters on the `loaderBuilder`.
+然后，在 `loaderBuilder` 上调用你的字段 setter。
 
-#### Visibility
+#### 可见性 {#visibility}
 
-The default implementation of `CustomLoaderBuilder` holds methods for applying visibility. You may choose to use or ignore the `visibility` property in your model loader. Currently, only the [composite model loader][composite] makes use of this property.
+`CustomLoaderBuilder` 的默认实现持有用于应用可见性的方法。你可以选择在模型加载器中使用或忽略 `visibility` 属性。目前，只有[复合模型加载器][composite]会使用该属性。
 
-### Reusing the Default Model Loader
+### 复用默认模型加载器 {#reusing-the-default-model-loader}
 
-In some contexts, it makes sense to reuse the vanilla model loader and just building your model logic on top of that instead of outright replacing it. We can do so using a neat trick: In the model loader, we simply remove the `loader` property and send it back to the model deserializer, tricking it into thinking that it is a regular model now. We then pass it to the geometry, bake the model geometry there (like the default geometry handler would) and pass it along to the dynamic model, where we can then use the model's quads in whatever way we want:
+在某些上下文中，复用原版模型加载器并把你的模型逻辑构建在它之上，比直接替换它更合理。我们可以用一个小技巧做到这一点：在模型加载器中，简单移除 `loader` 属性，然后把它传回模型反序列化器，让它以为这是一个普通模型。随后我们把它传给几何体，在那里烘焙模型几何体（就像默认几何处理器会做的那样），并把它交给动态模型；接着我们就可以按需要使用该模型的四边形：
 
 ```java
 public class MyGeometryLoader implements IGeometryLoader<MyGeometry> {
@@ -398,10 +398,10 @@ public class MyGeometryLoader implements IGeometryLoader<MyGeometry> {
     
     @Override
     public MyGeometry read(JsonObject jsonObject, JsonDeserializationContext context) throws JsonParseException {
-        // Trick the deserializer into thinking this is a normal model by removing the loader field and then passing it back into the deserializer.
+        // 通过移除 loader 字段并把它传回反序列化器，诱导反序列化器认为这是一个普通模型。
         jsonObject.remove("loader");
         BlockModel base = context.deserialize(jsonObject, BlockModel.class);
-        // other stuff here if needed
+        // 如果需要，其他内容写在这里
         return new MyGeometry(base);
     }
 }
@@ -409,7 +409,7 @@ public class MyGeometryLoader implements IGeometryLoader<MyGeometry> {
 public class MyGeometry implements IUnbakedGeometry<MyGeometry> {
     private final BlockModel base;
 
-    // Store the block model for usage below.            
+    // 存储方块模型，供下方使用。
     public MyGeometry(BlockModel base) {
         this.base = base;
     }
@@ -417,7 +417,7 @@ public class MyGeometry implements IUnbakedGeometry<MyGeometry> {
     @Override
     public BakedModel bake(IGeometryBakingContext context, ModelBaker baker, Function<Material, TextureAtlasSprite> spriteGetter, ModelState modelState, ItemOverrides overrides, ResourceLocation modelLocation) {
         BakedModel bakedBase = new ElementsModel(base.getElements()).bake(context, baker, spriteGetter, modelState, overrides, modelLocation);
-        return new MyDynamicModel(bakedBase, /* other parameters here */);
+        return new MyDynamicModel(bakedBase, /* 其他参数写在这里 */);
     }
 
     @Override
@@ -428,25 +428,25 @@ public class MyGeometry implements IUnbakedGeometry<MyGeometry> {
 
 public class MyDynamicModel implements IDynamicBakedModel {
     private final BakedModel base;
-    // other fields here
+    // 其他字段写在这里
 
-    public MyDynamicModel(BakedModel base, /* other parameters here */) {
+    public MyDynamicModel(BakedModel base, /* 其他参数写在这里 */) {
         this.base = base;
-        // set other fields here
+        // 在这里设置其他字段
     }
 
-    // other override methods here
+    // 其他重写方法写在这里
 
     @Override
     public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side, RandomSource rand, ModelData extraData, @Nullable RenderType renderType) {
         List<BakedQuad> quads = new ArrayList<>();
-        // Add the base model's quads. Can also do something different with the quads here, depending on what you need.
+        // 添加基础模型的四边形。也可以按你的需要在这里用其他方式处理这些四边形。
         quads.addAll(base.getQuads(state, side, rand, extraData, renderType));
-        // add other elements to the quads list as needed here
+        // 按需向 quads 列表添加其他元素
         return quads;
     }
     
-    // Apply the base model's transforms to our model as well.
+    // 也把基础模型的变换应用到我们的模型上。
     @Override
     public BakedModel applyTransform(ItemDisplayContext transformType, PoseStack poseStack, boolean applyLeftHandTransform) {
         return base.applyTransform(transformType, poseStack, applyLeftHandTransform);

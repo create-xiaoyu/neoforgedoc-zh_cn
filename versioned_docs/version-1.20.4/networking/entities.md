@@ -1,29 +1,29 @@
-# Entities
+# 实体 {#entities}
 
-In addition to regular network messages, there are various other systems provided to handle synchronizing entity data.
+除了常规网络消息之外，还提供了多种其他系统来处理实体数据同步。
 
-## Spawn Data
-Since 1.20.2 Mojang introduced the concept of Bundle packets, which are used to send entity spawn packets together.
-This allows for more data to be sent with the spawn packet, and for that data to be sent more efficiently.
+## 生成数据 {#spawn-data}
 
-You can add extra data to the spawn packet NeoForge sends by implementing the following interface.
+自 1.20.2 起，Mojang 引入了 Bundle 数据包的概念，用于一起发送实体生成数据包。这允许在生成数据包中发送更多数据，并更高效地发送这些数据。
+
+可以通过实现下面的接口，向 NeoForge 发送的生成数据包添加额外数据。
 
 ### IEntityWithComplexSpawn
-If your entity has data that is needed on the client, but does not change over time, then it can be added to the entity spawn packet using this interface. `#writeSpawnData` and `#readSpawnData` control how the data should be encoded to/decoded from the network buffer.
-Alternatively you can override the method `sendPairingData(...)` which is called when the entity is paired with a client. This method is called on the server, and can be used to send additional payloads to the client within the same bundle as the spawn packet.
 
-## Dynamic Data
-### Data Parameters
+如果你的实体有客户端需要、但不会随时间变化的数据，那么可以使用此接口将其添加到实体生成数据包中。`#writeSpawnData` 和 `#readSpawnData` 控制数据应如何编码到网络缓冲区以及如何从中解码。或者，你也可以重写 `sendPairingData(...)` 方法；该方法会在实体与客户端配对时调用。此方法在服务端调用，可用于在与生成数据包相同的 bundle 中向客户端发送额外 payload。
 
-This is the main vanilla system for synchronizing entity data from the server to the client. As such, a number of vanilla examples are available to refer to.
+## 动态数据 {#dynamic-data}
 
-Firstly, you need a `EntityDataAccessor<T>` for the data you wish to keep synchronized. This should be stored as a `static final` field in your entity class, obtained by calling `SynchedEntityData#defineId` and passing the entity class and a serializer for that type of data. The available serializer implementations can be found as static constants within the `EntityDataSerializers` class.
+### 数据参数 {#data-parameters}
+
+这是原版用于从服务端向客户端同步实体数据的主要系统。因此，可以参考许多原版示例。
+
+首先，你需要为希望保持同步的数据准备一个 `EntityDataAccessor<T>`。它应作为 `static final` 字段存储在你的实体类中，通过调用 `SynchedEntityData#defineId` 并传入实体类和该数据类型的序列化器获得。可用的序列化器实现在 `EntityDataSerializers` 类中以静态常量形式提供。
 
 :::caution
-You should __only__ create data parameters for your own entities, _within that entity's class_.
-Adding parameters to entities you do not control can cause the IDs used to send that data over the network to become desynchronized, causing difficult to debug crashes.
+你应当__只__为自己的实体创建数据参数，并且要在_该实体的类内部_创建。向你无法控制的实体添加参数可能会导致用于通过网络发送该数据的 ID 不同步，从而造成难以调试的崩溃。
 :::
 
-Then, override `Entity#defineSynchedData` and call `this.entityData.define(...)` for each of your data parameters, passing the parameter and an initial value to use. Remember to always call the `super` method first!
+然后，重写 `Entity#defineSynchedData`，并为每个数据参数调用 `this.entityData.define(...)`，传入参数和要使用的初始值。记得始终先调用 `super` 方法！
 
-You can then get and set these values via your entity's `entityData` instance. Changes made will be synchronized to the client automatically.
+随后，你可以通过实体的 `entityData` 实例获取和设置这些值。做出的更改会自动同步到客户端。

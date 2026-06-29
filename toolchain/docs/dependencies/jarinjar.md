@@ -1,40 +1,40 @@
 # Jar-in-Jar
 
-Jar-in-Jar is a way to load dependencies for mods from within the jars of the mods. To accomplish this, Jar-in-Jar generates a metadata json within `META-INF/jarjar/metadata.json` on build containing the artifacts to load from within the jar.
+Jar-in-Jar 是一种从模组自身 jar 内部加载模组依赖的方式。为实现这一点，Jar-in-Jar 会在构建时于 `META-INF/jarjar/metadata.json` 中生成一个元数据 json，其中包含要从 jar 内部加载的 artifact。
 
-Jar-in-Jar is a completely optional system. This will include all dependencies from the `jarJar` configuration into the `jarJar` task.
+Jar-in-Jar 是完全可选的系统。它会将 `jarJar` 配置中的所有依赖包含进 `jarJar` 任务。
 
-## Adding Dependencies
+## 添加依赖 {#adding-dependencies}
 
-You can add dependencies to be included inside your jar using the `jarJar` configuration. Jar-in-Jar is a negotiation system, and by default, will create and include the highest version from the `prefer` version.
+你可以使用 `jarJar` 配置添加要包含在你的 jar 内部的依赖。Jar-in-Jar 是一个协商系统，默认会从 `prefer` 版本创建并包含最高版本。
 
 ```gradle
-// In build.gradle
+// 在 build.gradle 中
 dependencies {
-    // Compiles against and includes the supported version of examplelib
-    //   from 2.0 (inclusive)
+    // 针对 examplelib 的受支持版本编译并包含它
+    //   从 2.0（含）开始
     jarJar(implementation(group: 'com.example', name: 'examplelib')) {
         version {
-            // Version used in your workspace and bundled in mod jar
+            // 在你的工作区中使用并打包进模组 jar 的版本
             prefer '2.0'
         }
     }
 }
 ```
 
-If your library should only work between an exact version range rather than the preferred version to whatever the highest version there is, you can configure `strictly` to a range your mod is compatible with:
+如果你的库只应在精确版本范围内工作，而不是从首选版本到可用最高版本之间都工作，可以将 `strictly` 配置为你的模组兼容的范围：
 
 ```gradle
-// In build.gradle
+// 在 build.gradle 中
 dependencies {
-    // Compiles against the highest supported version of examplelib
-    //   between 2.0 (inclusive) and 3.0 (exclusive)
+    // 针对 examplelib 的最高受支持版本编译
+    //   范围为 2.0（含）到 3.0（不含）
     jarJar(implementation(group: 'com.example', name: 'examplelib') {
         version {
-            // Sets the supported version of examplelib
-            //   between 2.0 (inclusive) and 3.0 (exclusive)
+            // 设置 examplelib 的受支持版本
+            //   范围为 2.0（含）到 3.0（不含）
             strictly '[2.0,3.0)'
-            // Version used in your workspace and bundled in mod jar
+            // 在你的工作区中使用并打包进模组 jar 的版本
             prefer '2.8.0'
         }
     }

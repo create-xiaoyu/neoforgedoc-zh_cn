@@ -1,80 +1,80 @@
-# Advancements
+# 进度
 
-Advancements are quest-like tasks that can be achieved by the player. Advancements are awarded based on advancement criteria, and can run behavior when completed.
+进度是类似任务的目标，玩家可以完成它们。进度会基于进度条件授予，并可在完成时运行行为。
 
-A new advancement can be added by creating a JSON file in your namespace's `advancement` subfolder. So for example, if we want to add an advancement named `example_name` for a mod with the mod id `examplemod`, it will be located at `data/examplemod/advancement/example_name.json`. An advancement's ID will be relative to the `advancement` directory, so for our example, it would be `examplemod:example_name`. Any name can be chosen, and the advancement will automatically be picked up by the game. Java code is only necessary if you want to add new criteria or trigger a certain criterion from code (see below).
+可以通过在你命名空间的 `advancement` 子文件夹中创建 JSON 文件来添加新进度。例如，如果我们想为 mod id 为 `examplemod` 的 mod 添加名为 `example_name` 的进度，它会位于 `data/examplemod/advancement/example_name.json`。进度的 ID 会相对于 `advancement` 目录，因此在我们的示例中是 `examplemod:example_name`。名称可以任意选择，游戏会自动拾取该进度。只有当你想添加新条件，或从代码触发某个条件时，才需要 Java 代码（见下文）。
 
-## Specification
+## 规范
 
-An advancement JSON file may contain the following entries:
+进度 JSON 文件可以包含以下条目：
 
-- `parent`: The parent advancement ID of this advancement. Circular references will be detected and cause a loading failure. Optional; if absent, this advancement will be considered a root advancement. Root advancements are advancements that have no parent set. They will be the root of their [advancement tree][tree].
-- `display`: The object holding several properties used for display of the advancement in the advancement GUI. Optional; if absent, this advancement will be invisible, but can still be triggered.
-    - `icon`: A [JSON representation of an item stack][itemstackjson].
-    - `title`: A [text component][text] to use as the advancement's title.
-    - `description`: A [text component][text] to use as the advancement's description.
-    - `frame`: The frame type of the advancement. Accepts `challenge`, `goal` and `task`. Optional, defaults to `task`.
-    - `background`: The texture to use for the tree background. This is relative to the `textures` directory, i.e. the `textures/` folder prefix should not be included. Optional, defaults to the missing texture. Only effective on root advancements.
-    - `show_toast`: Whether to show a toast in the top right corner on completion. Optional, defaults to true.
-    - `announce_to_chat`: Whether to announce advancement completion in the chat. Optional, defaults to true.
-    - `hidden`: Whether to hide this advancement and all children from the advancement GUI until it is completed. Has no effect on root advancements themselves, but still hides all of their children. Optional, defaults to false.
-- `criteria`: A map of criteria this advancement should track. Every criterion is identified by its map key. A list of criteria triggers added by Minecraft can be found in the `CriteriaTriggers` class, and the JSON specifications can be found on the [Minecraft Wiki][triggers]. For implementing your own criteria or triggering criteria from code, see below.
-- `requirements`: A list of lists that determine what criteria are required. This is a list of OR lists that are ANDed together, or in other words, every sublist must have at least one criterion matching. Optional, defaults to all criteria being required.
-- `rewards`: An object representing the rewards to grant when this advancement is completed. Optional, all values of the object are also optional.
-    - `experience`: The amount of experience to award to the player.
-    - `recipes`: A list of [recipe] IDs to unlock.
-    - `loot`: A list of [loot tables][loottable] to roll and give to the player.
-    - `function`: A [function] to run. If you want to run multiple functions, create a wrapper function that runs all other functions.
-- `sends_telemetry_event`: Determines whether telemetry data should be collected when this advancement is completed or not. Only actually does anything if in the `minecraft` namespace. Optional, defaults to false.
-- `neoforge:conditions`: NeoForge-added. A list of [conditions] that must be passed for the advancement to be loaded. Optional.
+- `parent`：此进度的父进度 ID。循环引用会被检测出来并导致加载失败。可选；如果缺失，此进度会被视为根进度。根进度是不设置父级的进度。它们会成为其[进度树][tree]的根。
+- `display`：保存多个用于在进度 GUI 中显示进度的属性的对象。可选；如果缺失，此进度不可见，但仍可被触发。
+    - `icon`：[物品堆叠的 JSON 表示][itemstackjson]。
+    - `title`：用作进度标题的[文本 component][text]。
+    - `description`：用作进度描述的[文本 component][text]。
+    - `frame`：进度的边框类型。接受 `challenge`、`goal` 和 `task`。可选，默认为 `task`。
+    - `background`：树背景使用的纹理。它相对于 `textures` 目录，也就是说不应包含 `textures/` 文件夹前缀。可选，默认为缺失纹理。仅对根进度有效。
+    - `show_toast`：完成时是否在右上角显示 toast。可选，默认为 true。
+    - `announce_to_chat`：是否在聊天中宣布进度完成。可选，默认为 true。
+    - `hidden`：是否在完成前从进度 GUI 中隐藏此进度及其所有子进度。对根进度自身没有影响，但仍会隐藏其所有子进度。可选，默认为 false。
+- `criteria`：此进度应跟踪的条件映射。每个条件由其映射键标识。Minecraft 添加的条件触发器列表可在 `CriteriaTriggers` 类中找到，JSON 规范可在 [Minecraft Wiki][triggers] 上找到。关于实现你自己的条件或从代码触发条件，见下文。
+- `requirements`：决定需要哪些条件的列表的列表。它是一个 OR 列表的列表，这些 OR 列表会一起进行 AND；换句话说，每个子列表必须至少有一个条件匹配。可选，默认要求所有条件。
+- `rewards`：表示此进度完成时要授予奖励的对象。可选；对象中的所有值也都是可选的。
+    - `experience`：授予玩家的经验数量。
+    - `recipes`：要解锁的[配方][recipe] ID 列表。
+    - `loot`：要抽取并给予玩家的[战利品表][loottable]列表。
+    - `function`：要运行的[函数][function]。如果你想运行多个函数，请创建一个包装函数来运行所有其他函数。
+- `sends_telemetry_event`：决定完成此进度时是否应收集遥测数据。只有位于 `minecraft` 命名空间时才实际有作用。可选，默认为 false。
+- `neoforge:conditions`：NeoForge 添加。进度加载前必须通过的[条件][conditions]列表。可选。
 
-### Advancement Trees
+### 进度树 {#advancement-trees}
 
-Advancement files may be grouped in directories, which tells the game to create multiple advancement tabs. One advancement tab may contain one or more advancement trees, depending on the amount of root advancements. Empty advancement tabs will automatically be hidden.
+进度文件可以按目录分组，这会告诉游戏创建多个进度标签页。一个进度标签页可以包含一棵或多棵进度树，具体取决于根进度数量。空进度标签页会自动隐藏。
 
 :::tip
-Minecraft only ever has one root advancement per tab, and always calls the root advancement `root`. It is suggested to follow this practice.
+Minecraft 每个标签页始终只有一个根进度，并且总是把根进度命名为 `root`。建议遵循这一做法。
 :::
 
-## Criteria Triggers
+## 条件触发器
 
-To unlock an advancement, the specified criteria must be met. Criteria are tracked through triggers, which are executed from code when the associated action happens (e.g. the `player_killed_entity` trigger executes when the player kills the specified [entity]). Any time an advancement is loaded into the game, the criteria defined are read and added as listeners to the trigger. When a trigger is executed, all advancements that have a listener for the corresponding criterion are rechecked for completion. If the advancement is completed, the listeners are removed.
+若要解锁一个进度，必须满足指定条件。条件通过触发器跟踪，触发器会在关联动作发生时从代码执行（例如，当玩家杀死指定[实体][entity]时，`player_killed_entity` 触发器会执行）。每当进度被加载进游戏，其定义的条件都会被读取，并作为监听器添加到触发器。当触发器执行时，所有拥有对应条件监听器的进度都会重新检查是否完成。如果进度完成，监听器会被移除。
 
-Custom criteria triggers are made up of two parts: the trigger, which is activated in code by calling `#trigger`, and the instance which defines the conditions under which the trigger should award the criterion. The trigger extends `SimpleCriterionTrigger<T>` while the instance implements `SimpleCriterionTrigger.SimpleInstance`. The generic value `T` represents the trigger instance type.
+自定义条件触发器由两部分组成：触发器，它在代码中通过调用 `#trigger` 激活；以及实例，它定义触发器应在什么条件下授予该条件。触发器扩展 `SimpleCriterionTrigger<T>`，而实例实现 `SimpleCriterionTrigger.SimpleInstance`。泛型值 `T` 表示触发器实例类型。
 
 ### `SimpleCriterionTrigger.SimpleInstance`
 
-A `SimpleCriterionTrigger.SimpleInstance` represents a single criterion defined in the `criteria` object. Trigger instances are responsible for holding the defined conditions, and returning whether the inputs match the condition.
+`SimpleCriterionTrigger.SimpleInstance` 表示 `criteria` 对象中定义的单个条件。触发器实例负责保存定义的条件，并返回输入是否匹配该条件。
 
-Conditions are usually passed in through the constructor. The `SimpleCriterionTrigger.SimpleInstance` interface requires only one function, called `#player`, which returns the conditions the player must meet as an `Optional<ContextAwarePredicate>`. If the subclass is a record with a `player` parameter of this type (as below), the automatically generated `#player` method will suffice.
+条件通常通过构造函数传入。`SimpleCriterionTrigger.SimpleInstance` 接口只要求一个函数，名为 `#player`，它以 `Optional<ContextAwarePredicate>` 返回玩家必须满足的条件。如果子类是带有此类型 `player` 参数的 record（如下），自动生成的 `#player` 方法就足够了。
 
 ```java
 public record ExampleTriggerInstance(Optional<ContextAwarePredicate> player/*, other parameters here*/)
         implements SimpleCriterionTrigger.SimpleInstance {}
 ```
 
-Typically, trigger instances have static helper methods which construct the full `Criterion<T>` object from the arguments to the instance. This allows these instances to be easily created during data generation, but are optional.
+通常，触发器实例有静态辅助方法，用于根据实例参数构造完整的 `Criterion<T>` 对象。这允许在数据生成期间轻松创建这些实例，但它们是可选的。
 
 ```java
-// In this example, EXAMPLE_TRIGGER is a DeferredHolder<CriterionTrigger<?>, ExampleTrigger>.
-// See below for how to register triggers.
+// 在此示例中，EXAMPLE_TRIGGER 是 DeferredHolder<CriterionTrigger<?>, ExampleTrigger>。
+// 如何注册触发器见下文。
 public static Criterion<ExampleTriggerInstance> instance(ContextAwarePredicate player, ItemPredicate item) {
     return EXAMPLE_TRIGGER.get().createCriterion(new ExampleTriggerInstance(Optional.of(player), item));
 }
 ```
 
-Finally, a method should be added which takes in the current data state and returns whether the user has met the necessary conditions. The conditions of the player are already checked through `SimpleCriterionTrigger#trigger(ServerPlayer, Predicate)`. Most trigger instances call this method `#matches`.
+最后，应添加一个方法，它接收当前数据状态，并返回用户是否满足必要条件。玩家条件已经通过 `SimpleCriterionTrigger#trigger(ServerPlayer, Predicate)` 检查。大多数触发器实例把此方法命名为 `#matches`。
 
 ```java
-// Let's assume we have an additional ItemPredicate parameter. This can be whatever you need.
-// For example, this could also be a Predicate<LivingEntity>.
+// 假设我们有一个额外的 ItemPredicate 参数。它可以是你需要的任何内容。
+// 例如，它也可以是 Predicate<LivingEntity>。
 public record ExampleTriggerInstance(Optional<ContextAwarePredicate> player, ItemPredicate predicate)
         implements SimpleCriterionTrigger.SimpleInstance {
-    // This method is unique for each instance and is as such not overridden.
-    // The parameter may be whatever you need to properly match, for example, this could also be a LivingEntity.
-    // If you need no context other than the player, this may also take no parameters at all.
+    // 此方法对每个实例来说都是独有的，因此不会重写。
+    // 参数可以是你正确匹配所需的任何内容，例如它也可以是 LivingEntity。
+    // 如果除了玩家之外不需要任何上下文，也可以完全不接收参数。
     public boolean matches(ItemStack stack) {
-        // Since ItemPredicate matches a stack, we use a stack as the input here.
+        // 由于 ItemPredicate 匹配 stack，这里使用 stack 作为输入。
         return this.predicate.test(stack);
     }
 }
@@ -82,23 +82,23 @@ public record ExampleTriggerInstance(Optional<ContextAwarePredicate> player, Ite
 
 ### `SimpleCriterionTrigger`
 
-The `SimpleCriterionTrigger<T>` implementation has two purposes: supplying a method to check trigger instances and run attached listeners on success, and specifying a [codec] to serialize the trigger instance (`T`).
+`SimpleCriterionTrigger<T>` 实现有两个用途：提供一个方法，用于检查触发器实例并在成功时运行附加监听器；以及指定一个用于序列化触发器实例（`T`）的 [codec][codec]。
 
-First, we want to add a method that takes the inputs we need and calls `SimpleCriterionTrigger#trigger` to properly handle checking all listeners. Most trigger instances also name this method `#trigger`. Reusing our example trigger instance from above, our trigger would look something like this:
+首先，我们想添加一个方法，接收所需输入并调用 `SimpleCriterionTrigger#trigger`，以正确处理所有监听器的检查。大多数触发器实例也把此方法命名为 `#trigger`。复用上面的示例触发器实例，我们的触发器大致如下：
 
 ```java
 public class ExampleCriterionTrigger extends SimpleCriterionTrigger<ExampleTriggerInstance> {
-    // This method is unique for each trigger and is as such not a method to override
+    // 此方法对每个触发器来说都是独有的，因此不是要重写的方法
     public void trigger(ServerPlayer player, ItemStack stack) {
         this.trigger(player,
-                // The condition checker method within the SimpleCriterionTrigger.SimpleInstance subclass
+                // SimpleCriterionTrigger.SimpleInstance 子类中的条件检查方法
                 triggerInstance -> triggerInstance.matches(stack)
         );
     }
 }
 ```
 
-Triggers must be registered to the `Registries.TRIGGER_TYPE` [registry][registration]:
+触发器必须注册到 `Registries.TRIGGER_TYPE` [注册表][registration]：
 
 ```java
 public static final DeferredRegister<CriterionTrigger<?>> TRIGGER_TYPES =
@@ -108,7 +108,7 @@ public static final Supplier<ExampleCriterionTrigger> EXAMPLE_TRIGGER =
         TRIGGER_TYPES.register("example", ExampleCriterionTrigger::new);
 ```
 
-And then, triggers must define a [codec] to serialize and deserialize the trigger instance by overriding `#codec`. This codec is typically created as a constant within the instance implementation.
+然后，触发器必须通过重写 `#codec` 定义一个 [codec][codec]，用于序列化和反序列化触发器实例。这个 codec 通常在实例实现中创建为常量。
 
 ```java
 public record ExampleTriggerInstance(Optional<ContextAwarePredicate> player/*, other parameters here*/)
@@ -128,7 +128,7 @@ public class ExampleTrigger extends SimpleCriterionTrigger<ExampleTriggerInstanc
 }
 ```
 
-For the earlier example of a record with a `ContextAwarePredicate` and an `ItemPredicate`, the codec could be:
+对于前面带有 `ContextAwarePredicate` 和 `ItemPredicate` 的 record 示例，其 codec 可以是：
 
 ```java
 public static final Codec<ExampleTriggerInstace> CODEC = RecordCodecBuilder.create(instance -> instance.group(
@@ -137,132 +137,131 @@ public static final Codec<ExampleTriggerInstace> CODEC = RecordCodecBuilder.crea
 ).apply(instance, ExampleTriggerInstance::new));
 ```
 
-### Calling Criterion Triggers
+### 调用条件触发器
 
-Whenever the action being checked is performed, the `#trigger` method defined by our `SimpleCriterionTrigger` subclass should be called. Of course, you can also call on vanilla triggers, which are found in `CriteriaTriggers`.
+每当被检查的动作执行时，都应调用由我们的 `SimpleCriterionTrigger` 子类定义的 `#trigger` 方法。当然，你也可以调用原版触发器，它们位于 `CriteriaTriggers` 中。
 
 ```java
-// In some piece of code where the action is being performed
-// Again, EXAMPLE_TRIGGER is a supplier for the registered instance of the custom criterion trigger
+// 在执行该动作的某段代码中
+// 同样，EXAMPLE_TRIGGER 是自定义条件触发器已注册实例的 supplier
 public void performExampleAction(ServerPlayer player, additionalContextParametersHere) {
-    // Run code to perform action here
+    // 在这里运行执行动作的代码
     EXAMPLE_TRIGGER.get().trigger(player, additionalContextParametersHere);
 }
 ```
 
-## Data Generation
+## 数据生成 {#data-generation}
 
-Advancements can be [datagenned][datagen] using an `AdvancementProvider`. An `AdvancementProvider` accepts a list of `AdvancementSubProviders`s, which actually generate the advancements using `Advancement.Builder`.
+进度可以使用 `AdvancementProvider` 进行 [datagen][datagen]。`AdvancementProvider` 接收 `AdvancementSubProvider` 列表，这些 sub-provider 会实际使用 `Advancement.Builder` 生成进度。
 
-To start, create an instance of `AdvancementProvider` within one of the `GatherDataEvent`s:
+首先，在某个 `GatherDataEvent` 中创建一个 `AdvancementProvider` 实例：
 
 ```java
-@SubscribeEvent // on the mod event bus
+@SubscribeEvent // 位于 mod 事件总线
 public static void gatherData(GatherDataEvent.Client event) {
-    // Call event.createDatapackRegistryObjects(...) first if adding datapack objects
+    // 如果要添加数据包对象，请先调用 event.createDatapackRegistryObjects(...)
 
     event.createProvider((output, lookupProvider) -> new AdvancementProvider(
         output, lookupProvider,
-        // Add generators here
+        // 在这里添加生成器
         List.of(...)
     ));
 
-     // Other providers
+     // 其他提供器
 }
 ```
 
-Now, the next step is to fill the list with our generators. To do so, we can either add generators as classes or lambdas, and then add an instance of each of them to the currently empty list in the constructor parameter.
+现在，下一步是用我们的生成器填充列表。为此，我们既可以把生成器作为类添加，也可以作为 lambda 添加，然后把它们每一个的实例添加到构造函数参数中当前为空的列表里。
 
 ```java
-// Class example
+// 类示例
 public class MyAdvancementGenerator implements AdvancementSubProvider {
 
     @Override
     public void generate(HolderLookup.Provider registries, Consumer<AdvancementHolder> saver) {
-        // Generate your advancements here.
+        // 在这里生成你的进度。
     }
 }
 
-// Method Example
+// 方法示例
 public class ExampleClass {
 
-    // Matches the parameters provided by AdvancementSubProvider#generate
+    // 匹配 AdvancementSubProvider#generate 提供的参数
     public static void generateExampleAdvancements(HolderLookup.Provider registries, Consumer<AdvancementHolder> saver) {
-        // Generate your advancements here.
+        // 在这里生成你的进度。
     }
 }
 
-// In one of the `GatherDataEvent`s
+// 在某个 `GatherDataEvent` 中
 event.createProvider((output, lookupProvider) -> new AdvancementProvider(
     output, lookupProvider,
-    // Add generators here
+    // 在这里添加生成器
     List.of(
-        // Add an instance of our generator to the list parameter. This can be done as many times as you want.
-        // Having multiple generators is purely for organization, all functionality can be achieved with a single generator.
+        // 向列表参数添加我们生成器的实例。可以按需添加任意多次。
+        // 拥有多个生成器纯粹是为了组织结构；所有功能都可以用单个生成器实现。
         new MyAdvancementGenerator(),
         ExampleClass::generateExampleAdvancements
     )
 ));
 ```
 
-To generate an advancement, you want to use an `Advancement.Builder`:
+若要生成进度，你需要使用 `Advancement.Builder`：
 
 ```java
-// All methods follow the builder pattern, meaning that chaining is possible and encouraged.
-// For better readability of the explanations, chaining will not be done here.
+// 所有方法都遵循 builder 模式，也就是说可以链式调用，并且鼓励这样做。
+// 为了让说明更易读，这里不会链式调用。
 
-// Create an advancement builder using the static #advancement() method.
-// Using #advancement() automatically enables telemetry events. If you do not want this,
-// #recipeAdvancement() can be used instead, there are no other functional differences.
+// 使用静态 #advancement() 方法创建进度 builder。
+// 使用 #advancement() 会自动启用遥测事件。如果你不想这样，
+// 可以改用 #recipeAdvancement()；两者没有其他功能差异。
 Advancement.Builder builder = Advancement.Builder.advancement();
 
-// Sets the parent of the advancement. You can use another advancement you have already generated,
-// or create a placeholder advancement using the static AdvancementSubProvider#createPlaceholder method.
+// 设置进度的父级。你可以使用已经生成的另一个进度，
+// 或使用静态 AdvancementSubProvider#createPlaceholder 方法创建占位进度。
 builder.parent(AdvancementSubProvider.createPlaceholder("minecraft:story/root"));
 
-// Sets the display properties of the advancement. This can either be a DisplayInfo object,
-// or pass in the values directly. If values are passed in directly, a DisplayInfo object will be created for you.
+// 设置进度的显示属性。它可以是 DisplayInfo 对象，
+// 也可以直接传入值。如果直接传入值，会为你创建 DisplayInfo 对象。
 builder.display(
-        // The advancement icon. Can be an ItemStackTemplate or an ItemLike.
+        // 进度图标。可以是 ItemStackTemplate 或 ItemLike。
         new ItemStackTemplate(Items.GRASS_BLOCK),
-        // The advancement title and description. Don't forget to add translations for these!
+        // 进度标题和描述。不要忘记为它们添加翻译！
         Component.translatable("advancements.examplemod.example_advancement.title"),
         Component.translatable("advancements.examplemod.example_advancement.description"),
-        // The background texture. Use null if you don't want a background texture (for non-root advancements).
+        // 背景纹理。如果不想要背景纹理（非根进度），请使用 null。
         null,
-        // The frame type. Valid values are AdvancementType.TASK, CHALLENGE, or GOAL.
+        // 边框类型。有效值为 AdvancementType.TASK、CHALLENGE 或 GOAL。
         AdvancementType.GOAL,
-        // Whether to show the advancement toast or not.
+        // 是否显示进度 toast。
         true,
-        // Whether to announce the advancement into chat or not.
+        // 是否把进度公告到聊天。
         true,
-        // Whether the advancement should be hidden or not.
+        // 进度是否应隐藏。
         false
 );
 
-// An advancement reward builder. Can be created with any of the four reward types, and further rewards
-// can be added using the methods prefixed with add. This can also be built beforehand,
-// and the resulting AdvancementRewards can then be reused across multiple advancement builders.
+// 进度奖励 builder。可以用四种奖励类型中的任意一种创建，并可使用 add 前缀方法添加更多奖励。
+// 也可以预先构建它，然后把生成的 AdvancementRewards 在多个进度 builder 之间复用。
 builder.rewards(
-    // Alternatively, use addExperience() to add to an existing builder.
+    // 或者，使用 addExperience() 添加到现有 builder。
     AdvancementRewards.Builder.experience(100)
-    // Alternatively, use loot() to create a new builder.
+    // 或者，使用 loot() 创建新 builder。
     .addLootTable(ResourceKey.create(Registries.LOOT_TABLE, Identifier.fromNamespaceAndPath("minecraft", "chests/igloo")))
-    // Alternatively, use recipe() to create a new builder.
+    // 或者，使用 recipe() 创建新 builder。
     .addRecipe(ResourceKey.create(Registries.RECIPE, Identifier.fromNamespaceAndPath("minecraft", "iron_ingot")))
-    // Alternatively, use function() to create a new builder.
+    // 或者，使用 function() 创建新 builder。
     .runs(Identifier.fromNamespaceAndPath("examplemod", "example_function"))
 );
 
-// Adds a criterion with the given name to the advancement. Use the corresponding trigger instance's static method.
+// 向进度添加带有给定名称的条件。使用对应触发器实例的静态方法。
 builder.addCriterion("pickup_dirt", InventoryChangeTrigger.TriggerInstance.hasItems(Items.DIRT));
 
-// Adds a requirements handler. Minecraft natively provides allOf() and anyOf(), more complex requirements
-// must be implemented manually. Only has an effect with two or more criteria.
+// 添加 requirements handler。Minecraft 原生提供 allOf() 和 anyOf()，更复杂的 requirements
+// 必须手动实现。只有在有两个或更多条件时才有效。
 builder.requirements(AdvancementRequirements.allOf(List.of("pickup_dirt")));
 
-// Save the advancement to disk, using the given resource location. This returns an AdvancementHolder,
-// which may be stored in a variable and used as a parent by other advancement builders.
+// 使用给定资源位置把进度保存到磁盘。这会返回 AdvancementHolder，
+// 它可以存储在变量中，并作为其他进度 builder 的父级使用。
 builder.save(saver, Identifier.fromNamespaceAndPath("examplemod", "example_advancement"));
 ```
 

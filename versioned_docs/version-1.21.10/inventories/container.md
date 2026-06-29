@@ -1,63 +1,56 @@
 ---
 sidebar_position: 0
 ---
-# Containers
+# 容器
 
-A popular use case of [block entities][blockentity] is to store items of some kind. Some of the most essential [blocks][block] in Minecraft, such as the furnace or the chest, use block entities for this purpose. To store items on something, Minecraft uses `Container`s.
+[方块实体][blockentity]的一个常见用例是存储某种物品。Minecraft 中一些最基础的[方块][block]，例如熔炉或箱子，都会为此使用方块实体。为了在某个对象上存储物品，Minecraft 使用 `Container`。
 
-The `Container` interface defines methods such as `#getItem`, `#setItem` and `#removeItem` that can be used to query and update the container. Since it is an interface, it does not actually contain a backing list or other data structure, that is up to the implementing system.
+`Container` 接口定义了 `#getItem`、`#setItem` 和 `#removeItem` 等方法，可用于查询和更新容器。由于它是一个接口，实际上并不包含底层列表或其他数据结构，这由实现它的系统决定。
 
-Due to this, `Container`s can not only be implemented on block entities, but any other class as well. Notable examples include entity inventories, as well as common modded [items][item] such as backpacks.
+因此，`Container` 不仅可以在方块实体上实现，也可以在任何其他类上实现。值得注意的例子包括实体物品栏，以及背包等常见模组[物品][item]。
 
 :::warning
-NeoForge provides the `ItemStacksResourceHandler` class as a replacement for `Container`s in many places. It should be used wherever possible in favor of `Container`, as it allows for cleaner interaction with other `Container`s/`ItemStacksResourceHandler`s.
+NeoForge 在许多地方提供了 `ItemStacksResourceHandler` 类作为 `Container` 的替代品。应尽可能优先使用它而不是 `Container`，因为它允许与其他 `Container`/`ItemStacksResourceHandler` 进行更干净的交互。
 
-The main reason this article exists is for reference in vanilla code, or if you are developing mods on multiple loaders. Always use `ItemStacksResourceHandler` in your own code if possible! Docs on that are a work in progress.
+本文存在的主要原因，是作为原版代码中的参考，或供你在多个加载器上开发模组时使用。只要可能，在你自己的代码中始终使用 `ItemStacksResourceHandler`！相关文档仍在编写中。
 :::
 
-## Basic Container Implementation
+## 基础容器实现 {#basic-container-implementation}
 
-Containers can be implemented in any way you like, so long as you satisfy the dictated methods (as with any other interface in Java). However, it is common to use a `NonNullList<ItemStack>` with a fixed length as a backing structure. Single-slot containers may also simply use an `ItemStack` field instead.
+只要满足规定的方法（和 Java 中任何其他接口一样），容器可以按你喜欢的任何方式实现。不过，常见做法是使用固定长度的 `NonNullList<ItemStack>` 作为底层结构。单槽容器也可以简单地改用一个 `ItemStack` 字段。
 
-For example, a basic implementation of `Container` with a size of 27 slots (one chest) could look like this:
+例如，一个大小为 27 个槽位（一个箱子）的基础 `Container` 实现可以像这样：
 
 ```java
 public class MyContainer implements Container {
     private final NonNullList<ItemStack> items = NonNullList.withSize(
-            // The size of the list, i.e. the amount of slots in our container.
+            // 列表大小，也就是我们容器中的槽位数量。
             27,
-            // The default value to be used in place of where you'd use null in normal lists.
+            // 用来代替普通列表中 null 的默认值。
             ItemStack.EMPTY
     );
 
-    // The amount of slots in our container.
+    // 我们容器中的槽位数量。
     @Override
     public int getContainerSize() {
         return 27;
     }
 
-    // Whether the container is considered empty.
+    // 容器是否被认为是空的。
     @Override
     public boolean isEmpty() {
         return this.items.stream().allMatch(ItemStack::isEmpty);
     }
 
-    // Return the item stack in the specified slot.
+    // 返回指定槽位中的物品堆叠。
     @Override
     public ItemStack getItem(int slot) {
         return this.items.get(slot);
     }
 
-    // Call this when changes are done to the container, i.e. when item stacks are added, modified, or removed.
-    // For example, you could call BlockEntity#setChanged here.
-    @Override
-    public void setChanged() {
-
-    }
-
-    // Remove the specified amount of items from the given slot, returning the stack that was just removed.
-    // We defer to ContainerHelper here, which does this as expected for us.
-    // However, we must call #setChanged manually.
+    // 从给定槽位移除指定数量的物品，并返回刚刚移除的堆叠。
+    // 这里委托给 ContainerHelper，它会按预期为我们完成此事。
+    // 不过，我们必须手动调用 #setChanged。
     @Override
     public ItemStack removeItem(int slot, int amount) {
         ItemStack stack = ContainerHelper.removeItem(this.items, slot, amount);
@@ -65,8 +58,8 @@ public class MyContainer implements Container {
         return stack;
     }
 
-    // Remove all items from the specified slot, returning the stack that was just removed.
-    // We again defer to ContainerHelper here, and we again have to call #setChanged manually.
+    // 从指定槽位移除所有物品，并返回刚刚移除的堆叠。
+    // 这里同样委托给 ContainerHelper，也同样必须手动调用 #setChanged。
     @Override
     public ItemStack removeItemNoUpdate(int slot) {
         ItemStack stack = ContainerHelper.takeItem(this.items, slot);
@@ -74,7 +67,7 @@ public class MyContainer implements Container {
         return stack;
     }
 
-    // Set the given item stack in the given slot. Limit to the max stack size of the container first.
+    // 在给定槽位设置给定物品堆叠。先限制到容器的最大堆叠大小。
     @Override
     public void setItem(int slot, ItemStack stack) {
         stack.limitSize(this.getMaxStackSize(stack));
@@ -82,14 +75,21 @@ public class MyContainer implements Container {
         this.setChanged();
     }
 
-    // Whether the container is considered "still valid" for the given player. For example, chests and
-    // similar blocks check if the player is still within a given distance of the block here.
+    // 当容器发生更改时调用，也就是添加、修改或移除物品堆叠时。
+    // 例如，你可以在这里调用 BlockEntity#setChanged。
+    @Override
+    public void setChanged() {
+
+    }
+
+    // 对给定玩家而言，该容器是否仍被认为“有效”。例如，箱子和
+    // 类似方块会在这里检查玩家是否仍在方块的给定距离内。
     @Override
     public boolean stillValid(Player player) {
         return true;
     }
 
-    // Clear the internal storage, setting all slots to empty again.
+    // 清空内部存储，把所有槽位重新设为空。
     @Override
     public void clearContent() {
         items.clear();
@@ -100,56 +100,56 @@ public class MyContainer implements Container {
 
 ### `SimpleContainer`
 
-The `SimpleContainer` class is a basic implementation of a container with some sprinkles on top, such as the ability to add `ContainerListener`s. It can be used if you need a container implementation that doesn't have any special requirements.
+`SimpleContainer` 类是容器的一个基础实现，并附带一些额外功能。如果你需要一个没有特殊要求的容器实现，可以使用它。
 
 ### `BaseContainerBlockEntity`
 
-The `BaseContainerBlockEntity` class is the base class of many important block entities in Minecraft, such as chests and chest-like blocks, the various furnace types, hoppers, dispensers, droppers, brewing stands and a few others.
+`BaseContainerBlockEntity` 类是 Minecraft 中许多重要方块实体的基类，例如箱子和类似箱子的方块、各种熔炉类型、漏斗、发射器、投掷器、酿造台以及其他几个方块实体。
 
-Aside from `Container`, it also implements the `MenuProvider` and `Nameable` interfaces:
+除了 `Container` 之外，它还实现了 `MenuProvider` 和 `Nameable` 接口：
 
-- `Nameable` defines a few methods related to setting (custom) names and, aside from many block entities, is implemented by classes such as `Entity`. This uses the [`Component` system][component].
-- `MenuProvider`, on the other hand, defines the `#createMenu` method, which allows an [`AbstractContainerMenu`][menu] to be constructed from the container. This means that using this class is not desirable if you want a container without an associated GUI, for example in jukeboxes.
+- `Nameable` 定义了一些与设置（自定义）名称相关的方法，除了许多方块实体之外，`Entity` 等类也会实现它。它使用 [`Component` 系统][component]。
+- 另一方面，`MenuProvider` 定义了 `#createMenu` 方法，允许从容器构造 [`AbstractContainerMenu`][menu]。这意味着如果你想要一个没有关联 GUI 的容器，例如唱片机，那么使用这个类并不理想。
 
-`BaseContainerBlockEntity` bundles all calls we would normally make to our `NonNullList<ItemStack>` through two methods `#getItems` and `#setItems`, drastically reducing the amount of boilerplate we need to write. An example implementation of a `BaseContainerBlockEntity` could look like this:
+`BaseContainerBlockEntity` 通过 `#getItems` 和 `#setItems` 两个方法封装了我们通常会对 `NonNullList<ItemStack>` 做的所有调用，大幅减少需要编写的样板代码。`BaseContainerBlockEntity` 的示例实现可以像这样：
 
 ```java
 public class MyBlockEntity extends BaseContainerBlockEntity {
-    // The container size. This can of course be any value you want.
+    // 容器大小。当然这可以是你想要的任何值。
     public static final int SIZE = 9;
-    // Our item stack list. This is not final due to #setItems existing.
+    // 我们的物品堆叠列表。由于存在 #setItems，它不能是 final。
     private NonNullList<ItemStack> items = NonNullList.withSize(SIZE, ItemStack.EMPTY);
 
-    // The constructor, like before.
+    // 构造器，和之前一样。
     public MyBlockEntity(BlockPos pos, BlockState blockState) {
         super(MY_BLOCK_ENTITY.get(), pos, blockState);
     }
 
-    // The container size, like before.
+    // 容器大小，和之前一样。
     @Override
     public int getContainerSize() {
         return SIZE;
     }
 
-    // The getter for our item stack list.
+    // 我们物品堆叠列表的 getter。
     @Override
     protected NonNullList<ItemStack> getItems() {
         return items;
     }
 
-    // The setter for our item stack list.
+    // 我们物品堆叠列表的 setter。
     @Override
     protected void setItems(NonNullList<ItemStack> items) {
         this.items = items;
     }
 
-    // The display name of the menu. Don't forget to add a translation!
+    // 菜单的显示名称。别忘了添加翻译！
     @Override
     protected Component getDefaultName() {
         return Component.translatable("container.examplemod.myblockentity");
     }
 
-    // The menu to create from this container. See below for what to return here.
+    // 要从此容器创建的菜单。这里应返回什么见下文。
     @Override
     protected AbstractContainerMenu createMenu(int containerId, Inventory inventory) {
         return null;
@@ -157,42 +157,42 @@ public class MyBlockEntity extends BaseContainerBlockEntity {
 }
 ```
 
-Keep in mind that this class is a `BlockEntity` and a `Container` at the same time. This means that you can use the class as a supertype for your block entity to get a functioning block entity with a pre-implemented container.
+请记住，该类同时是 `BlockEntity` 和 `Container`。这意味着你可以把它作为方块实体的超类，以获得一个带预实现容器的可用方块实体。
 
 :::note
-`BlockEntity`s that implement `Container` handle dropping their contents by default. If you choose not to implement `Container`, then you will need to handle the [removal logic][beremove].
+实现 `Container` 的 `BlockEntity` 默认会处理掉落其内容。如果你选择不实现 `Container`，则需要自行处理[移除逻辑][beremove]。
 :::
 
 ### `WorldlyContainer`
 
-`WorldlyContainer` is a sub-interface of `Container` that allows accessing slots of the given `Container` by `Direction`. It is mainly intended for block entities that only expose parts of their container to a particular side. For example, this could be used by a machine that outputs to one side and takes inputs from all other sides, or vice-versa. A simple implementation of the interface could look like this:
+`WorldlyContainer` 是 `Container` 的子接口，允许按 `Direction` 访问给定 `Container` 的槽位。它主要用于只向特定侧面暴露容器一部分的方块实体。例如，可以用于一个向某一侧输出、从其他所有侧面输入的机器，反之亦然。该接口的简单实现可以像这样：
 
 ```java
-// See BaseContainerBlockEntity methods above. You can of course extend BlockEntity directly
-// and implement Container yourself if needed.
+// 参阅上面的 BaseContainerBlockEntity 方法。当然，如有需要，你也可以直接扩展 BlockEntity
+// 并自己实现 Container。
 public class MyBlockEntity extends BaseContainerBlockEntity implements WorldlyContainer {
-    // other stuff here
+    // 其他内容写在这里
     
-    // Assume that slot 0 is our output and slots 1-8 are our inputs.
-    // Further assume that we output to the top and take inputs from all other sides.
+    // 假设槽位 0 是输出，槽位 1-8 是输入。
+    // 再假设我们从顶部输出，从所有其他侧面输入。
     private static final int[] OUTPUTS = new int[]{0};
     private static final int[] INPUTS = new int[]{1, 2, 3, 4, 5, 6, 7, 8};
 
-    // Return an array of exposed slot indices based on the passed Direction.
+    // 根据传入的 Direction 返回暴露槽位索引数组。
     @Override
     public int[] getSlotsForFace(Direction side) {
         return side == Direction.UP ? OUTPUTS : INPUTS;
     }
 
-    // Whether items can be placed through the given side at the given slot.
-    // For our example, we return true only if we're not inputing from above and are in the index range [1, 8].
+    // 物品是否可以通过给定侧面放入给定槽位。
+    // 在我们的示例中，仅当不是从上方输入且索引位于 [1, 8] 范围内时返回 true。
     @Override
     public boolean canPlaceItemThroughFace(int index, ItemStack itemStack, @Nullable Direction direction) {
         return direction != Direction.UP && index > 0 && index < 9;
     }
 
-    // Whether items can be taken from the given side and the given slot.
-    // For our example, we return true only if we're pulling from above and from slot index 0.
+    // 物品是否可以从给定侧面和给定槽位取出。
+    // 在我们的示例中，仅当从上方抽取且槽位索引为 0 时返回 true。
     @Override
     public boolean canTakeItemThroughFace(int index, ItemStack stack, Direction direction) {
         return direction == Direction.UP && index == 0;
@@ -200,67 +200,67 @@ public class MyBlockEntity extends BaseContainerBlockEntity implements WorldlyCo
 }
 ```
 
-## Using Containers
+## 使用容器 {#using-containers}
 
-Now that we have created containers, let's use them!
+现在我们已经创建了容器，让我们使用它们！
 
-Since there is a considerable overlap between `Container`s and `BlockEntity`s, containers are best retrieved by casting the block entity to `Container` if possible:
+由于 `Container` 和 `BlockEntity` 之间存在相当大的重叠，最好在可能时通过把方块实体转换为 `Container` 来获取容器：
 
 ```java
 if (blockEntity instanceof Container container) {
-    // do something with the container
+    // 对容器执行某些操作
 }
 ```
 
-The container can then use the methods we mentioned before, for example:
+随后容器可以使用前面提到的方法，例如：
 
 ```java
-// Get the first item in the container.
+// 获取容器中的第一个物品。
 ItemStack stack = container.getItem(0);
 
-// Set the first item in the container to dirt.
+// 把容器中的第一个物品设置为泥土。
 container.setItem(0, new ItemStack(Items.DIRT));
 
-// Removes a quantity of (up to) 16 from the third slot.
+// 从第三个槽位移除最多 16 个物品。
 container.removeItem(2, 16);
 ```
 
 :::warning
-A container may throw an exception if trying to access a slot that is beyond its container size. Alternatively, they may return `ItemStack.EMPTY`, as is the case with (for example) `SimpleContainer`.
+如果尝试访问超出容器大小的槽位，容器可能会抛出异常。或者，它们也可能返回 `ItemStack.EMPTY`，例如 `SimpleContainer` 就是这样。
 :::
 
-### `ContainerUser`s
+### `ContainerUser`
 
-Living entities that are able to access containers implement `ContainerUser`. Each user defines whether it has a container open and the maximum block distance the entity can interact with the container. A `Container` calls `startOpen` with the `ContainerUser` when the container object is interacted with (e.g., right-clicking a chest), and `stopOpen` once the container object is closed (e.g., leaving the chest menu).
+能够访问容器的生物实体会实现 `ContainerUser`。每个用户都会定义它是否打开了容器，以及该实体能与容器交互的最大方块距离。当与容器对象交互时（例如右键点击箱子），`Container` 会用 `ContainerUser` 调用 `startOpen`；一旦容器对象关闭（例如离开箱子菜单），则调用 `stopOpen`。
 
-These methods are typically used to keep track of the number of living entities that have the container open through the `ContainerOpenersCounter`, which is used for some entity AI and rendering.
+这些方法通常用于通过 `ContainerOpenersCounter` 跟踪有多少生物实体打开了容器，而该计数器会用于某些实体 AI 和渲染。
 
-## `Container`s on `ItemStack`s
+## `ItemStack` 上的 `Container` {#containers-on-itemstacks}
 
-Until now, we mainly discussed `Container`s on `BlockEntity`s. However, they can also be applied to [`ItemStack`s][itemstack] using the `minecraft:container` [data component][datacomponent]:
+到目前为止，我们主要讨论了 `BlockEntity` 上的 `Container`。不过，它们也可以使用 `minecraft:container` [数据组件][datacomponent]应用到 [`ItemStack`][itemstack] 上：
 
 ```java
-// We use SimpleContainer as the superclass here so we don't have to reimplement the item handling logic ourselves.
-// Due to implementation details of SimpleContainer, this may lead to race conditions if multiple parties
-// can access the container at the same time, so we're just going to assume our mod doesn't allow that.
-// You may of course use a different implementation of Container (or implement Container yourself) if needed.
+// 这里我们使用 SimpleContainer 作为超类，这样就不必自己重新实现物品处理逻辑。
+// 由于 SimpleContainer 的实现细节，如果多个参与方能同时访问容器，可能导致竞态条件，
+// 所以这里我们假设自己的模组不允许那样做。
+// 如有需要，你当然可以使用不同的 Container 实现（或自己实现 Container）。
 public class MyBackpackContainer extends SimpleContainer {
-    // The item stack this container is for. Passed into and set in the constructor.
+    // 此容器对应的物品堆叠。在构造器中传入并设置。
     private final ItemStack stack;
     
     public MyBackpackContainer(ItemStack stack) {
-        // We call super with our desired container size.
+        // 用我们想要的容器大小调用 super。
         super(27);
-        // Setting the stack field.
+        // 设置 stack 字段。
         this.stack = stack;
-        // We load the container contents from the data component (if present), which is represented
-        // by the ItemContainerContents class. If absent, we use ItemContainerContents.EMPTY.
+        // 从数据组件加载容器内容（如果存在），该内容由
+        // ItemContainerContents 类表示。如果不存在，则使用 ItemContainerContents.EMPTY。
         ItemContainerContents contents = stack.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY);
-        // Copy the data component contents into our item stack list.
+        // 将数据组件内容复制到我们的物品堆叠列表中。
         contents.copyInto(this.getItems());
     }
 
-    // When the contents are changed, we save the data component on the stack.
+    // 当内容更改时，我们把数据组件保存到堆叠上。
     @Override
     public void setChanged() {
         super.setChanged();
@@ -269,51 +269,51 @@ public class MyBackpackContainer extends SimpleContainer {
 }
 ```
 
-And voilà, you have created an item-backed container! Call `new MyBackpackContainer(stack)` to create a container for a menu or other use case.
+这样，你就创建了一个由物品支持的容器！调用 `new MyBackpackContainer(stack)` 即可为菜单或其他用例创建容器。
 
 :::warning
-Be aware that menus that directly interface with `Container`s must `#copy()` their `ItemStack`s when modifying them, as otherwise the immutability contract on data components is broken. To do this, NeoForge provides the `StackCopySlot` class for you.
+注意，直接与 `Container` 交互的菜单在修改其中的 `ItemStack` 时必须对其执行 `#copy()`，否则会破坏数据组件的不变性契约。为此，NeoForge 为你提供了 `StackCopySlot` 类。
 :::
 
-## `Container`s on `Entity`s
+## `Entity` 上的 `Container` {#containers-on-entitys}
 
-`Container`s on [`Entity`s][entity] are finicky: whether an entity has a container or not cannot be universally determined. It all depends on what entity you are handling, and as such can require a lot of special-casing.
+[`Entity`][entity] 上的 `Container` 很麻烦：无法普遍判断一个实体是否拥有容器。这完全取决于你正在处理的实体，因此可能需要大量特殊处理。
 
-If you are creating an entity yourself, there is nothing stopping you from implementing `Container` on it directly, though be aware that you will not be able to use superclasses such as `SimpleContainer` (since `Entity` is the superclass).
+如果你自己创建实体，完全可以直接在它上面实现 `Container`，不过请注意，你将无法使用 `SimpleContainer` 等超类（因为 `Entity` 已经是超类）。
 
-### `Container`s on `Mob`s
+### `Mob` 上的 `Container` {#containers-on-mobs}
 
-`Mob`s do not implement `Container`, but they implement the `EquipmentUser` interface (among others). This interface defines the methods `#setItemSlot(EquipmentSlot, ItemStack)`, `#getItemBySlot(EquipmentSlot)` and `#setDropChance(EquipmentSlot, float)`. While not related to `Container` code-wise, the functionality is quite similar: we associate slots, in this case equipment slots, with `ItemStack`s.
+`Mob` 不实现 `Container`，但它们会实现 `EquipmentUser` 接口（以及其他接口）。该接口定义了 `#setItemSlot(EquipmentSlot, ItemStack)`、`#getItemBySlot(EquipmentSlot)` 和 `#setDropChance(EquipmentSlot, float)` 方法。虽然从代码上说它与 `Container` 无关，但功能相当类似：我们把槽位（这里是装备槽）与 `ItemStack` 关联起来。
 
-The most notable difference to `Container` is that there is no list-like order (though `Mob` uses `NonNullList<ItemStack>`s in the background). Access does not work through slot indices, but rather through the seven `EquipmentSlot` enum values: `MAINHAND`, `OFFHAND`, `FEET`, `LEGS`, `CHEST`, `HEAD`, and `BODY` (where `BODY` is used for horse and dog armor).
+与 `Container` 最显著的区别是没有类似列表的顺序（尽管 `Mob` 在后台使用 `NonNullList<ItemStack>`）。访问不是通过槽位索引进行，而是通过七个 `EquipmentSlot` 枚举值：`MAINHAND`、`OFFHAND`、`FEET`、`LEGS`、`CHEST`、`HEAD` 和 `BODY`（其中 `BODY` 用于马和狗的护甲）。
 
-An example of interaction with the mob's "slots" would look something like this:
+与生物“槽位”交互的示例大致如下：
 
 ```java
-// Get the item stack in the HEAD (helmet) slot.
+// 获取 HEAD（头盔）槽中的物品堆叠。
 ItemStack helmet = mob.getItemBySlot(EquipmentSlot.HEAD);
 
-// Put bedrock into the mob's FEET (boots) slot.
+// 把基岩放入生物的 FEET（靴子）槽。
 mob.setItemSlot(EquipmentSlot.FEET, new ItemStack(Items.BEDROCK));
 
-// Enable that bedrock to always drop if the mob is killed.
+// 让该基岩在生物被杀死时总是掉落。
 mob.setDropChance(EquipmentSlot.FEET, 1f);
 ```
 
 ### `InventoryCarrier`
 
-`InventoryCarrier` is an interface implemented by some living entities, such as villagers. It declares a method `#getInventory`, which returns a `SimpleContainer`. This interface is used by non-player entities that need an actual inventory instead of just the equipment slots provided by `EquipmentUser`.
+`InventoryCarrier` 是一些生物实体（例如村民）实现的接口。它声明了 `#getInventory` 方法，该方法返回一个 `SimpleContainer`。该接口由需要实际物品栏而不仅是 `EquipmentUser` 提供的装备槽的非玩家实体使用。
 
-### `Container`s on `Player`s (Player Inventory)
+### `Player` 上的 `Container`（玩家物品栏） {#containers-on-players-player-inventory}
 
-The player's inventory is implemented through the `Inventory` class, a class implementing `Container` as well as the `Nameable` interface mentioned earlier. An instance of that `Inventory` is then stored as a field named `inventory` on the `Player`, accessible via `Player#getInventory`. The inventory can be interacted with like any other container.
+玩家物品栏通过 `Inventory` 类实现，该类既实现了 `Container`，也实现了前面提到的 `Nameable` 接口。该 `Inventory` 的实例随后作为名为 `inventory` 的字段存储在 `Player` 上，可通过 `Player#getInventory` 访问。物品栏可以像任何其他容器一样交互。
 
-The inventory contents are stored in two places:
+物品栏内容存储在两个地方：
 
-- The `NonNullList<ItemStack> items` list covers the 36 main inventory slots, including the nine hotbar slots (indices 0-8).
-- The `EntityEquipment equipment` map stores the `EquipmentSlot` stacks: the armor slots (`FEET`, `LEGS`, `CHEST`, `HEAD`), `OFFHAND`, `BODY`, and `SADDLE`, in that order.  
+- `NonNullList<ItemStack> items` 列表覆盖 36 个主物品栏槽位，包括九个快捷栏槽位（索引 0-8）。
+- `EntityEquipment equipment` 映射存储 `EquipmentSlot` 堆叠：护甲槽（`FEET`、`LEGS`、`CHEST`、`HEAD`）、`OFFHAND`、`BODY` 和 `SADDLE`，按此顺序。
 
-When iterating over the inventory contents, it is recommended to iterate over `items`, then over `equipment` using `Inventory#EQUIPMENT_SLOT_MAPPING` for the indices.
+迭代物品栏内容时，建议先迭代 `items`，然后使用 `Inventory#EQUIPMENT_SLOT_MAPPING` 作为索引来迭代 `equipment`。
 
 [beremove]: ../blockentities/index.md#removing-block-entities
 [block]: ../blocks/index.md

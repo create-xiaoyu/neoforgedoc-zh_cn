@@ -1,49 +1,49 @@
-# Extensible Enums
+# 可扩展枚举 {#extensible-enums}
 
-Extensible Enums are an enhancement of specific Vanilla enums to allow new entries to be added. This is done by modifying the compiled bytecode of the enum at runtime to add the elements.
+可扩展枚举是对特定原版枚举的增强，允许添加新条目。这是通过在运行时修改枚举的已编译字节码来添加元素实现的。
 
 ## `IExtensibleEnum`
 
-All enums that can have new entries implement the `IExtensibleEnum` interface. This interface acts as a marker to allow the `RuntimeEnumExtender` launch plugin service to know what enums should be transformed.
+所有可以添加新条目的枚举都会实现 `IExtensibleEnum` 接口。该接口充当标记，让 `RuntimeEnumExtender` 启动插件服务知道哪些枚举应该被转换。
 
 :::warning
-You should **not** be implementing this interface on your own enums. Use maps or registries instead depending on your usecase.
+你**不应该**在自己的枚举上实现此接口。请根据用例改用 map 或注册表。
 :::
 
-### Creating an Enum Entry
+### 创建枚举条目 {#creating-an-enum-entry}
 
-To create a new enum entry, the static `create` method should be called. This static method is added to all extensible enums and is transformed at runtime to allow new enums to be added.
+要创建新的枚举条目，应调用静态 `create` 方法。该静态方法会被添加到所有可扩展枚举中，并在运行时被转换，以允许添加新的枚举。
 
 :::note
-The `create` method should be called within a static final field if you need to refer to the value or within the main mod constructor if you do not.
+如果需要引用该值，应在 static final 字段中调用 `create` 方法；如果不需要引用，则可以在主模组构造函数中调用。
 :::
 
-The `create` method contains a name parameter followed by the parameters of a supporting constructor. The name parameter represents the name of the enum constant, which is returned by `#name`. The name of the enum constant should be prefixed with your mod id followed by an underscore (`_`) to avoid conflicts between mods that decide to add the same enum constant (e.g., adding a enum constant called `test` with mod id `examplemod` should be `EXAMPLEMOD_TEST`).
+`create` 方法包含一个 name 参数，随后是某个支持构造函数的参数。name 参数表示枚举常量的名称，也就是 `#name` 返回的值。枚举常量名称应以你的模组 ID 加下划线（`_`）作为前缀，以避免与决定添加相同枚举常量的其他模组冲突（例如，模组 ID 为 `examplemod`，要添加名为 `test` 的枚举常量，则应为 `EXAMPLEMOD_TEST`）。
 
 :::note
-Since extensible enums are added at runtime, technically, any UTF-8 character can be used for the name parameter. However, it is recommended to only use valid Java identifiers.
+由于可扩展枚举是在运行时添加的，从技术上说，name 参数可以使用任何 UTF-8 字符。不过，建议只使用有效的 Java 标识符。
 :::
 
 ```java
-// In your main mod class
+// 位于你的主模组类中
 public static final FireworkExplosion.Shape DUMMY =
         FireworkExplosion.Shape.create("EXAMPLEMOD_DUMMY", 294, "examplemod_dummy");
 ```
 
-## Contributing to NeoForge
+## 向 NeoForge 贡献 {#contributing-to-neoforge}
 
-To add a new extensible enum to NeoForge, there are at least two required things to do.
+要向 NeoForge 添加新的可扩展枚举，至少需要做两件事。
 
-First, have the enum implement `IExtensibleEnum` to mark that this enum should be transformed via the `RuntimeEnumExtender`. Second, add a `create` method for every constructor within the enum. All create methods should start with a `String` parameter representing the name of the enum constant. The `create` methods should throw an `IllegalStateException`.
+首先，让枚举实现 `IExtensibleEnum`，以标记该枚举应通过 `RuntimeEnumExtender` 转换。其次，为枚举中的每个构造函数添加一个 `create` 方法。所有 create 方法都应以一个 `String` 参数开头，该参数表示枚举常量的名称。`create` 方法应抛出 `IllegalStateException`。
 
 :::note
-The `create` method(s) will be transformed at runtime, so unless the enum was not detectable, the `create` method will create a new enum entry.
+`create` 方法会在运行时被转换，因此除非该枚举未被检测到，否则 `create` 方法会创建新的枚举条目。
 :::
 
 ```java
-// This is an example, not an actual enum within Vanilla
+// 这是一个示例，不是原版中的实际枚举
 public enum ExampleEnum implements net.neoforged.neoforge.common.IExtensibleEnum {
-    // VALUE_1 represents the name parameter here
+    // VALUE_1 在这里代表 name 参数
     VALUE_1(0, "value_1", false),
     VALUE_2(1, "value_2", true),
     VALUE_3(2, "value_3");
@@ -56,12 +56,12 @@ public enum ExampleEnum implements net.neoforged.neoforge.common.IExtensibleEnum
         this(arg1, arg2, false);
     }
 
-    // Matches the first constructor
+    // 匹配第一个构造函数
     public static ExampleEnum create(String name, int arg1, String arg2, boolean arg3) {
         throw new IllegalStateException("Enum not extended");
     }
 
-    // Matches the second constructor
+    // 匹配第二个构造函数
     public static ExampleEnum create(String name, int arg1, String arg2) {
         throw new IllegalStateException("Enum not extended");
     }
@@ -70,12 +70,12 @@ public enum ExampleEnum implements net.neoforged.neoforge.common.IExtensibleEnum
 }
 ```
 
-### The `init` method
+### `init` 方法 {#the-init-method}
 
-Sometimes, an enum will do something with its constants or values after registration. However, as these instances statically call the associated entries, the values added via `create` may not be referenced. To get around this, extensible enums can override the `init` method to do any post-constructor setup required by the specific enum constant.
+有时，枚举会在注册后对其常量或值执行某些操作。然而，由于这些实例会静态调用关联条目，通过 `create` 添加的值可能不会被引用。为了解决这个问题，可扩展枚举可以重写 `init` 方法，以执行特定枚举常量所需的任何构造后设置。
 
 ```java
-// As an example
+// 作为示例
 public enum ExampleEnumInit {
     VALUE_1(0, "value_1", false),
     VALUE_2(1, "value_2", true);
@@ -94,7 +94,7 @@ public enum ExampleEnumInit {
     }
 }
 
-// The final extended enum may look something like this
+// 最终扩展后的枚举可能类似这样
 public enum ExampleEnumInit implements net.neoforged.neoforge.common.IExtensibleEnum {
     VALUE_1(0, "value_1", false),
     VALUE_2(1, "value_2", true);
@@ -112,27 +112,27 @@ public enum ExampleEnumInit implements net.neoforged.neoforge.common.IExtensible
         // ...
     }
 
-    // Matches the constructor
+    // 匹配构造函数
     public static ExampleEnumInit create(String name, int arg1, String arg2, boolean arg3) {
         throw new IllegalStateException("Enum not extended");
     }
 
     @Override
     public void init() {
-        // Gets called for every new enum
+        // 会为每个新枚举调用
         ARG2_TO_ARG3.put(this.arg2, this.arg3);
     }
 }
 ```
 
-### Codecs
+### Codec {#codecs}
 
-[Enum codecs][codec] generally take in the `values` array and resolve the codec instantly. As the array is evaluated before any mod entries are added, no mod entries will be supported. There are two solutions to this problem, which to choose depends on whether the enum implements the `StringRepresentable` interface or not.
+[枚举 codec][codec] 通常会接收 `values` 数组并立即解析 codec。由于该数组会在任何模组条目添加前求值，因此不支持任何模组条目。这个问题有两种解决方案，选择哪一种取决于该枚举是否实现了 `StringRepresentable` 接口。
 
-For normal, non-`StringRepresentable` enums, the codec can be wrapped via `Codec#lazyInitialized` or [`NeoForgeStreamCodecs#lazy`][streamcodec]. These prevent the codec from being resolved until first usage, which will always be after all mod entries are added.
+对于普通的非 `StringRepresentable` 枚举，可以通过 `Codec#lazyInitialized` 或 [`NeoForgeStreamCodecs#lazy`][streamcodec] 包装 codec。这会阻止 codec 在首次使用前被解析，而首次使用始终发生在所有模组条目添加之后。
 
 ```java
-// For some enum with codec
+// 对于某个带 codec 的枚举
 public enum ExampleEnumCodec {
     // ...
     ;
@@ -143,7 +143,7 @@ public enum ExampleEnumCodec {
     // ...
 }
 
-// The final extended enum may look something like this
+// 最终扩展后的枚举可能类似这样
 public enum ExampleEnumCodec implements net.neoforged.neoforge.common.IExtensibleEnum {
     // ...
     ;
@@ -160,10 +160,10 @@ public enum ExampleEnumCodec implements net.neoforged.neoforge.common.IExtensibl
 }
 ```
 
-For `StringRepresentable` enums, `IExtensibleEnum` provides `createCodecForExtensibleEnum` and `createStreamCodecForExtensibleEnum` which do not cache the values at all, meaning they will always obtain up-to-date enums added at any point.
+对于 `StringRepresentable` 枚举，`IExtensibleEnum` 提供了 `createCodecForExtensibleEnum` 和 `createStreamCodecForExtensibleEnum`，它们完全不会缓存值，这意味着它们总是会获取在任意时间点添加的最新枚举。
 
 ```java
-// For some enum with codec
+// 对于某个带 codec 的枚举
 public enum ExampleEnumStringCodec implements StringRepresentable {
     // ...
     ;
@@ -182,7 +182,7 @@ public enum ExampleEnumStringCodec implements StringRepresentable {
     // ...
 }
 
-// The final extended enum may look something like this
+// 最终扩展后的枚举可能类似这样
 public enum ExampleEnumStringCodec implements StringRepresentable, net.neoforged.neoforge.common.IExtensibleEnum {
     // ...
     ;

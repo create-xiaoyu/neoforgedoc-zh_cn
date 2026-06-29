@@ -5,162 +5,162 @@ sidebar_position: 4
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
-# Troubleshooting & FAQ
+# 故障排除与 FAQ
 
-This page lists some common problems when installing or running NeoForge modpacks. If your problem isn't covered here, please see the [Getting Support][support] section.
+本页列出安装或运行 NeoForge 整合包时的一些常见问题。如果你的问题未在此处涵盖，请参阅[获取支持][support]一节。
 
-## Installing Java or NeoForge
+## 安装 Java 或 NeoForge {#installing-java-or-neoforge}
 
-### I downloaded the installer file, but I have no way of running it!
+### 我下载了安装器文件，但没有办法运行它！ {#i-downloaded-the-installer-file-but-i-have-no-way-of-running-it}
 
-Please see the [Installing Java][installjava] section. Yes, even if you already have Minecraft: Java Edition installed.
+请参阅[安装 Java][installjava]一节。是的，即使你已经安装了 Minecraft: Java Edition，也请这样做。
 
-### I installed Java, but I'm still getting the wrong version!
+### 我安装了 Java，但仍然得到错误版本！ {#i-installed-java-but-im-still-getting-the-wrong-version}
 
-This likely means that your PATH variable is not set, or set incorrectly. The PATH variable is a system variable that tells your computer where to find Java. To fix it, do the following depending on your operating system:
+这很可能意味着你的 PATH 变量没有设置，或设置不正确。PATH 变量是一个系统变量，用于告诉你的电脑在哪里寻找 Java。要修复它，请根据你的操作系统执行以下操作：
 
 <Tabs defaultValue="windows">
   <TabItem value="windows" label="Windows">
-Download and run the [Jarfix program][jarfix].
+下载并运行 [Jarfix 程序][jarfix]。
   </TabItem>
   <TabItem value="macos" label="MacOS">
-Open Finder. In Finder, open the Applications/Utilities folder and double-click Terminal.
+打开 Finder。在 Finder 中打开 Applications/Utilities 文件夹，并双击 Terminal。
 
-Run the following commands:
+运行以下命令：
 
 - `echo export "JAVA_HOME=\$(/usr/libexec/java_home)" >> ~/.zshenv`
 - `echo export "PATH=$PATH:$JAVA_HOME/bin" >> ~/.zshenv`
 
-Then, close Terminal and try again.
+然后关闭 Terminal 并重试。
   </TabItem>
   <TabItem value="linux" label="Linux">
-Many common Linux distributions have dedicated programs for managing the PATH variable. See their respective Java installation instructions:
+许多常见 Linux 发行版都有专门用于管理 PATH 变量的程序。请参阅它们各自的 Java 安装说明：
 
 <ul>
-  <li>[Installing Java on Arch][arch]</li>
-  <li>[Installing Java on Debian][debian]</li>
-  <li>[Installing Java on Fedora][fedora]</li>
-  <li>[Installing Java on Ubuntu][ubuntu]</li>
+  <li>[在 Arch 上安装 Java][arch]</li>
+  <li>[在 Debian 上安装 Java][debian]</li>
+  <li>[在 Fedora 上安装 Java][fedora]</li>
+  <li>[在 Ubuntu 上安装 Java][ubuntu]</li>
 </ul>
 
-If you use a different distribution, you need to either look up the method for your specific distribution, or set the PATH variable manually through the console.
+如果你使用不同发行版，需要查找该发行版的具体方法，或通过控制台手动设置 PATH 变量。
 
-To do so, open the terminal for your Linux distribution. Common names would be `GNOME Terminal` or `Konsole`, however it may vary depending on your exact setup.
+为此，请打开你的 Linux 发行版的终端。常见名称包括 `GNOME Terminal` 或 `Konsole`，不过会因具体设置而异。
 
-Find the location where Java is stored. Often, this will be something like `/usr/lib/jvm/java-21-openjdk-amd64`.
+找到 Java 的存储位置。通常，它会类似 `/usr/lib/jvm/java-21-openjdk-amd64`。
 
-Run the following commands:
+运行以下命令：
 
-- `echo export "JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64/" >> ~/.bashrc` (swapping out the path for the actual path if needed)
+- `echo export "JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64/" >> ~/.bashrc`（如有需要，请将路径替换为实际路径）
 - `echo export "PATH=$PATH:$JAVA_HOME/bin" >> ~/.bashrc`
 
-Then, close the terminal and try again.
+然后关闭终端并重试。
   </TabItem>
 </Tabs>
 
-### I am getting an error saying "Could not find or load main class @user_jvm_args.txt", what do I do?
+### 我遇到 “Could not find or load main class @user_jvm_args.txt” 错误，该怎么办？ {#i-am-getting-an-error-saying-could-not-find-or-load-main-class-user_jvm_argstxt-what-do-i-do}
 
-There are two common reasons for this:
+这通常有两个原因：
 
-- You are running an outdated version of Java. Please see the [Installing Java][installjava] section.
-- You have multiple versions of Java installed on your computer, possibly installed one of them just right now, but your computer is still using the old one. This means that your PATH variable is not set correctly. Please follow the steps outlined [here][wrongjava].
+- 你正在运行过时版本的 Java。请参阅[安装 Java][installjava]一节。
+- 你的电脑上安装了多个 Java 版本，可能刚刚安装了其中一个，但电脑仍在使用旧版本。这意味着你的 PATH 变量没有正确设置。请按照[这里][wrongjava]列出的步骤操作。
 
-## Playing NeoForge
+## 游玩 NeoForge {#playing-neoforge}
 
 <!--
-This subsection is used as the target for links.neoforged.net/early-display-errors. Avoid changing the title, or update the short link target as well if necessary.
+此小节用作 links.neoforged.net/early-display-errors 的目标。请避免更改标题；如确有必要，请同步更新短链接目标。
 -->
-### Early Display Errors
+### 早期显示错误 {#early-display-errors}
 
-If you are reading this, you were most likely redirected here by an error message that appeared early during startup. The reason for that is that something went wrong when trying to build the "early loading progress" window, which commonly means that something is wrong with your system's graphics settings.
+如果你正在阅读这里，很可能是因为启动早期出现的错误消息把你重定向到了此处。原因是在尝试构建“早期加载进度”窗口时出了问题，这通常意味着你的系统图形设置有问题。
 
-- Refer to [Minecraft's own video and graphics issues FAQ][mcdriver] and go through the steps outlined there.
-- If that doesn't help, try updating your graphics drivers. See [I am having visual issues!][visual] below.
-- If that too doesn't help, [come talk to us on the Discord server][support] because something is very clearly wrong. As a workaround, however:
-    - Open your instance folder. If you use a [third-party launcher][launcher], they will usually provide a button labelled something like "Open Instance Folder". If you are using the vanilla launcher, use the folder you set in the [modded profile][clientinstall].
-    - Navigate into the `config` folder.
-    - Open the `fml.toml` file with your favorite text editor (e.g. Windows Notepad).
-    - Change the line `earlyWindowControl=true` to `earlyWindowControl=false`.
-    - Save the changed file.
-    - Try starting the game again.
+- 参考 [Minecraft 自己的视频和图形问题 FAQ][mcdriver]，并按其中列出的步骤操作。
+- 如果这没有帮助，请尝试更新显卡驱动。请参阅下方的[我遇到视觉问题！][visual]。
+- 如果这仍然没有帮助，请[来 Discord 服务器找我们][support]，因为很明显有东西不对。不过作为临时解决方案：
+    - 打开你的实例文件夹。如果你使用[第三方启动器][launcher]，它们通常会提供一个类似 “Open Instance Folder” 的按钮。如果你使用原版启动器，请使用你在[模组配置][clientinstall]中设置的文件夹。
+    - 导航到 `config` 文件夹。
+    - 使用你喜欢的文本编辑器（例如 Windows Notepad）打开 `fml.toml` 文件。
+    - 将 `earlyWindowControl=true` 这一行改为 `earlyWindowControl=false`。
+    - 保存更改后的文件。
+    - 尝试再次启动游戏。
 
-### My game is lagging! What can I do?
+### 我的游戏很卡！我能做什么？ {#my-game-is-lagging-what-can-i-do}
 
-Identify whether the problem is on the server or the client (or both).
+确定问题是在服务器还是客户端（或两者都有）。
 
-- If your game is running at low FPS (frames per second), please read [My client is lagging! What can I do?][clientlag]
-- If your game is running at decent enough FPS, but your world is lagging (machines running too slowly, mobs lagging behind visually, etc.), please read [My server is lagging! What can I do?][serverlag]
+- 如果你的游戏 FPS（每秒帧数）很低，请阅读[我的客户端很卡！我能做什么？][clientlag]
+- 如果你的游戏 FPS 还可以，但世界很卡（机器运行过慢、生物视觉上落后等），请阅读[我的服务器很卡！我能做什么？][serverlag]
 
-### My server is lagging! What can I do?
+### 我的服务器很卡！我能做什么？ {#my-server-is-lagging-what-can-i-do}
 
-There is multiple reasons why this could be. A common offender are too many entities (= mobs or dropped items) or block entities (= chests, machines, etc.) being nearby.
+这可能有多种原因。常见元凶是附近实体（= 生物或掉落物）过多，或方块实体（= 箱子、机器等）过多。
 
-If you want an exact breakdown of what is lagging, try using the [Spark][spark] mod. Spark is a profiler that can tell you what code paths are taking how long. To use it:
+如果你想精确拆解到底是什么在造成卡顿，可以尝试使用 [Spark][spark] 模组。Spark 是一个性能分析器，可以告诉你哪些代码路径耗时多久。使用方法：
 
-- Join a world.
-- Run the `/spark profiler` command.
-- Wait a couple of minutes.
-- Run the `/spark profiler --stop` command.
-- Open the link and have a look or, if you can't make any sense of it, post it in the [Discord server][support]'s `#user-support` channel and we will try our best to help you.
+- 加入一个世界。
+- 运行 `/spark profiler` 命令。
+- 等待几分钟。
+- 运行 `/spark profiler --stop` 命令。
+- 打开链接查看；如果你看不懂，可以把它发到 [Discord 服务器][support]的 `#user-support` 频道，我们会尽力帮助你。
 
-### My client is lagging! What can I do?
+### 我的客户端很卡！我能做什么？ {#my-client-is-lagging-what-can-i-do}
 
-This is commonly because Minecraft is not a very optimized game, and mods can make this worse.
+这通常是因为 Minecraft 不是一个非常优化的游戏，而模组可能会让情况更糟。
 
-If you are running shaders, chances are that your graphics card is not strong enough to support them. Try disabling shaders and see if this resolves the issue.
+如果你正在运行光影，很可能是你的显卡不够强，无法支持它们。尝试禁用光影，看看问题是否解决。
 
-If you want an exact breakdown of what is lagging, try using the [Spark][spark] mod. Spark is a profiler that can tell you what code paths are taking how long. To use it:
+如果你想精确拆解到底是什么在造成卡顿，可以尝试使用 [Spark][spark] 模组。Spark 是一个性能分析器，可以告诉你哪些代码路径耗时多久。使用方法：
 
-- Join a world.
-- Run the `/sparkc profiler` command. (Note the use of `/sparkc`, as opposed to `/spark` to profile the server.)
-- Wait a couple of minutes.
-- Run the `/sparkc profiler --stop` command.
-- Open the link and have a look or, if you can't make any sense of it, post it in the [Discord server][support]'s `#user-support` channel and we will try our best to help you.
+- 加入一个世界。
+- 运行 `/sparkc profiler` 命令。（注意这里使用 `/sparkc`，区别于用于分析服务器的 `/spark`。）
+- 等待几分钟。
+- 运行 `/sparkc profiler --stop` 命令。
+- 打开链接查看；如果你看不懂，可以把它发到 [Discord 服务器][support]的 `#user-support` 频道，我们会尽力帮助你。
 
-### How do I find a faulty mod?
+### 如何找出有问题的模组？ {#how-do-i-find-a-faulty-mod}
 
-If you need to find a faulty mod without any lead on where to start, your best bet may be to use a binary search. The binary search is a common way to find a faulty things among many, without going through things one by one. Reworded for mods, it goes as follows:
+如果你需要找出有问题的模组，但没有任何线索知道从哪里开始，最佳选择可能是二分搜索。二分搜索是在许多东西中找出有问题项目的常见方法，不需要逐个检查。换成模组语境，它的步骤如下：
 
-1. Remove half of the existing mods and put them into a different folder.
-    - Make sure that dependencies (mods requiring other mods) remain intact.
-2. Run the game.
-3. Find out if the issue still exists.
-    - If yes: Repeat from step 1 with the current mods in place.
-    - If no: Swap out the most recently added mods with the ones most recently set aside, and repeat from step 1.
-4. Repeat this until you found the problematic mod(s).
+1. 移除现有模组的一半，并把它们放到另一个文件夹中。
+    - 确保依赖关系（需要其他模组的模组）保持完整。
+2. 运行游戏。
+3. 判断问题是否仍然存在。
+    - 如果存在：保留当前模组，从第 1 步重复。
+    - 如果不存在：将最近添加回来的模组与最近移走的模组交换，并从第 1 步重复。
+4. 重复此过程，直到找到有问题的模组。
 
-### I am having visual issues!
+### 我遇到视觉问题！ {#i-am-having-visual-issues}
 
-Visual issues are often caused by outdated graphics drivers. Please update your graphics drivers, depending on your graphics card brand: [AMD][amd] | [Intel][intel] | [NVIDIA][nvidia]
+视觉问题通常由过时的显卡驱动导致。请根据你的显卡品牌更新显卡驱动：[AMD][amd] | [Intel][intel] | [NVIDIA][nvidia]
 
-If your issue still persists after updating your graphics drivers, see [Getting Support][support].
+如果更新显卡驱动后问题仍然存在，请参阅[获取支持][support]。
 
-## Getting Support
+## 获取支持 {#getting-support}
 
-If your problem isn't covered here, you should feel free to join the [Discord server][discord] and ask for help in the `#user-support` channel. When doing so, please provide the following info if you can:
+如果你的问题未在此处涵盖，可以随时加入 [Discord 服务器][discord]，并在 `#user-support` 频道中寻求帮助。这样做时，如果可以，请提供以下信息：
 
-- A log (special kind of text file).
-    - If you have an issue during installation, the log is found in the same location as the installer itself, with `.jar` (or `.log` if you have file extensions enabled) appended to its name.
-    - If you have an issue during gameplay, the logs are found in your instance folder. Go into the `logs` folder and use the file called `debug`, or `debug.log` if you have file extensions enabled.
-- A [Spark report][sparkreport], in the event that you made one.
+- 日志（一种特殊的文本文件）。
+    - 如果你在安装期间遇到问题，日志位于安装器本身所在位置，文件名是在安装器名称后追加 `.jar`（如果你启用了文件扩展名，则追加 `.log`）。
+    - 如果你在游玩期间遇到问题，日志位于你的实例文件夹中。进入 `logs` 文件夹并使用名为 `debug` 的文件；如果你启用了文件扩展名，则使用 `debug.log`。
+- 如果你创建了 [Spark 报告][sparkreport]，也请提供。
 
-### There is no `debug.log`!
+### 没有 `debug.log`！ {#there-is-no-debuglog}
 
-If you are using the [CurseForge app][curseforge] to play, it is possible that the app disabled the `debug.log` file being created. If that is the case, you need to re-enable it. To do so:
+如果你使用 [CurseForge app][curseforge] 游玩，它可能禁用了 `debug.log` 文件的创建。如果是这样，你需要重新启用它。操作如下：
 
-- Open the Settings (gear icon at the bottom left).
-- Under Game-Specific Settings, navigate to Minecraft.
-- Under Advanced, toggle on the "Enable Forge debug.log" option.
+- 打开 Settings（左下角齿轮图标）。
+- 在 Game-Specific Settings 下，导航到 Minecraft。
+- 在 Advanced 下，打开 “Enable Forge debug.log” 选项。
 
-Then, re-launch the game to provide a fresh `debug.log`.
+然后重新启动游戏，以提供新的 `debug.log`。
 
-If you are not using CurseForge, or if you are using CurseForge and have enabled the logging option but there's still no `debug.log`, it is possible that the game crashes before a `debug.log` can even be created. In this case, a launcher log can help us instead.
+如果你没有使用 CurseForge，或者你使用 CurseForge 并启用了日志选项但仍然没有 `debug.log`，则游戏可能在 `debug.log` 甚至还没来得及创建之前就崩溃了。在这种情况下，启动器日志可以帮助我们。
 
-To get a launcher log, open your [`.minecraft`][dotminecraft] folder and find the `launcher_log` file (or `launcher_log.txt` if you have file extensions enabled).
+要获取启动器日志，请打开你的 [`.minecraft`][dotminecraft] 文件夹，并找到 `launcher_log` 文件（如果你启用了文件扩展名，则为 `launcher_log.txt`）。
 
-### Where is my .minecraft folder?
+### 我的 .minecraft 文件夹在哪里？ {#where-is-my-minecraft-folder}
 
-Depending on your operating system, the `.minecraft` folder can be found at the following location:
+根据你的操作系统，`.minecraft` 文件夹可以在以下位置找到：
 
 <Tabs defaultValue="windows">
   <TabItem value="windows" label="Windows">

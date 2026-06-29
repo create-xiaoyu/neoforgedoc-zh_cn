@@ -1,19 +1,19 @@
-# Advancements
+# 进度 {#advancements}
 
-Advancements are tasks that can be achieved by the player which may advance the progress of the game. Advancements can trigger based on any action the player may be directly involved in.
+进度是玩家可以完成的任务，可能会推进游戏进程。进度可以基于玩家可能直接参与的任何动作触发。
 
-All advancement implementations within vanilla are data driven via JSON. This means that a mod is not necessary to create a new advancement, only a [data pack][datapack]. A full list on how to create and put these advancements within the mod's `resources` can be found on the [Minecraft Wiki][wiki]. Additionally, advancements can be [loaded conditionally and defaulted][conditional] depending on what information is present (mod loaded, item exists, etc.). As with other data driven features, advancements can be generated via [data generators][datagen].
+原版中的所有进度实现都通过 JSON 数据驱动。这意味着创建新的进度不一定需要 mod，只需要一个[数据包][datapack]。关于如何创建这些进度并将它们放入 mod 的 `resources` 中，可以在 [Minecraft Wiki][wiki] 上找到完整说明。此外，进度可以根据当前存在的信息（mod 是否加载、物品是否存在等）进行[条件加载并设置默认值][conditional]。和其他数据驱动功能一样，进度可以通过[数据生成器][datagen]生成。
 
-## Advancement Criteria
+## 进度条件 {#advancement-criteria}
 
-To unlock an advancement, the specified criteria must be met. Criteria are tracked through triggers which execute when a certain action is performed: killing an entity, changing an inventory, breading animals, etc. Any time an advancement is loaded into the game, the criteria defined are read and added as listeners to the trigger. Afterwards a trigger function is called (usually named `#trigger`) which checks all listeners as to whether the current state meets the conditions of the advancement criteria. The criteria listeners for the advancement are only removed once the advancement has been obtained by completing all requirements.
+若要解锁进度，必须满足指定条件。条件通过触发器追踪，触发器会在执行某个动作时执行：击杀实体、改变物品栏、繁殖动物等。每当进度被加载进游戏时，定义的条件都会被读取并作为监听器添加到触发器上。随后会调用触发函数（通常名为 `#trigger`），检查所有监听器，判断当前状态是否满足进度条件。只有在通过完成所有要求获得该进度后，该进度的条件监听器才会被移除。
 
-Requirements are defined as an array of string arrays representing the name of the criteria specified on the advancement. An advancement is completed once one string array of criteria has been met:
+要求被定义为字符串数组的数组，表示该进度上指定的条件名称。只要满足其中一个字符串数组中的条件，该进度就会完成：
 
 ```js
-// In some advancement JSON
+// 在某个进度 JSON 中
 
-// List of defined criteria to meet
+// 需要满足的已定义条件列表
 "criteria": {
   "example_criterion1": { /*...*/ },
   "example_criterion2": { /*...*/ },
@@ -21,10 +21,10 @@ Requirements are defined as an array of string arrays representing the name of t
   "example_criterion4": { /*...*/ }
 },
 
-// This advancement is only unlocked once
-// - Criteria 1 AND 2 have been met
-// OR
-// - Criteria 3 and 4 have been met
+// 此进度只会在以下情况之一发生后解锁：
+// - 条件 1 和 2 都已满足
+// 或
+// - 条件 3 和 4 都已满足
 "requirements": [
   [
     "example_criterion1",
@@ -37,66 +37,66 @@ Requirements are defined as an array of string arrays representing the name of t
 ]
 ```
 
-A list of criteria triggers defined by vanilla can be found in `CriteriaTriggers`. Additionally, the JSON formats are defined on the [Minecraft Wiki][triggers].
+原版定义的条件触发器列表可以在 `CriteriaTriggers` 中找到。此外，JSON 格式也定义在 [Minecraft Wiki][triggers] 上。
 
-### Custom Criteria Triggers
+### 自定义条件触发器 {#custom-criteria-triggers}
 
-Custom criteria triggers are made up of two parts: the trigger, which is activated in code at some point you specify by calling `#trigger`, and the instance which defines the conditions under which the trigger should award the criterion. The trigger extends `SimpleCriterionTrigger<T>` while the instance implements `SimpleCriterionTrigger.SimpleInstance`. The generic value `T` represents the trigger instance type.
+自定义条件触发器由两部分组成：触发器，以及实例。触发器会在你指定的代码位置通过调用 `#trigger` 激活；实例则定义触发器应在什么条件下授予该条件。触发器扩展 `SimpleCriterionTrigger<T>`，实例实现 `SimpleCriterionTrigger.SimpleInstance`。泛型值 `T` 表示触发器实例类型。
 
-### The SimpleCriterionTrigger.SimpleInstance Implementation
+### `SimpleCriterionTrigger.SimpleInstance` 实现 {#the-simplecriteriontriggersimpleinstance-implementation}
 
-The `SimpleCriterionTrigger.SimpleInstance` represents a single criteria defined in the `criteria` object. Trigger instances are responsible for holding the defined conditions, and returning whether the inputs match the condition.
+`SimpleCriterionTrigger.SimpleInstance` 表示 `criteria` 对象中定义的单个条件。触发器实例负责保存定义的条件，并返回输入是否匹配该条件。
 
-Conditions are usually passed in through the constructor. The `SimpleCriterionTrigger.SimpleInstance` interface requires only one function, called `#player`, which returns the conditions the player must meet as an `Optional<ContextAwarePredicate>`. If the subclass is a Java record with a `player` parameter of this type (as below), the automatically generated `#player` method will suffice.
+条件通常通过构造器传入。`SimpleCriterionTrigger.SimpleInstance` 接口只要求一个函数，名为 `#player`，它返回玩家必须满足的条件，类型为 `Optional<ContextAwarePredicate>`。如果子类是 Java record，并带有该类型的 `player` 参数（如下所示），自动生成的 `#player` 方法就足够了。
 
 ```java
 public record ExampleTriggerInstance(Optional<ContextAwarePredicate> player, ItemPredicate item) implements SimpleCriterionTrigger.SimpleInstance {
-  // extra methods here
+  // 这里放额外方法
 }
 ```
 
 :::note
-Typically, trigger instances have static helper methods which construct the full `Criterion<T>` object from the arguments to the instance. This allows these instances to be easily created during data generation, but are optional.
+通常，触发器实例会有静态辅助方法，用实例参数构造完整的 `Criterion<T>` 对象。这允许在数据生成期间轻松创建这些实例，但它们不是必需的。
 
 ```java
-// In this example, EXAMPLE_TRIGGER is a DeferredHolder<CriterionTrigger<?>>
+// 在此示例中，EXAMPLE_TRIGGER 是 DeferredHolder<CriterionTrigger<?>>
 public static Criterion<ExampleTriggerInstance> instance(ContextAwarePredicate player, ItemPredicate item) {
   return EXAMPLE_TRIGGER.get().createCriterion(new ExampleTriggerInstance(Optional.of(player), item));
 }
 ```
 :::
 
-Finally, a method should be added which takes in the current data state and returns whether the user has met the necessary conditions. The conditions of the player are already checked through `SimpleCriterionTrigger#trigger(ServerPlayer, Predicate)`. Most trigger instances call this method `#matches`.
+最后，应添加一个方法，它接收当前数据状态并返回用户是否满足必要条件。玩家条件已经通过 `SimpleCriterionTrigger#trigger(ServerPlayer, Predicate)` 检查。大多数触发器实例将此方法命名为 `#matches`。
 
 ```java
-// This method is unique for each instance and is as such not overridden
+// 此方法对每个实例都是独有的，因此不是重写方法
 public boolean matches(ItemStack stack) {
-  // Since ItemPredicate matches a stack, a stack is the input
+  // 由于 ItemPredicate 匹配物品栈，因此输入是一个物品栈
   return this.item.matches(stack);
 }
 ```
 
-### SimpleCriterionTrigger
+### SimpleCriterionTrigger {#simplecriteriontrigger}
 
-The `SimpleCriterionTrigger<T>` subclass is responsible for specifying a codec to [serialize] the trigger instance `T` and supplying a method to check trigger instances and run attached listeners on success.
+`SimpleCriterionTrigger<T>` 子类负责指定用于[序列化][serialize]触发器实例 `T` 的 codec，并提供一个方法来检查触发器实例，并在成功时运行已附加的监听器。
 
-The latter is done by defining a method to check all trigger instances and run the listeners if their condition is met. This method takes in the `ServerPlayer` and whatever other data defined by the matching method in the `SimpleCriterionTrigger.SimpleInstance` subclass. This method should internally call `SimpleCriterionTrigger#trigger` to properly handle checking all listeners. Most trigger instances call this method `#trigger`.
+后者通过定义一个方法来完成：该方法检查所有触发器实例，并在其条件满足时运行监听器。此方法接收 `ServerPlayer`，以及 `SimpleCriterionTrigger.SimpleInstance` 子类中匹配方法定义的任何其他数据。该方法内部应调用 `SimpleCriterionTrigger#trigger`，以正确处理所有监听器的检查。大多数触发器实例将此方法命名为 `#trigger`。
 
 ```java
-// This method is unique for each trigger and is as such not a method to override
+// 此方法对每个触发器都是独有的，因此不是要重写的方法
 public void trigger(ServerPlayer player, ItemStack stack) {
   this.trigger(player,
-    // The condition checker method within the SimpleCriterionTrigger.SimpleInstance subclass
+    // SimpleCriterionTrigger.SimpleInstance 子类中的条件检查方法
     triggerInstance -> triggerInstance.matches(stack)
   );
 }
 ```
 
-Finally, instances must be registered on the `Registries.TRIGGER_TYPE` registry. Techniques for doing so can be found under [Registries][registration].
+最后，实例必须注册到 `Registries.TRIGGER_TYPE` 注册表。有关注册技巧，请参阅[注册表][registration]。
 
-### Serialization
+### 序列化 {#serialization}
 
-A [codec] must be defined to serialize and deserialize the trigger instance. Vanilla typically creates this codec as a constant within the instance implementation that is then returned by the trigger's `#codec` method.
+必须定义一个 [codec][codec] 来序列化和反序列化触发器实例。原版通常会把该 codec 作为实例实现中的常量创建，然后由触发器的 `#codec` 方法返回。
 
 
 ```java
@@ -113,7 +113,7 @@ class ExampleTrigger extends SimpleCriterionTrigger<ExampleTrigger.ExampleTrigge
 }
 ```
 
-For the earlier example of a record with a `ContextAwarePredicate` and an `ItemPredicate`, the codec could be:
+对于前面带有 `ContextAwarePredicate` 和 `ItemPredicate` 的 record 示例，codec 可以是：
 
 ```java
 RecordCodecBuilder.create(instance -> instance.group(
@@ -122,25 +122,25 @@ RecordCodecBuilder.create(instance -> instance.group(
 ).apply(instance, ExampleTriggerInstance::new));
 ``````
 
-### Calling the Trigger
+### 调用触发器 {#calling-the-trigger}
 
-Whenever the action being checked is performed, the `#trigger` method defined by the `SimpleCriterionTrigger` subclass should be called.
+每当被检查的动作执行时，都应调用 `SimpleCriterionTrigger` 子类定义的 `#trigger` 方法。
 
 ```java
-// In some piece of code where the action is being performed
-// Again, EXAMPLE_TRIGGER is a supplier for the registered instance of the custom criteria trigger
+// 在执行该动作的某段代码中
+// 同样，EXAMPLE_TRIGGER 是自定义条件触发器已注册实例的 supplier
 public void performExampleAction(ServerPlayer player, ItemStack stack) {
-  // Run code to perform action
+  // 运行用于执行动作的代码
   EXAMPLE_TRIGGER.get().trigger(player, stack);
 }
 ```
 
-## Advancement Rewards
+## 进度奖励 {#advancement-rewards}
 
-When an advancement is completed, rewards may be given out. These can be a combination of experience points, loot tables, recipes for the recipe book, or a [function] executed as a creative player.
+完成进度时，可以发放奖励。这些奖励可以是经验值、战利品表、配方书配方，或作为创造模式玩家执行的[函数][function]的组合。
 
 ```js
-// In some advancement JSON
+// 在某个进度 JSON 中
 "rewards": {
   "experience": 10,
   "loot": [

@@ -1,84 +1,84 @@
-# Versioning
+# 版本命名 {#versioning}
 
-This article will break down how versioning works in Minecraft and NeoForge, and will give some recommendations for mod versioning as well.
+本文会拆解 Minecraft 和 NeoForge 的版本命名方式，并给出一些模组版本命名建议。
 
 ## Minecraft
 
-Minecraft uses [semantic versioning][semver]. Semantic versioning, or "semver" for short, has the format `major.minor.patch`. So for example, Minecraft 1.20.2 has the major version 1, the minor version 20 and the patch version 2.
+Minecraft 使用[语义化版本][semver]。语义化版本（简称 “semver”）采用 `major.minor.patch` 格式。例如，Minecraft 1.20.2 的主版本号是 1，次版本号是 20，补丁版本号是 2。
 
-Minecraft has used `1` as the major version since 2011, when Minecraft 1.0 was introduced. Before that, the versioning scheme changed often, and there were versions like `a1.1` (Alpha 1.1), `b1.7.3` (Beta 1.7.3) or even the `infdev` versions, which didn't follow a clear versioning scheme at all. Due to the `1` major version holding up for over a decade now, and due to the in-joke that is Minecraft 2, it is generally considered unlikely that this is ever going to change.
+自 2011 年 Minecraft 1.0 引入以来，Minecraft 一直使用 `1` 作为主版本号。在那之前，版本命名方案经常变化，曾有 `a1.1`（Alpha 1.1）、`b1.7.3`（Beta 1.7.3），甚至完全不遵循清晰版本方案的 `infdev` 版本。由于 `1` 这个主版本号已经维持了十多年，再加上 Minecraft 2 这个内部玩笑，人们通常认为它不太可能改变。
 
-### Snapshots
+### 快照 {#snapshots}
 
-Snapshots deviate from the standard semver scheme. They are labeled as `YYwWWa`, where `YY` represents the last two digits of the year (e.g. `23`) and `WW` represents the week of that year (e.g. `01`). So for example, snapshot `23w01a` is the snapshot released in the first week of 2023.
+快照偏离了标准 semver 方案。它们标记为 `YYwWWa`，其中 `YY` 表示年份的后两位（例如 `23`），`WW` 表示该年的周数（例如 `01`）。例如，快照 `23w01a` 就是在 2023 年第一周发布的快照。
 
-The `a` suffix exists for occasions where two snapshots get released in the same week (where the second snapshot would then be named something like `23w01b`). Mojang has occasionally used this in the past. The alternative suffix has also been used for snapshots like `20w14infinite`, which was the [2020 infinite dimensions April Fool's joke][infinite].
+`a` 后缀用于同一周发布两个快照的情况（第二个快照会命名为类似 `23w01b`）。Mojang 过去偶尔使用过这种形式。替代后缀也曾用于像 `20w14infinite` 这样的快照，它是 [2020 年无限维度愚人节玩笑][infinite]。
 
-### Pre-releases and Release Candidates
+### 预发布版和候选发布版 {#pre-releases-and-release-candidates}
 
-When a snapshot cycle is coming completion, Mojang starts releasing so-called pre-releases. Pre-releases are deemed feature-complete for a version and focus solely on bugfixes. They use the semver notation for the version it is for, suffixed by `-preX`. So for example, the first pre-release for 1.20.2 was named `1.20.2-pre1`. There can be and usually are multiple pre-releases, which are accordingly suffixed with `-pre2`, `-pre3`, etc.
+当一个快照周期接近完成时，Mojang 会开始发布所谓的预发布版。预发布版被视为某个版本的功能完整版本，只专注于 bug 修复。它们使用目标版本的 semver 记法，并追加 `-preX` 后缀。例如，1.20.2 的第一个预发布版名为 `1.20.2-pre1`。可以有、且通常会有多个预发布版，并相应追加 `-pre2`、`-pre3` 等。
 
-Similarly, when the pre-release cycle completes, Mojang releases Release Candidate 1 (suffixing the version with `-rc1`, for example `1.20.2-rc1`). Mojang aims to have one release candidate that they can release if no further bugs occur. However, if an unexpected bug occurs, then there can also be an `-rc2`, `-rc3`, etc. version, similar to pre-releases.
+类似地，当预发布周期完成时，Mojang 会发布候选发布版 1（为版本追加 `-rc1`，例如 `1.20.2-rc1`）。Mojang 的目标是拥有一个如果没有更多 bug 就能发布的候选发布版。不过，如果出现意外 bug，也可能会有 `-rc2`、`-rc3` 等版本，类似预发布版。
 
 ## NeoForge
 
-NeoForge uses an adapted semver system: The major version is Minecraft's minor version, the minor version is Minecraft's patch version, and the patch version is the "actual" NeoForge version. So for example, NeoForge 20.2.59 is the 60th version (we start at 0) for Minecraft 1.20.2. The `1` at the beginning is omitted because it is very unlikely that it will ever change, see [above][minecraft] for why that is the case.
+NeoForge 使用一种改编过的 semver 系统：主版本号是 Minecraft 的次版本号，次版本号是 Minecraft 的补丁版本号，补丁版本号才是“实际”的 NeoForge 版本。因此，例如 NeoForge 20.2.59 是面向 Minecraft 1.20.2 的第 60 个版本（从 0 开始计数）。开头的 `1` 被省略，因为它极不可能改变；原因见[上文][minecraft]。
 
-A few places in NeoForge also use [Maven version ranges][mvr], for example the Minecraft and NeoForge version ranges in the [`neoforge.mods.toml`][neoforgemodstoml] file. These are mostly, but not fully compatible with semver (the `pre`-tag is not considered by it, for example).
+NeoForge 中有少数位置也使用 [Maven 版本范围][mvr]，例如 [`neoforge.mods.toml`][neoforgemodstoml] 文件中的 Minecraft 和 NeoForge 版本范围。它们大体上兼容 semver，但并不完全兼容（例如 `pre` 标签不会被它考虑）。
 
-## Mods
+## 模组 {#mods}
 
-There is no definitive best versioning system. Different styles of development, scopes of projects, etc. all influence the decision of what versioning system to use. Sometimes, versioning system can also be combined. This section attempts to give an overview over some commonly used versioning systems, with real-life examples.
+并不存在绝对最佳的版本命名系统。不同的开发风格、项目范围等都会影响对版本命名系统的选择。有时也可以组合使用多个版本命名系统。本节尝试通过真实示例概述一些常见版本命名系统。
 
-Usually, a mod's file name looks like `modid-<version>.jar`. So if our mod id is `examplemod` and our version is `1.2.3`, our mod file would be named `examplemod-1.2.3.jar`.
+通常，模组文件名类似 `modid-<version>.jar`。因此，如果我们的模组 ID 是 `examplemod`，版本是 `1.2.3`，模组文件就会命名为 `examplemod-1.2.3.jar`。
 
 :::note
-Versioning systems are suggestions, rather than strictly enforced rules. This is especially true with regard to when the version is changed ("bumped"), and in what way. If you want to use a different versioning system, nobody is going to stop you.
+版本命名系统是建议，而不是强制执行的规则。尤其是何时改变（“提升”）版本号、以及如何改变版本号。如果你想使用不同的版本命名系统，没有人会阻止你。
 :::
 
-### Semantic Versioning
+### 语义化版本 {#semantic-versioning}
 
-Semantic versioning ("semver") consists of three parts: `major.minor.patch`. The major version is bumped when major changes are made to the codebase, which usually correlates with major new features and bugfixes. The minor version is bumped when minor features are introduced, and patch bumps happen when an update only includes bugs.
+语义化版本（“semver”）由三部分组成：`major.minor.patch`。当代码库发生重大变化时提升主版本号，这通常与重大新功能和 bug 修复相关。引入次要功能时提升次版本号，而仅包含 bug 修复的更新则提升补丁版本号。
 
-It is generally agreed upon that any version `0.x.x` is a development version, and with the first (full) release, the version should be bumped to `1.0.0`.
+通常认为任何 `0.x.x` 版本都是开发版本；当第一个（完整）发布版推出时，版本应提升到 `1.0.0`。
 
-The "minor for features, patch for bugfixes" rule is often disregarded in practice. A popular example for this is Minecraft itself, which does major features through the minor version number, minor features through the patch number, and bugfixes in snapshots (see above).
+“次版本用于功能、补丁版本用于 bug 修复”这一规则在实践中经常被忽略。一个很流行的例子就是 Minecraft 本身，它通过次版本号发布大型功能，通过补丁版本号发布小型功能，并在快照中修复 bug（见上文）。
 
-Depending on how often a mod is updated, these numbers can be smaller or larger. For example, [Supplementaries][supplementaries] is on version `2.6.31` (at the time of writing). Triple- or even quadruple-digit numbers, especially in the `patch`, are absolutely possible.
+根据模组更新频率不同，这些数字可以更小也可以更大。例如，[Supplementaries][supplementaries] 在撰写时版本为 `2.6.31`。三位数甚至四位数，尤其是在 `patch` 部分，都是完全可能的。
 
-### "Reduced" and "Expanded" Semver
+### “缩减”和“扩展” semver {#reduced-and-expanded-semver}
 
-Sometimes, semver can be seen with only two numbers. This is a sort of "reduced" semver, or "2-part" semver. Their version numbers only have a `major.minor` scheme. This is commonly used by small mods that only add a few simple objects and thus rarely need updates (except Minecraft version updates), often staying at version `1.0` forever.
+有时可以看到只有两个数字的 semver。这是一种“缩减”的 semver，或“两段式” semver。它们的版本号只有 `major.minor` 方案。这常见于只添加少量简单对象、因此很少需要更新（除 Minecraft 版本更新外）的小型模组，往往永远停留在 `1.0`。
 
-"Expanded" semver, or "4-part" semver, has four numbers (so something like `1.0.0.0`). Depending on the mod, the format can be `major.api.minor.patch`, or `major.minor.patch.hotfix`, or something different entirely - there is no standard way to do it.
+“扩展” semver，或“四段式” semver，包含四个数字（例如 `1.0.0.0`）。根据模组不同，格式可以是 `major.api.minor.patch`，或 `major.minor.patch.hotfix`，也可以完全不同，没有标准做法。
 
-For `major.api.minor.patch`, the `major` version is decoupled from the `api` version. This means that the `major` (feature) bit and the `api` bit can be bumped independently. This is commonly used by mods that expose an API for other modders to use. For example, [Mekanism][mekanism] is currently on version 10.4.5.19 (at the time of writing).
+对于 `major.api.minor.patch`，`major` 版本与 `api` 版本解耦。这意味着 `major`（功能）部分和 `api` 部分可以独立提升。这常见于公开 API 供其他模组作者使用的模组。例如，[Mekanism][mekanism] 在撰写时版本为 10.4.5.19。
 
-For `major.minor.patch.hotfix`, the patch level is split into two. This is the approach used by the [Create][create] mod, which is currently on version 0.5.1f (at the time of writing). Note that Create denotes the hotfix as a letter instead of a fourth number, in order to stay compatible with regular semver.
+对于 `major.minor.patch.hotfix`，补丁级别被拆成两部分。这是 [Create][create] 模组使用的方案，它在撰写时版本为 0.5.1f。请注意，Create 使用字母表示热修复，而不是第四个数字，以便保持与常规 semver 兼容。
 
 :::info
-Reduced semver, expanded semver, 2-part semver and 4-part semver are not official terms or standardized formats in any way.
+缩减 semver、扩展 semver、两段式 semver 和四段式 semver 都不是任何官方术语或标准化格式。
 :::
 
-### Alpha, Beta, Release
+### Alpha、Beta、Release
 
-Like Minecraft itself, modding is often done in the classical `alpha`/`beta`/`release` stages known from software engineering, where `alpha` denotes an unstable/experimental version (sometimes also called `experimental` or `snapshot`), `beta` denotes a semi-stable version, and `release` denotes a stable version (sometimes called `stable` instead of `release`).
+与 Minecraft 本身类似，模组开发通常会采用软件工程中经典的 `alpha`/`beta`/`release` 阶段，其中 `alpha` 表示不稳定/实验性版本（有时也称为 `experimental` 或 `snapshot`），`beta` 表示半稳定版本，`release` 表示稳定版本（有时也称为 `stable`）。
 
-Some mods use their major version to denote a Minecraft version bump. An example of this is [JEI][jei], which uses `13.x.x.x` for Minecraft 1.19.2, `14.x.x.x` for 1.19.4, and `15.x.x.x` for 1.20.1 (there are no versions for 1.19.3 and 1.20.0). Others append the tag to the mod name, for example the [Minecolonies][minecolonies] mod, which is on `1.1.328-BETA` at the time of writing.
+一些模组使用主版本号表示 Minecraft 版本提升。一个例子是 [JEI][jei]，它对 Minecraft 1.19.2 使用 `13.x.x.x`，对 1.19.4 使用 `14.x.x.x`，对 1.20.1 使用 `15.x.x.x`（没有 1.19.3 和 1.20.0 的版本）。其他模组会把标签追加到模组名称上，例如 [Minecolonies][minecolonies] 模组在撰写时为 `1.1.328-BETA`。
 
-### Including the Minecraft Version
+### 包含 Minecraft 版本 {#including-the-minecraft-version}
 
-It is common to include the Minecraft version a mod is for in the filename. This makes it easier for end users to easily find out what Minecraft version a mod is for. A common place for this is either before or after the mod version, with the former being more widespread than the latter. For example, JEI version `16.0.0.28` (latest at the time of writing) for 1.20.2 would become `jei-1.20.2-16.0.0.28` or `jei-16.0.0.28-1.20.2`.
+在文件名中包含模组面向的 Minecraft 版本很常见。这让最终用户更容易看出某个模组适用于哪个 Minecraft 版本。常见位置是在模组版本之前或之后，前者比后者更常见。例如，面向 1.20.2 的 JEI 版本 `16.0.0.28`（撰写时最新）可以变成 `jei-1.20.2-16.0.0.28` 或 `jei-16.0.0.28-1.20.2`。
 
-### Including the Mod Loader
+### 包含模组加载器 {#including-the-mod-loader}
 
-As you probably know, NeoForge is not the only mod loader out there, and many mod developers develop on multiple platforms. As a result, a way to distinguish between two files of the same mod of the same version, but for different mod loaders is needed.
+你大概知道，NeoForge 不是唯一的模组加载器，许多模组开发者会同时在多个平台开发。因此，需要一种方式区分同一个模组、同一版本、但面向不同模组加载器的两个文件。
 
-Usually, this is done by including the mod loader somewhere in the name. `jei-neoforge-1.20.2-16.0.0.28`, `jei-1.20.2-neoforge-16.0.0.28` or `jei-1.20.2-16.0.0.28-neoforge` are all valid ways to do it. For other mod loaders, the `neoforge` bit would be replaced with `forge`, `fabric`, `quilt` or whatever different mod loader you might be developing on alongside NeoForge.
+通常做法是在名称中的某处包含模组加载器。`jei-neoforge-1.20.2-16.0.0.28`、`jei-1.20.2-neoforge-16.0.0.28` 或 `jei-1.20.2-16.0.0.28-neoforge` 都是有效写法。对于其他模组加载器，`neoforge` 部分会替换为 `forge`、`fabric`、`quilt`，或你可能与 NeoForge 一起开发的任何其他模组加载器。
 
-### A Note on Maven
+### 关于 Maven 的说明 {#a-note-on-maven}
 
-Maven, the system used for dependency hosting, uses a versioning system that differs from semver in some details (though the general `major.minor.patch` pattern remains the same). The related [Maven Versioning Range (MVR)][mvr] system is used in some places in NeoForge (see [above][neoforge]). When choosing your versioning scheme, you should make sure it is compatible with MVR, as otherwise, mods will not be able to depend on specific versions of your mod!
+Maven 是用于托管依赖的系统，它使用的版本命名系统在一些细节上不同于 semver（尽管总体 `major.minor.patch` 模式保持相同）。相关的 [Maven 版本范围（MVR）][mvr]系统在 NeoForge 的一些位置使用（见[上文][neoforge]）。选择版本命名方案时，应确保它与 MVR 兼容，否则模组将无法依赖你的模组的特定版本！
 
 [create]: https://www.curseforge.com/minecraft/mc-mods/create
 [infinite]: https://minecraft.wiki/w/Java_Edition_20w14∞

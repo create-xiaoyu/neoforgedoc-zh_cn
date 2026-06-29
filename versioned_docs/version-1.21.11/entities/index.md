@@ -1,25 +1,25 @@
 ---
 sidebar_position: 1
 ---
-# Entities
+# 实体
 
-Entities are in-world objects that can interact with the world in a variety of ways. Common example include mobs, projectiles, rideable objects, and even players. Each entity consists of multiple systems that may not seem understandable at first glance. This section will break down some of the key components related to constructing an entity and making it behave as the modder intends.
+实体是世界中的对象，可以通过各种方式与世界交互。常见例子包括生物、抛射物、可骑乘对象，甚至玩家。每个实体都由多个系统组成，乍一看可能并不容易理解。本节会拆解与构造实体并让它按模组作者意图行动相关的一些关键组件。
 
-## Terminology
+## 术语 {#terminology}
 
-A simple entity is made up of three parts:
+一个简单实体由三部分组成：
 
-- The [`Entity`][entity] subclass, which holds most of our entity's logic
-- The [`EntityType`][type], which is [registered][registration] and holds some common properties, and
-- The [`EntityRenderer`][renderer], which is responsible for displaying the entity in-game
+- [`Entity`][entity] 子类，它保存实体的大部分逻辑
+- [`EntityType`][type]，它会被[注册][registration]并保存一些通用属性
+- [`EntityRenderer`][renderer]，它负责在游戏中显示实体
 
-More complex entities may require more parts. For example, many of the more complex `EntityRenderer`s use an underlying `EntityModel` instance. Or, a naturally spawning entity will need some sort of [spawn mechanism][spawning].
+更复杂的实体可能需要更多部分。例如，许多更复杂的 `EntityRenderer` 会使用底层的 `EntityModel` 实例。或者，一个自然生成的实体会需要某种[生成机制][spawning]。
 
-## `EntityType`
+## `EntityType` {#entitytype}
 
-The relationship between `EntityType`s and `Entity`s is similar to that of [`Item`s][item] and [`ItemStack`s][itemstack]. Like `Item`s, `EntityType`s are singletons that are registered to their corresponding registry (the entity type registry) and hold some values common to all entities of that type, while `Entity`s, like `ItemStack`s, are "instances" of that singleton type that hold data specific to that one entity instance. However, the key difference here is that most of the behavior is not defined in the singleton `EntityType`, but rather in the instantiated `Entity` class itself.
+`EntityType` 与 `Entity` 之间的关系类似于 [`Item`][item] 与 [`ItemStack`][itemstack] 之间的关系。和 `Item` 一样，`EntityType` 是注册到对应注册表（实体类型注册表）中的单例，并持有该类型所有实体共有的一些值；而 `Entity` 和 `ItemStack` 一样，是该单例类型的“实例”，持有某一个具体实体实例特有的数据。不过这里的关键区别是：大多数行为不是定义在单例 `EntityType` 中，而是定义在实例化后的 `Entity` 类本身中。
 
-Let's create our `EntityType` registry and register an `EntityType` for it, assuming we have a class `MyEntity` that extends `Entity` (see [below][entity] for more information). All methods on `EntityType.Builder`, except for the `#build` call at the end, are optional.
+假设我们有一个扩展 `Entity` 的类 `MyEntity`（更多信息见[下文][entity]），让我们创建 `EntityType` 注册表并为它注册一个 `EntityType`。除了末尾的 `#build` 调用以外，`EntityType.Builder` 上的所有方法都是可选的。
 
 ```java
 public static final DeferredRegister.Entities ENTITY_TYPES =
@@ -27,108 +27,108 @@ public static final DeferredRegister.Entities ENTITY_TYPES =
 
 public static final Supplier<EntityType<MyEntity>> MY_ENTITY = ENTITY_TYPES.register(
     "my_entity",
-    // The entity type, created using a builder.
+    // 使用构建器创建实体类型。
     () -> EntityType.Builder.of(
-        // An EntityType.EntityFactory<T>, where T is the entity class used - MyEntity in this case.
-        // You can think of it as a BiFunction<EntityType<T>, Level, T>.
-        // This is commonly a reference to the entity constructor.
+        // 一个 EntityType.EntityFactory<T>，其中 T 是使用的实体类，这里是 MyEntity。
+        // 你可以把它看作 BiFunction<EntityType<T>, Level, T>。
+        // 它通常是实体构造器的引用。
         MyEntity::new,
-        // The MobCategory our entity uses. This is mainly relevant for spawning.
-        // See below for more information.
+        // 我们实体使用的 MobCategory。这主要与生成有关。
+        // 更多信息见下文。
         MobCategory.MISC
     )
-    // The width and height, in blocks. The width is used in both horizontal directions.
-    // This also means that non-square footprints are not supported. Default is 0.6f and 1.8f.
+    // 宽度和高度，以方块为单位。宽度用于两个水平方向。
+    // 这也意味着不支持非正方形占地。默认值为 0.6f 和 1.8f。
     .sized(1.0f, 1.0f)
-    // A multiplicative factor (scalar) used by mobs that spawn in varying sizes.
-    // In vanilla, these are only slimes and magma cubes, both of which use 4.0f.
+    // 由会以不同尺寸生成的生物使用的乘法因子（标量）。
+    // 在原版中，只有史莱姆和岩浆怪使用它，两者都使用 4.0f。
     .spawnDimensionsScale(4.0f)
-    // The eye height, in blocks from the bottom of the size. Defaults to height * 0.85.
-    // This must be called after #sized to have an effect.
+    // 眼睛高度，从尺寸底部开始，以方块为单位。默认是 height * 0.85。
+    // 必须在 #sized 之后调用才会生效。
     .eyeHeight(0.5f)
-    // Disables the entity being summonable via /summon.
+    // 禁止通过 /summon 召唤实体。
     .noSummon()
-    // Prevents the entity from being saved to disk.
+    // 阻止实体被保存到磁盘。
     .noSave()
-    // Makes the entity fire immune.
+    // 使实体免疫火焰。
     .fireImmune()
-    // Makes the entity immune to damage from a certain block. Vanilla uses this to make
-    // foxes immune to sweet berry bushes, withers and wither skeletons immune to wither roses,
-    // and polar bears, snow golems and strays immune to powder snow.
+    // 使实体免疫某个方块造成的伤害。原版用它让
+    // 狐狸免疫甜浆果丛，让凋灵和凋灵骷髅免疫凋灵玫瑰，
+    // 以及让北极熊、雪傀儡和流浪者免疫细雪。
     .immuneTo(Blocks.POWDER_SNOW)
-    // Disables a rule in the spawn handler that limits the distance at which entities can spawn.
-    // This means that no matter the distance to the player, this entity can spawn.
-    // Vanilla enables this for pillagers and shulkers.
+    // 禁用生成处理器中限制实体生成距离的一条规则。
+    // 这意味着无论离玩家多远，该实体都可以生成。
+    // 原版会为掠夺者和潜影贝启用它。
     .canSpawnFarFromPlayer()
-    // The range in which the entity is kept loaded by the client, in chunks.
-    // Vanilla values for this vary, but it's often something around 8 or 10. Defaults to 5.
-    // Be aware that if this is greater than the client's chunk view distance,
-    // then that chunk view distance is effectively used here instead.
+    // 客户端保持该实体加载的范围，以区块为单位。
+    // 原版值各不相同，但通常大约是 8 或 10。默认是 5。
+    // 注意，如果这个值大于客户端区块视距，
+    // 那么实际会改用该区块视距。
     .clientTrackingRange(8)
-    // How often update packets are sent for this entity, in once every x ticks. This is set to higher values
-    // for entities that have predictable movement patterns, for example projectiles. Defaults to 3.
+    // 该实体发送更新数据包的频率，即每 x tick 发送一次。对于有可预测移动模式的实体，
+    // 例如抛射物，这个值会设置得更高。默认是 3。
     .updateInterval(10)
-    // Build the entity type using a resource key. The second parameter should be the same as the entity id.
+    // 使用资源键构建实体类型。第二个参数应与实体 id 相同。
     .build(ResourceKey.create(
         Registries.ENTITY_TYPE,
         Identifier.fromNamespaceAndPath("examplemod", "my_entity")
     ))
 );
 
-// Shorthand version to avoid boilerplate. The following call is the same as
+// 用于避免样板代码的简写版本。以下调用等同于
 // ENTITY_TYPES.register("my_entity", () -> EntityType.Builder.of(MyEntity::new, MobCategory.MISC).build(
 //     ResourceKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath("examplemod", "my_entity"))
 // );
 public static final Supplier<EntityType<MyEntity>> MY_ENTITY =
     ENTITY_TYPES.registerEntityType("my_entity", MyEntity::new, MobCategory.MISC);
 
-// Shorthand version that still allows calling additional builder methods
-// by supplying a UnaryOperator<EntityType.Builder> parameter.
+// 仍然允许调用额外构建器方法的简写版本，
+// 通过提供 UnaryOperator<EntityType.Builder> 参数实现。
 public static final Supplier<EntityType<MyEntity>> MY_ENTITY = ENTITY_TYPES.registerEntityType(
     "my_entity", MyEntity::new, MobCategory.MISC,
     builder -> builder.sized(2.0f, 2.0f).eyeHeight(1.5f).updateInterval(5));
 ```
 
-### `MobCategory`
+### `MobCategory` {#mobcategory}
 
-_See also [Natural Spawning][mobspawn]._
+_另请参阅[自然生成][mobspawn]。_
 
-An entity's `MobCategory` determines some properties for the entity, which are related to [spawning and despawning][mobspawn]. Vanilla adds a total of eight `MobCategory`s by default:
+实体的 `MobCategory` 决定了该实体的一些属性，这些属性与[生成和消失][mobspawn]有关。原版默认总共添加了八个 `MobCategory`：
 
-| Name                         | Spawn Cap | Examples                                                                                                                       |
-|------------------------------|-----------|--------------------------------------------------------------------------------------------------------------------------------|
-| `MONSTER`                    | 70        | Various monsters                                                                                                               |
-| `CREATURE`                   | 10        | Various animals                                                                                                                |
-| `AMBIENT`                    | 15        | Bats                                                                                                                           |
-| `AXOLOTS`                    | 5         | Axolotls                                                                                                                       |
-| `UNDERGROUND_WATER_CREATURE` | 5         | Glow Squids                                                                                                                    |
-| `WATER_CREATURE`             | 5         | Squids, Dolphins                                                                                                               |
-| `WATER_AMBIENT`              | 20        | Fish                                                                                                                           |
-| `MISC`                       | N/A       | All non-living entities, e.g. projectiles; using this `MobCategory` will make the entity unable to be spawned naturally at all |
+| 名称 | 生成上限 | 示例 |
+|------|----------|------|
+| `MONSTER` | 70 | 各种怪物 |
+| `CREATURE` | 10 | 各种动物 |
+| `AMBIENT` | 15 | 蝙蝠 |
+| `AXOLOTS` | 5 | 美西螈 |
+| `UNDERGROUND_WATER_CREATURE` | 5 | 发光鱿鱼 |
+| `WATER_CREATURE` | 5 | 鱿鱼、海豚 |
+| `WATER_AMBIENT` | 20 | 鱼 |
+| `MISC` | N/A | 所有非生物实体，例如抛射物；使用此 `MobCategory` 会使实体完全无法自然生成 |
 
-There are also some other properties that are only set on one or two `MobCategory`s each:
+还有一些其他属性，每个属性只在一两个 `MobCategory` 上设置：
 
-- `isFriendly`: Set to false for `MONSTER`, and true for all others.
-- `isPersistent`: Set to true for `CREATURE` and `MISC`, and false for all others.
-- `despawnDistance`: Set to 64 for `WATER_AMBIENT`, and 128 for all others.
+- `isFriendly`：对 `MONSTER` 设为 false，对其他所有类别设为 true。
+- `isPersistent`：对 `CREATURE` 和 `MISC` 设为 true，对其他所有类别设为 false。
+- `despawnDistance`：对 `WATER_AMBIENT` 设为 64，对其他所有类别设为 128。
 
 :::info
-`MobCategory` is an [extensible enum][extenum], meaning that you can add custom entries to it. If you do so, you will also have to add some spawning mechanism for entities of this custom `MobCategory`.
+`MobCategory` 是一个[可扩展枚举][extenum]，这意味着你可以向它添加自定义条目。如果你这么做，也必须为该自定义 `MobCategory` 的实体添加某种生成机制。
 :::
 
-## The Entity Class
+## 实体类 {#the-entity-class}
 
-To begin, we create an `Entity` subclass. Alongside a constructor, `Entity` (which is an abstract class) defines four required methods that we are required to implement. The first three will be explained in the [Data and Networking article][data], in order to not further bloat this article, and `#hurtServer` is explained in the [Damaging Entities section][damaging].
+首先，我们创建一个 `Entity` 子类。除了构造器之外，`Entity`（它是一个抽象类）定义了四个必须实现的方法。前三个会在[数据与网络文章][data]中解释，以免让本文继续膨胀；`#hurtServer` 则会在[伤害实体一节][damaging]中解释。
 
 ```java
 public class MyEntity extends Entity {
-    // We inherit this constructor without the bound on the generic wildcard.
-    // The bound is needed for registration below, so we add it here.
+    // 我们继承这个构造器，但不继承泛型通配符上的边界。
+    // 下面注册时需要这个边界，所以我们在这里添加它。
     public MyEntity(EntityType<? extends MyEntity> type, Level level) {
         super(type, level);
     }
 
-    // See the Data and Networking article for information about these methods.
+    // 有关这些方法的信息，请参阅数据与网络文章。
     @Override
     protected void readAdditionalSaveData(ValueInput input) {}
 
@@ -146,69 +146,70 @@ public class MyEntity extends Entity {
 ```
 
 :::info
-While `Entity` can be extended directly, it often makes sense to use one of its many subclasses as a base instead. See the [entity class hierarchy][hierarchy] for more information.
+虽然可以直接扩展 `Entity`，但通常使用它众多子类之一作为基类会更合理。更多信息请参阅[实体类层级][hierarchy]。
 :::
 
-If required (e.g. because you're spawning entities from code), you can also add custom constructors. These generally hardcode the entity type as a reference to the registered object, like so:
+如果需要（例如因为你要从代码中生成实体），你也可以添加自定义构造器。这些构造器通常会把实体类型硬编码为已注册对象的引用，如下所示：
 
 ```java
 public MyEntity(EntityType<? extends MyEntity> type, Level level, double x, double y, double z) {
-    // Delegates to the factory constructor, using the EntityType we registered before.
+    // 委托给工厂构造器，使用我们之前注册的 EntityType。
     this(type, level);
     this.setPos(x, y, z);
 }
 ```
 
 :::warning
-Custom constructors should never have exactly two parameters, as that will cause confusion with the `(EntityType, Level)` constructor above.
+自定义构造器绝不应恰好拥有两个参数，因为那会与上面的 `(EntityType, Level)` 构造器造成混淆。
 :::
 
-And now, we are free to do basically whatever we want with our entity. The following subsections will display a variety of common entity use cases.
+现在，我们基本上可以自由地让实体做任何想做的事了。下面的小节会展示各种常见实体用例。
 
-### Data Storage on Entities
+### 实体上的数据存储 {#data-storage-on-entities}
 
-_See [Entities/Data and Networking][data]._
+_参阅[实体/数据与网络][data]。_
 
-### Rendering Entities
+### 渲染实体 {#rendering-entities}
 
-_See [Entities/Entity Renderers][renderer]._
+_参阅[实体/实体渲染器][renderer]。_
 
-### Spawning Entities
+### 生成实体 {#spawning-entities}
 
-If we now boot up the game now and enter a world, we have exactly one way of spawning: through the [`/summon`][summon] command (assuming `EntityType.Builder#noSummon` was not called).
+如果我们现在启动游戏并进入世界，我们只有一种生成方式：通过 [`/summon`][summon] 命令（前提是没有调用 `EntityType.Builder#noSummon`）。
 
-Obviously, we want to add our entities some other way. The easiest way to do so is through the `LevelWriter#addFreshEntity` method. This method simply accepts an `Entity` instance and adds it to the world, like so:
+显然，我们想用其他方式添加实体。最简单的方式是使用 `LevelWriter#addFreshEntity` 方法。该方法只接受一个 `Entity` 实例并将其添加到世界中，如下所示：
 
 ```java
-// In some method that has a level available, only on the server
+// 位于某个能访问 level 的方法中，仅在服务端执行
 if (!level.isClientSide()) {
     MyEntity entity = new MyEntity(level, 100.0, 200.0, 300.0);
     level.addFreshEntity(entity);
 }
 ```
 
-Alternatively, you can also call `EntityType#spawn`, which is especially recommended when spawning [living entities][livingentity], as it does some additional setup, such as firing the spawn [events][event].
+另外，你也可以调用 `EntityType#spawn`，在生成[生物实体][livingentity]时尤其推荐这样做，因为它会执行一些额外设置，例如触发生成[事件][event]。
 
-This will be used for pretty much all non-living entities. Players should obviously not be spawned yourself, `Mob`s have [their own ways of spawning][mobspawn] (though they can also be added via `#addFreshEntity`), and vanilla [projectiles][projectile] also have static helpers for spawning in the `Projectile` class.
+这基本上会用于所有非生物实体。玩家显然不应该由你自行生成，`Mob` 有[自己的生成方式][mobspawn]（尽管它们也可以通过 `#addFreshEntity` 添加），原版[抛射物][projectile]也在 `Projectile` 类中提供了用于生成的静态辅助方法。
 
-### Damaging Entities
+### 伤害实体 {#damaging-entities}
 
-_See also [Left-Clicking an Item][leftclick]._
+_另请参阅[左键点击物品][leftclick]。_
 
-While not all entities have the concept of hit points, they can still all receive damage. This is not only used by things like mobs and players: If you cast your mind to item entities (dropped items), they too can take damage from sources like fire or cacti, in which case they are usually deleted immediately.
+虽然并非所有实体都有生命值的概念，但它们仍然都可以受到伤害。这不只用于生物和玩家之类的对象：想想物品实体（掉落物），它们也会受到火焰或仙人掌等来源的伤害，在这种情况下通常会被立即删除。
 
-Damaging an entity is possible by calling either `Entity#hurt` or `Entity#hurtOrSimulate`, the difference between those two is explained below. Both methods take two arguments: the [`DamageSource`][damagesource] and the damage amount, as a float in half hearts. For example, calling `entity.hurt(entity.damageSources().wither(), 4.25)` will cause a little over two hearts of wither damage.
+可以通过调用 `Entity#hurt` 或 `Entity#hurtOrSimulate` 来伤害实体，两者之间的区别见下文。两个方法都接受两个参数：[`DamageSource`][damagesource] 和伤害量，后者是以半颗心为单位的 float。例如，调用 `entity.hurt(entity.damageSources().wither(), 4.25)` 会造成略高于两颗心的凋零伤害。
 
-In turn, entities can also modify that behavior. This isn't done by overriding `#hurt`, as it is a final method. Rather, there are two methods `#hurtServer` and `#hurtClient` that each handle damage logic for the corresponding side. `#hurtClient` is commonly used to tell the client that an attack has succeeded, even though that may not always be true, mainly for playing attack sounds and other effects regardless. For changing damage behavior, we mainly care about `#hurtServer`, which we can override like so:
+反过来，实体也可以修改这种行为。这不是通过重写 `#hurt` 完成的，因为它是 final 方法。相反，有两个方法 `#hurtServer` 和 `#hurtClient`，分别处理对应端的伤害逻辑。`#hurtClient` 常用于告诉客户端一次攻击已经成功，尽管这并不总是真的，主要用于无论结果如何都播放攻击音效和其他效果。要更改伤害行为，我们主要关注 `#hurtServer`，可以像这样重写它：
 
 ```java
 @Override
-// The boolean return value determines whether the entity was actually damaged or not.
+// boolean 返回值决定实体是否真的受到了伤害。
 public boolean hurtServer(ServerLevel level, DamageSource damageSource, float amount) {
     if (damageSource.is(DamageTypeTags.IS_FIRE)) {
-        // This assumes that super#hurtServer() is implemented. Common other ways to do this
-        // are to set some field yourself. Vanilla implementations vary greatly across different entities.
-        // Notably, living entities usually call #actuallyHurt, which in turn calls #setHealth.
+        // 这里假设 super#hurtServer() 已经实现。其他常见做法
+        // 是自行设置某个字段。原版实现在不同实体间差异很大。
+        // 值得注意的是，生物实体通常会调用 #actuallyHurt，
+        // 而后者又会调用 #setHealth。
         return super.hurtServer(level, damageSource, amount * 2);
     } else {
         return false;
@@ -216,113 +217,113 @@ public boolean hurtServer(ServerLevel level, DamageSource damageSource, float am
 }
 ```
 
-This server/client separation is also the difference between `Entity#hurt` and `Entity#hurtOrSimulate`: `Entity#hurt` only runs on the server (and calls `Entity#hurtServer`), whereas `Entity#hurtOrSimulate` runs on both sides, calling `Entity#hurtServer` or `Entity#hurtClient` depending on the side.
+这种服务端/客户端分离也是 `Entity#hurt` 和 `Entity#hurtOrSimulate` 的区别：`Entity#hurt` 只在服务端运行（并调用 `Entity#hurtServer`），而 `Entity#hurtOrSimulate` 会在两端运行，并根据所在端调用 `Entity#hurtServer` 或 `Entity#hurtClient`。
 
-It is also possible to modify damage done to entities that do not belong to you, i.e. those added by Minecraft or other mods, through events. These events contain a lot of code specific to `LivingEntity`s; as such, their documentation resides in the [Damage Events section][damageevents] within the [Living Entities article][livingentity].
+也可以通过事件修改对不属于你的实体造成的伤害，也就是 Minecraft 或其他模组添加的实体。这些事件包含大量特定于 `LivingEntity` 的代码；因此，它们的文档位于[生物实体文章][livingentity]中的[伤害事件一节][damageevents]。
 
-### Ticking Entities
+### 实体 Tick {#ticking-entities}
 
-Quite often, you will want your entity to do something (e.g. move) every tick. This logic is split across several methods:
+你经常会希望实体每 tick 做某件事（例如移动）。该逻辑分散在几个方法中：
 
-- `#tick`: This is the central tick method, and the one you will want to override in 99% of cases.
-    - By default, this forwards to `#baseTick`, however this is overridden by almost every subclass.
-- `#baseTick`: This method handles updating some values common to all entities, including the "on fire" state, freezing from powder snow, the swimming state, and passing through portals. `LivingEntity` additionally handles drowning, in-block damage, and updates to the damage tracker here. Override this method if you want to change or add to that logic.
-    - By default, `Entity#tick` will forward to this method.
-- `#rideTick`: This method is called for passengers of other entities, for example for players riding horses, or any entity that rides another entity due to use of the `/ride` command.
-    - By default, this does some checks and then calls `#tick`. Skeletons and players override this method for special handling of riding entities.
+- `#tick`：这是核心 tick 方法，也是你在 99% 情况下会想要重写的方法。
+    - 默认情况下，它会转发到 `#baseTick`，不过几乎每个子类都会重写它。
+- `#baseTick`：该方法处理一些所有实体共有的值更新，包括“着火”状态、细雪冻结、游泳状态以及穿过传送门。`LivingEntity` 还会在这里处理溺水、方块内伤害以及伤害追踪器更新。如果你想更改或追加该逻辑，可以重写这个方法。
+    - 默认情况下，`Entity#tick` 会转发到这个方法。
+- `#rideTick`：该方法会为其他实体的乘客调用，例如骑马的玩家，或任何因使用 `/ride` 命令而骑乘另一个实体的实体。
+    - 默认情况下，它会执行一些检查，然后调用 `#tick`。骷髅和玩家会重写该方法，以对骑乘实体进行特殊处理。
 
-Additionally, the entity has a field called `tickCount`, which is the time, in ticks, that the entity has existed in the level, and a boolean field named `firstTick`, which should be self-explanatory. For example, if you wanted to [spawn a particle][particle] every 5 ticks, you could use the following code:
+此外，实体还有一个名为 `tickCount` 的字段，表示实体在关卡中已经存在的时间（以 tick 为单位），以及一个名为 `firstTick` 的 boolean 字段，它的含义应当不言自明。例如，如果你想每 5 tick [生成一个粒子][particle]，可以使用下面的代码：
 
 ```java
 @Override
 public void tick() {
-    // Always call super unless you have a good reason not to.
+    // 除非有充分理由，否则总是调用 super。
     super.tick();
-    // Run this code once every 5 ticks.
+    // 每 5 tick 运行一次这段代码。
     if (this.tickCount % 5 == 0) {
         this.level().addParticle(...);
     }
 }
 ```
 
-### Picking Entities
+### 拾取实体 {#picking-entities}
 
-_See also [Middle-Clicking][middleclick]._
+_另请参阅[中键点击][middleclick]。_
 
-Picking is the process of selecting the thing that the player is currently looking at, as well as subsequently picking the associated item. The result of middle-clicking, known as the "pick result", can be modified by your entity (be aware that the `Mob` class will select the correct spawn egg for you):
+拾取是选择玩家当前正在看着的东西，并随后拾取相关物品的过程。中键点击的结果称为“拾取结果”，你的实体可以修改这个结果（注意，`Mob` 类会为你选择正确的刷怪蛋）：
 
 ```java
 @Override
 @Nullable
 public ItemStack getPickResult() {
-    // Assumes that MY_CUSTOM_ITEM is a DeferredItem<?>, see the Items article for more information.
-    // If the entity should not be pickable, it is advised to return null here.
+    // 假设 MY_CUSTOM_ITEM 是 DeferredItem<?>，更多信息请参阅物品文章。
+    // 如果实体不应被拾取，建议在这里返回 null。
     return new ItemStack(MY_CUSTOM_ITEM.get());
 }
 ```
 
-While entities should generally be pickable, there are some niche cases where this isn't desirable. A vanilla use case for this is the ender dragon, which consists of multiple parts. The parent entity has picking disabled, but the parts have it enabled again, for finer hitbox tuning.
+虽然实体通常应当可以被拾取，但也存在一些不希望如此的小众场景。原版中一个用例是末影龙，它由多个部分组成。父实体禁用了拾取，但各个部分又重新启用了拾取，以便更精细地调整碰撞箱。
 
-If you have a similarly niche use case, your entity can also be disabled from picking entirely like so:
+如果你有类似的小众用例，也可以像这样完全禁止实体被拾取：
 
 ```java
 @Override
 public boolean isPickable() {
-    // Additional checks may be performed here if needed.
+    // 如有需要，可以在这里执行额外检查。
     return false;
 }
 ```
 
-If you want to do the picking (i.e. ray casting) yourself, you can call `Entity#pick` on the entity that you want to start the ray cast from. This will return a [`HitResult`][hitresult] that you can further check for what exactly has been hit by the ray cast.
+如果你想自己执行拾取（即射线投射），可以在希望射线从其开始的实体上调用 `Entity#pick`。它会返回一个 [`HitResult`][hitresult]，你可以进一步检查射线究竟命中了什么。
 
-### Entity Attachments
+### 实体附着点 {#entity-attachments}
 
-_Not to be confused with [Data Attachments][dataattachments]._
+_不要与[数据附件][dataattachments]混淆。_
 
-Entity attachments are used to define visual attachment points for the entity. Using this system, it can be defined where things like passengers or name tags will be displayed relative to the entity itself. The entity itself controls only the default position of the attachment, and the attachment can then define an offset from that default.
+实体附着点用于为实体定义视觉附着位置。使用这个系统，可以定义乘客或名称标签之类的东西相对于实体本身显示在哪里。实体本身只控制附着点的默认位置，而附着点随后可以定义相对于该默认位置的偏移。
 
-When building the `EntityType`, any amount of attachment points can be set by calling `EntityType.Builder#attach`. This method accepts an `EntityAttachment`, which defines the attachment to consider, and three floats to define the position (x/y/z). The position should be defined relative to where the default value of the attachment would be.
+构建 `EntityType` 时，可以通过调用 `EntityType.Builder#attach` 设置任意数量的附着点。该方法接受一个 `EntityAttachment`（定义要考虑的附着点）以及三个 float（定义位置 x/y/z）。位置应当相对于该附着点默认值所在的位置来定义。
 
-Vanilla defines the following four `EntityAttachment`s:
+原版定义了以下四个 `EntityAttachment`：
 
-| Name           | Default                                  | Usages                                                               |
-|----------------|------------------------------------------|----------------------------------------------------------------------|
-| `PASSENGER`    | Center X/top Y/center Z of the hitbox    | Rideable entities, e.g. horses, to define where passengers appear    |
-| `VEHICLE`      | Center X/bottom Y/center Z of the hitbox | All entities, to define where they appear when riding another entity |
-| `NAME_TAG`     | Center X/top Y/center Z of the hitbox    | Define where the name tag of the entity appears, if applicable       |
-| `WARDEN_CHEST` | Center X/center Y/center Z of the hitbox | By wardens, to define where the sonic boom attack originates from    |
+| 名称 | 默认值 | 用途 |
+|------|--------|------|
+| `PASSENGER` | 碰撞箱的中心 X/顶部 Y/中心 Z | 可骑乘实体，例如马，用于定义乘客出现的位置 |
+| `VEHICLE` | 碰撞箱的中心 X/底部 Y/中心 Z | 所有实体，用于定义它们骑乘另一个实体时出现的位置 |
+| `NAME_TAG` | 碰撞箱的中心 X/顶部 Y/中心 Z | 定义实体名称标签出现的位置，如适用 |
+| `WARDEN_CHEST` | 碰撞箱的中心 X/中心 Y/中心 Z | 由监守者使用，用于定义音波攻击的起点 |
 
 :::info
-`PASSENGER` and `VEHICLE` are related in that they are used in the same context. First, `PASSENGER` is applied to position the rider. Then, `VEHICLE` is applied on the rider.
+`PASSENGER` 和 `VEHICLE` 相关，因为它们会在同一上下文中使用。首先，`PASSENGER` 会用于放置骑乘者。然后，`VEHICLE` 会应用到骑乘者身上。
 :::
 
-Every attachment can be thought of as a mapping from `EntityAttachment` to `List<Vec3>`. The amount of points actually used depends on the consuming system. For example, boats and camels will use two `PASSENGER` points, while entities like horses or minecarts will only use one `PASSENGER` point.
+每个附着点都可以理解为从 `EntityAttachment` 到 `List<Vec3>` 的映射。实际使用的点数取决于消费该数据的系统。例如，船和骆驼会使用两个 `PASSENGER` 点，而马或矿车等实体只会使用一个 `PASSENGER` 点。
 
-`EntityType.Builder` also has some helpers related to `EntityAttachment`s:
+`EntityType.Builder` 也有一些与 `EntityAttachment` 相关的辅助方法：
 
-- `#passengerAttachment()`: Used to define `PASSENGER` attachments. Comes in two variants.
-    - One variant accepts a `Vec3...` of attachment points.
-    - The other accepts a `float...`, which forwards to the `Vec3...` variant by transforming each float to a `Vec3` that uses the given float as the y value, and sets x and z to 0.
-- `#vehicleAttachment()`: Used to define a `VEHICLE` attachment. Accepts a `Vec3`.
-- `#ridingOffset()`: Used to define a `VEHICLE` attachment. Accepts a float and forwards to `#vehicleAttachment()` with a `Vec3` that has its x and z values set to 0, and the y value set to the negated value of the passed-in float.
-- `#nameTagOffset()`: Used to define a `NAME_TAG` attachment. Accepts a float, which is used for the y value, with 0 being used for the x and z values.
+- `#passengerAttachment()`：用于定义 `PASSENGER` 附着点。有两个变体。
+    - 一个变体接受附着点的 `Vec3...`。
+    - 另一个接受 `float...`，它会把每个 float 转换为一个 `Vec3` 并转发给 `Vec3...` 变体，其中该 float 用作 y 值，x 和 z 设为 0。
+- `#vehicleAttachment()`：用于定义 `VEHICLE` 附着点。接受一个 `Vec3`。
+- `#ridingOffset()`：用于定义 `VEHICLE` 附着点。接受一个 float，并将其转发给 `#vehicleAttachment()`，传入的 `Vec3` 会把 x 和 z 值设为 0，并把 y 值设为传入 float 的相反数。
+- `#nameTagOffset()`：用于定义 `NAME_TAG` 附着点。接受一个 float，该值用于 y 值，x 和 z 值使用 0。
 
-Alternatively, attachments can be defined yourself by calling `EntityAttachments#builder()` and then calling `#attach()` on that builder, like so:
+或者，你也可以自行调用 `EntityAttachments#builder()`，然后在该构建器上调用 `#attach()` 来定义附着点，如下所示：
 
 ```java
-// In some EntityType<?> creation
+// 在某个 EntityType<?> 创建过程中
 EntityType.Builder.of(...)
-    // This EntityAttachment will make name tags float half a block above the ground.
-    // If this is not set, it will default to the entity's hitbox height.
+    // 这个 EntityAttachment 会让名称标签漂浮在地面上方半格。
+    // 如果未设置，它会默认使用实体的碰撞箱高度。
     .attach(EntityAttachment.NAME_TAG, 0, 0.5f, 0)
     .build();
 ```
 
-## Entity Class Hierarchy
+## 实体类层级 {#entity-class-hierarchy}
 
-Due to the many different types of entities, there is a complex hierarchy of subclasses of `Entity`. These are important to know about when choosing what class to extend when making your own entity, as you will be able to save a lot of work by reusing their code.
+由于实体类型很多，`Entity` 的子类层级相当复杂。在制作你自己的实体并选择要扩展哪个类时，了解这些类非常重要，因为复用它们的代码可以节省很多工作。
 
-The vanilla entity hierarchy looks like this (red classes are `abstract`, blue classes are not):
+原版实体层级如下（红色类是 `abstract`，蓝色类不是）：
 
 ```mermaid
 graph LR;
@@ -357,34 +358,34 @@ graph LR;
     class LeashFenceKnotEntity,ItemFrame,GlowItemFrame,Painting,EnderDragonPart,ChestBoat,ChestRaft,Boat,Raft,MinecartChest,MinecartHopper,Minecart,MinecartCommandBlock,MinecartCommandBlock,MinecartFurnace,MinecartSpawner,MinecartTNT blue;
 ```
 
-Let's break these down:
+让我们逐一拆解：
 
-- `Projectile`: The base class for various projectiles, including arrows, fireballs, snowballs, fireworks and similar entities. Read more about them [below][projectile].
-- `LivingEntity`: The base class for anything "living", in the sense of it having things like hit points, equipment, [mob effects][mobeffect] and some other properties. Includes things such as monsters, animals, villagers, and players. Read more about them in the [Living Entities article][livingentity].
-- `BlockAttachedEntity`: The base class for entities that are immobile and attached to blocks. Includes leash knots, item frames and paintings. The subclasses mainly serve the purpose of reusing common code.
-- `PartEntity`: A NeoForge-added base class for part entities, i.e. entities made up of multiple smaller entities. `EnderDragonPart` is patched to extend `PartEntity` instead of `Entity`.
-- `VehicleEntity`: The base class for boats and minecarts. While these entities loosely share the concept of hit points with `LivingEntity`s, they do not share many other properties with them and are as such kept separated. The subclasses mainly serve the purpose of reusing common code.
+- `Projectile`：各种抛射物的基类，包括箭、火球、雪球、烟花和类似实体。更多内容见[下文][projectile]。
+- `LivingEntity`：任何“有生命”对象的基类，也就是具有生命值、装备、[生物效果][mobeffect]以及其他一些属性的对象。包括怪物、动物、村民和玩家等。更多内容请阅读[生物实体文章][livingentity]。
+- `BlockAttachedEntity`：固定不动并附着在方块上的实体的基类。包括拴绳结、物品展示框和画。子类主要用于复用通用代码。
+- `PartEntity`：NeoForge 添加的部分实体基类，即由多个较小实体组成的实体。`EnderDragonPart` 被补丁修改为扩展 `PartEntity` 而不是 `Entity`。
+- `VehicleEntity`：船和矿车的基类。虽然这些实体与 `LivingEntity` 松散共享生命值概念，但它们并不共享许多其他属性，因此保持分离。子类主要用于复用通用代码。
 
-There are also several entities that are direct subclasses of `Entity`, simply because there was no other fitting superclass. Most of these should be self-explanatory:
+还有几个实体是 `Entity` 的直接子类，只是因为没有其他合适的超类。它们大多应该不言自明：
 
-- `AreaEffectCloud` (lingering potion clouds)
+- `AreaEffectCloud`（滞留药水云）
 - `EndCrystal`
 - `EvokerFangs`
 - `ExperienceOrb`
 - `EyeOfEnder`
-- `FallingBlockEntity` (falling sand, gravel etc.)
-- `ItemEntity` (dropped items)
+- `FallingBlockEntity`（下落的沙子、沙砾等）
+- `ItemEntity`（掉落物）
 - `LightningBolt`
-- `OminousItemSpawner` (for continuously spawning the loot of trial spawners)
+- `OminousItemSpawner`（用于持续生成试炼刷怪笼的战利品）
 - `PrimedTnt`
 
-Not included in this diagram and list are the mapmaker entities (displays, interactions and markers).
+本图和列表中不包含地图制作者实体（display、interaction 和 marker）。
 
-### Projectiles
+### 抛射物 {#projectiles}
 
-Projectiles are a subgroup of entities. Common to them is that they fly in one direction until they hit something, and that they have an owner assigned to them (e.g. a player or a skeleton would be the owner of an arrow, or a ghast would be the owner of a fireball).
+抛射物是实体的一个子组。它们的共同点是会沿一个方向飞行，直到命中某物，并且拥有一个分配给它们的所有者（例如玩家或骷髅会是箭的所有者，恶魂会是火球的所有者）。
 
-The class hierarchy of projectiles looks as follows (red classes are `abstract`, blue classes are not):
+抛射物的类层级如下（红色类是 `abstract`，蓝色类不是）：
 
 ```mermaid
 graph LR;
@@ -419,21 +420,21 @@ graph LR;
     class Arrow,SpectralArrow,ThrownTrident,BreezeWindCharge,WindCharge,DragonFireball,LargeFireball,SmallFireball,WitherSkull,FireworkRocketEntity,FishingHook,LlamaSpit,ShulkerBullet,Snowball,ThrownEgg,ThrownEnderpearl,ThrownExperienceBottle,ThrownLingeringPotion,ThrownSplashPotion blue;
 ```
 
-Of note are the three direct abstract subclasses of `Projectile`:
+值得注意的是 `Projectile` 的三个直接抽象子类：
 
-- `AbstractArrow`: This class covers the different kinds of arrows, as well as the trident. An important common property is that they will not fly straight, but are affected by gravity.
-- `AbstractHurtingProjectile`: This class covers wind charges, various fireballs, and wither skulls. These are damaging projectiles unaffected by gravity.
-- `ThrowableProjectile`: This class covers things like eggs, snowballs and ender pearls. Like arrows, they are affected by gravity, but unlike arrows, they will not inflict damage upon hitting the target. They are also all spawned by using the corresponding [item].
+- `AbstractArrow`：该类覆盖不同种类的箭以及三叉戟。一个重要共同属性是它们不会直线飞行，而是会受重力影响。
+- `AbstractHurtingProjectile`：该类覆盖风弹、各种火球和凋灵之首。这些是造成伤害且不受重力影响的抛射物。
+- `ThrowableProjectile`：该类覆盖鸡蛋、雪球和末影珍珠之类的东西。和箭一样，它们受重力影响；但与箭不同，它们命中目标时不会造成伤害。它们也都通过使用对应的[物品][item]生成。
 
-A new projectile can be created by extending `Projectile` or a fitting subclass, and then overriding the methods required for adding your functionality. Common methods to override include:
+可以通过扩展 `Projectile` 或合适的子类，并重写添加你的功能所需的方法来创建新的抛射物。常见重写方法包括：
 
-- `#shoot`: Calculates and sets the correct velocity on the projectile.
-- `#onHit`: Called when something is hit.
-    - `#onHitEntity`: Called when that something is an [entity].
-    - `#onHitBlock`: Called when that something is a [block].
-- `#getOwner` and `#setOwner`, which get and set the owning entity, respectively.
-- `#deflect`, which deflects the projectile based on the passed `ProjectileDeflection` enum value.
-- `#onDeflection`, which is called from `#deflect` for any post-deflection behavior.
+- `#shoot`：计算并设置抛射物的正确速度。
+- `#onHit`：命中某物时调用。
+    - `#onHitEntity`：当命中的东西是[实体][entity]时调用。
+    - `#onHitBlock`：当命中的东西是[方块][block]时调用。
+- `#getOwner` 和 `#setOwner`，分别获取和设置拥有者实体。
+- `#deflect`，根据传入的 `ProjectileDeflection` 枚举值使抛射物偏转。
+- `#onDeflection`，由 `#deflect` 调用，用于任何偏转后的行为。
 
 [block]: ../blocks/index.md
 [damageevents]: livingentity.md#damage-events

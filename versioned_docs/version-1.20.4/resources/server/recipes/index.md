@@ -1,17 +1,17 @@
-# Recipes
+# 配方 {#recipes}
 
-Recipes are a way to transform some number of objects into other objects within a Minecraft world. Although the vanilla system deals purely with item transformations, the system as a whole can be expanded to use any object the programmer creates.
+配方是一种在 Minecraft 世界中将若干对象转换为其他对象的方式。虽然原版系统只处理物品转换，但整个系统可以扩展为使用程序员创建的任何对象。
 
-## Data-Driven Recipes
+## 数据驱动配方 {#data-driven-recipes}
 
-Most recipe implementations within vanilla are data driven via JSON. This means that a mod is not necessary to create a new recipe, only a [Data pack][datapack]. A full list on how to create and put these recipes within the mod's `resources` folder can be found on the [Minecraft Wiki][wiki].
+原版中的大多数配方实现都通过 JSON 进行数据驱动。这意味着创建新配方不需要模组，只需要一个[数据包][datapack]。关于如何创建这些配方并将其放入模组 `resources` 文件夹中的完整说明，可在 [Minecraft Wiki][wiki] 查看。
 
-A recipe can be obtained within the Recipe Book as a reward for completing an [advancement][advancement]. Recipe advancements always have `minecraft:recipes/root` as their parent, to not to appear on the advancement screen. The default criteria to gain the recipe advancement is a check if the user has unlocked the recipe from using it once or receiving it through a command like `/recipe`:
+配方可以作为完成[进度][advancement]的奖励，在配方书中获得。配方进度始终以 `minecraft:recipes/root` 作为父级，以免显示在进度界面上。获得配方进度的默认条件，是检查用户是否因使用一次该配方，或通过 `/recipe` 等命令接收该配方而解锁了它：
 
 ```js
-// Within some recipe advancement json
-"has_the_recipe": { // Criteria label
-  // Succeeds if examplemod:example_recipe is used
+// 在某个配方进度 json 中
+"has_the_recipe": { // 条件标签
+  // 如果使用了 examplemod:example_recipe，则成功
   "trigger": "minecraft:recipe_unlocked",
   "conditions": {
     "recipe": "examplemod:example_recipe"
@@ -21,76 +21,76 @@ A recipe can be obtained within the Recipe Book as a reward for completing an [a
 "requirements": [
   [
     "has_the_recipe"
-    // ... Other criteria labels to be ORed against to unlock recipe
+    // ... 其他要用 OR 判断以解锁配方的条件标签
   ]
 ]
 ```
 
-Data-driven recipes and their unlocking advancement can be [generated][datagen] via `RecipeProvider`.
+数据驱动配方及其解锁进度可以通过 `RecipeProvider` [生成][datagen]。
 
-## Recipe Manager
+## 配方管理器 {#recipe-manager}
 
-Recipes are loaded and stored via the `RecipeManager`. Any operations relating to getting available recipe(s) are handled by this manager. There are two important methods to know of:
+配方通过 `RecipeManager` 加载并存储。任何与获取可用配方相关的操作都由此管理器处理。需要了解两个重要方法：
 
- Method         | Description
+ 方法           | 描述
  :---:          | :---
-`getRecipeFor`  | Gets the first recipe that matches the current input.
-`getRecipesFor` | Gets all recipes that match the current input.
+`getRecipeFor`  | 获取第一个匹配当前输入的配方。
+`getRecipesFor` | 获取所有匹配当前输入的配方。
 
-Each method takes in a `RecipeType`, which denotes what method is being applied to use the recipe (crafting, smelting, etc.), a `Container` which holds the configuration of the inputs, and the current level which is passed to `Recipe#matches` along with the container.
+每个方法都接收一个 `RecipeType`，表示正在应用什么方式来使用配方（合成、熔炼等）；一个保存输入配置的 `Container`；以及当前关卡，它会与容器一起传给 `Recipe#matches`。
 
 :::tip
-NeoForge provides the `RecipeWrapper` utility class which extends `Container` for wrapping around `IItemHandler`s and passing them to methods which requires a `Container` parameter.
+NeoForge 提供了 `RecipeWrapper` 工具类，它扩展 `Container`，用于包装 `IItemHandler` 并将其传给需要 `Container` 参数的方法。
 
 ```java
-// Within some method with IItemHandlerModifiable handler
+// 在某个带有 IItemHandlerModifiable handler 的方法中
 recipeManger.getRecipeFor(RecipeType.CRAFTING, new RecipeWrapper(handler), level);
 ```
 :::
 
-## Additional Features
+## 额外功能 {#additional-features}
 
-NeoForge provides some additional behavior to the recipe schema and its implementations for greater control of the system.
+NeoForge 为配方 schema 及其实现提供了一些额外行为，以便更细致地控制系统。
 
-### Recipe ItemStack Result
+### 配方 ItemStack 结果 {#recipe-itemstack-result}
 
-Except for `minecraft:stonecutting` recipes, all vanilla recipe serializers expand the `result` tag to take in a full `ItemStack` as a `JsonObject` instead of just the item name and amount in some cases.
+除了 `minecraft:stonecutting` 配方外，所有原版配方序列化器都会扩展 `result` 标签，使其在某些情况下接收完整的 `ItemStack` 作为 `JsonObject`，而不仅仅是物品名称和数量。
 
 ```js
-// In some recipe JSON
+// 在某个配方 JSON 中
 "result": {
-  // The name of the registry item to give as a result
+  // 要作为结果给予的注册表物品名称
   "item": "examplemod:example_item",
-  // The number of items to return
+  // 要返回的物品数量
   "count": 4,
-  // The tag data of the stack, can also be a string
+  // 堆叠的标签数据，也可以是字符串
   "nbt": {
-      // Add tag data here
+      // 在这里添加标签数据
   }
 }
 ```
 
 :::note
-The `nbt` tag can alternatively be a string containing a stringified NBT (or SNBT) for data which cannot be properly represented as a JSON object (such as `IntArrayTag`s).
+对于无法正确表示为 JSON 对象的数据（例如 `IntArrayTag`），`nbt` 标签也可以改为包含字符串化 NBT（或 SNBT）的字符串。
 :::
 
-### Conditional Recipes
+### 条件配方 {#conditional-recipes}
 
-Recipes and their unlocking advancement can be [loaded conditionally and defaulted][conditional] depending on what information is present (mod loaded, item exists, etc.).
+配方及其解锁进度可以根据存在的信息（模组已加载、物品存在等）[有条件地加载并提供默认值][conditional]。
 
-### Larger Crafting Grids
+### 更大的合成网格 {#larger-crafting-grids}
 
-By default, vanilla declares a maximum width and height for a crafting grid to be a 3x3 square. This can be expanded by calling `ShapedRecipe#setCraftingSize` with the new width and height in `FMLCommonSetupEvent`.
+默认情况下，原版将合成网格的最大宽度和高度声明为 3x3 正方形。可以在 `FMLCommonSetupEvent` 中调用 `ShapedRecipe#setCraftingSize`，传入新的宽度和高度来扩展它。
 
 :::caution
-`ShapedRecipe#setCraftingSize` is **NOT** thread-safe. As such, it should be enqueued to the synchronous work queue via `FMLCommonSetupEvent#enqueueWork`.
+`ShapedRecipe#setCraftingSize` **不是**线程安全的。因此，应通过 `FMLCommonSetupEvent#enqueueWork` 将其加入同步工作队列。
 :::
 
-Larger crafting grids in recipes can be [data generated][datagen].
+配方中的更大合成网格可以[通过数据生成][datagen]。
 
-### Ingredient Types
+### Ingredient 类型 {#ingredient-types}
 
-A few additional [ingredient types][ingredients] are added to allow recipes to have inputs which check tag data or combine multiple ingredients into a single input checker.
+添加了一些额外的 [ingredient 类型][ingredients]，允许配方拥有会检查标签数据的输入，或将多个 ingredient 合并为单个输入检查器。
 
 [datapack]: https://minecraft.wiki/w/Data_pack
 [wiki]: https://minecraft.wiki/w/Recipe

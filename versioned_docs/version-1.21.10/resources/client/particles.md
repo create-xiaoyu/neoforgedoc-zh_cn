@@ -1,69 +1,69 @@
-# Particles
+# 粒子
 
-Particles are visual effects commonly spawned using their associated particle type. They can be spawned both client and server [side], but being mostly visual in nature, critical parts exist only on the physical (and logical) client side.
+粒子是视觉效果，通常使用其关联的粒子类型生成。它们可以在客户端和服务端[侧][side]生成；但由于粒子本质上大多是视觉内容，关键部分只存在于物理（以及逻辑）客户端侧。
 
-This article covers the construction and use of particle types and particle descriptions. For more rendering-specific information, see the companion [client particles][clientparticle] article.
+本文介绍粒子类型和粒子描述的构建与使用。关于更偏渲染侧的信息，请参阅配套的[客户端粒子][clientparticle]文章。
 
-## Registering `ParticleType`s
+## 注册 `ParticleType` {#registering-particletypes}
 
-Particles are registered using `ParticleType`s. These work similar to `EntityType`s or `BlockEntityType`s, in that there's a `Particle` class - every spawned particle is an instance of that class -, and then there's the `ParticleType` class, holding some common information, that is used for registration. `ParticleType`s are a [registry], which means that we want to register them using a `DeferredRegister` like all other registered objects:
+粒子使用 `ParticleType` 注册。它们的工作方式类似 `EntityType` 或 `BlockEntityType`：存在一个 `Particle` 类，每个生成出来的粒子都是该类的一个实例；同时也存在 `ParticleType` 类，它保存一些通用信息，并用于注册。`ParticleType` 是一个[注册表][registry]，这意味着我们想像注册其他所有对象一样使用 `DeferredRegister` 注册它们：
 
 ```java
 public class MyParticleTypes {
-    // Assuming that your mod id is examplemod
+    // 假设你的 mod id 是 examplemod
     public static final DeferredRegister<ParticleType<?>> PARTICLE_TYPES =
         DeferredRegister.create(BuiltInRegistries.PARTICLE_TYPE, "examplemod");
     
-    // The easiest way to add new particle types is reusing vanilla's SimpleParticleType.
-    // Implementing a custom ParticleType is also possible, see below.
+    // 添加新粒子类型最简单的方式是复用原版的 SimpleParticleType。
+    // 也可以实现自定义 ParticleType，见下文。
     public static final Supplier<SimpleParticleType> MY_QUAD_PARTICLE = PARTICLE_TYPES.register(
-        // The name of the particle type.
+        // 粒子类型名称。
         "my_quad_particle",
-        // The supplier. The boolean parameter denotes whether setting the Particles option in the
-        // video settings to Minimal will affect this particle type or not; this is false for
-        // most vanilla particles, but true for e.g. explosions, campfire smoke, or squid ink.
+        // supplier。boolean 参数表示视频设置中的 Particles 选项设为 Minimal 时
+        // 是否会影响此粒子类型；大多数原版粒子为 false，
+        // 但爆炸、营火烟雾或鱿鱼墨汁等为 true。
         () -> new SimpleParticleType(false)
     );
 }
 ```
 
 :::info
-A `ParticleType` is only necessary if you need to work with particles on the server side. The client can also use `Particle`s directly.
+只有在你需要在服务端侧处理粒子时，`ParticleType` 才是必要的。客户端也可以直接使用 `Particle`。
 :::
 
-## Custom `ParticleType`s
+## 自定义 `ParticleType` {#custom-particletypes}
 
-While for most cases `SimpleParticleType` suffices, it is sometimes necessary to attach additional data to the particle on the server side. This is where a custom `ParticleType` and an associated custom `ParticleOptions` are required. Let's start with the `ParticleOptions`, as that is where the information is actually stored:
+虽然大多数情况下 `SimpleParticleType` 已经足够，但有时需要在服务端侧给粒子附加额外数据。这时就需要自定义 `ParticleType` 以及关联的自定义 `ParticleOptions`。我们先从 `ParticleOptions` 开始，因为实际存储信息的是它：
 
 ```java
 public class MyParticleOptions implements ParticleOptions {
     
-    // A map codec defining additional information for the particle, used e.g. in commands.
-    // Since there is no information in our type, use a unit map codec;
-    // this corresponds to using an empty string in a command.
+    // 定义粒子额外信息的 map codec，例如用于命令。
+    // 因为我们的类型中没有信息，所以使用 unit map codec；
+    // 这对应于在命令中使用空字符串。
     public static final MapCodec<MyParticleOptions> CODEC = MapCodec.unit(new MyParticleOptions());
 
-    // Read and write information to the network buffer.
+    // 向网络缓冲区读取和写入信息。
     public static final StreamCodec<ByteBuf, MyParticleOptions> STREAM_CODEC = StreamCodec.unit(new MyParticleOptions());
 
-    // Does not need any parameters, but may define any fields necessary for the particle to work.
+    // 不需要任何参数，但可以定义粒子工作所需的任意字段。
     public MyParticleOptions() {}
 
     @Override
     public ParticleType<?> getType() {
-        // Return the registered particle type
+        // 返回已注册的粒子类型
     }
 }
 ```
 
-We then use this `ParticleOptions` implementation in our custom `ParticleType`...
+然后，我们在自定义 `ParticleType` 中使用这个 `ParticleOptions` 实现……
 
 ```java
 public class MyParticleType extends ParticleType<MyParticleOptions> {
-    // The boolean parameter again determines whether to limit particles at lower particle settings.
-    // See implementation of the MyParticleTypes class near the top of the article for more information.
+    // boolean 参数同样决定是否在较低粒子设置下限制粒子。
+    // 更多信息见本文开头附近 MyParticleTypes 类的实现。
     public MyParticleType(boolean overrideLimiter) {
-        // Pass the deserializer to super.
+        // 把反序列化器传给 super。
         super(overrideLimiter);
     }
 
@@ -79,7 +79,7 @@ public class MyParticleType extends ParticleType<MyParticleOptions> {
 }
 ```
 
-... and reference it during [registration][registry]:
+……并在[注册][registry]时引用它：
 
 ```java
 public static final Supplier<MyParticleType> MY_CUSTOM_PARTICLE = PARTICLE_TYPES.register(
@@ -88,7 +88,7 @@ public static final Supplier<MyParticleType> MY_CUSTOM_PARTICLE = PARTICLE_TYPES
 );
 ```
 
-The registered particle is then passed into `ParticleOptions#getType`:
+然后把已注册粒子传入 `ParticleOptions#getType`：
 
 ```java
 public class MyParticleOptions implements ParticleOptions {
@@ -102,18 +102,18 @@ public class MyParticleOptions implements ParticleOptions {
 }
 ```
 
-## Particle Descriptions
+## 粒子描述
 
-Particle descriptions are JSON files in the `assets/<namespace>/particles` directory. A particle description has the same name as its associated [particle type][particletype], and consists of a list of textures relative to `assets/<namespace>/textures/particles`.
+粒子描述是位于 `assets/<namespace>/particles` 目录中的 JSON 文件。粒子描述与其关联的[粒子类型][particletype]同名，并由相对于 `assets/<namespace>/textures/particles` 的纹理列表组成。
 
-A particle description looks something like this:
+粒子描述大致如下：
 
 ```json5
 {
-    // A list of textures that will be played in order. Will loop if necessary.
-    // Texture locations are relative to the textures/particle folder.
+    // 会按顺序播放的纹理列表。必要时会循环。
+    // 纹理位置相对于 textures/particle 文件夹。
     "textures": [
-        // Points to `assets/examplemod/textures/particle/my_particle_0.png`
+        // 指向 `assets/examplemod/textures/particle/my_particle_0.png`
         "examplemod:my_particle_0",
         "examplemod:my_particle_1",
         "examplemod:my_particle_2",
@@ -122,18 +122,18 @@ A particle description looks something like this:
 }
 ```
 
-During resource reload, the `ParticleResources` loads all particle descriptions and stitches the textures into the `TextureAtlas#LOCATION_PARTICLES` atlas. Then, a `SpriteSet` is created for each description, containing a list of the specified `TextureAtlasSprite`s.
+在资源重载期间，`ParticleResources` 会加载所有粒子描述，并把纹理缝合进 `TextureAtlas#LOCATION_PARTICLES` 图集。然后，每个描述都会创建一个 `SpriteSet`，其中包含指定的 `TextureAtlasSprite` 列表。
 
-### Using the Description
+### 使用描述
 
-To allow a [particle] to make use of its description, the `ParticleType` must be associated with a [`ParticleProvider`][provider] that takes in the `SpriteSet` using the [client-side][side] [mod bus][modbus] [event] `RegisterParticleProvidersEvent`:
+若要允许[粒子][particle]使用其描述，必须通过[客户端侧][side] [mod 总线][modbus][事件][event] `RegisterParticleProvidersEvent`，把 `ParticleType` 与一个接收 `SpriteSet` 的 [`ParticleProvider`][provider] 关联：
 
 ```java
 public class MyParticleProvider implements ParticleProvider<SimpleParticleType> {
 
     private final SpriteSet spriteSet;
 
-    // Take in the sprite set provided by the `ParticleResources`.
+    // 接收 `ParticleResources` 提供的 sprite set。
     public MyParticleProvider(SpriteSet spriteSet) {
         this.spriteSet = spriteSet;
     }
@@ -141,71 +141,71 @@ public class MyParticleProvider implements ParticleProvider<SimpleParticleType> 
     // ...
 }
 
-// In some client-only event handler
+// 位于某个仅客户端事件处理器中
 
-@SubscribeEvent // on the mod event bus only on the physical client
+@SubscribeEvent // 仅在物理客户端上的 mod 事件总线
 public static void registerParticleProviders(RegisterParticleProvidersEvent event) {
-    // #registerSpriteSet MUST be used when dealing with particle descriptions.
+    // 处理粒子描述时必须使用 #registerSpriteSet。
     event.registerSpriteSet(MyParticleTypes.MY_PARTICLE.get(), MyParticleProvider::new);
 }
 ```
 
 :::warning
-If a particle description is created for a particle type with no associated `ParticleProvider` via `RegisterParticleProvidersEvent#registerSpriteSet`, then a 'Redundant texture list' message will be logged.
+如果为某个粒子类型创建了粒子描述，但没有通过 `RegisterParticleProvidersEvent#registerSpriteSet` 关联 `ParticleProvider`，则会记录一条 'Redundant texture list' 消息。
 :::
 
-### Datagen
+### 数据生成 {#datagen}
 
-Particle definition files can also be [datagenned][datagen] by extending `ParticleDescriptionProvider` and overriding the `#addDescriptions()` method:
+粒子定义文件也可以通过扩展 `ParticleDescriptionProvider` 并重写 `#addDescriptions()` 方法来进行 [datagen][datagen]：
 
 ```java
 public class MyParticleDescriptionProvider extends ParticleDescriptionProvider {
-    // Get the parameters from `GatherDataEvent.Client`.
+    // 从 `GatherDataEvent.Client` 获取参数。
     public MyParticleDescriptionProvider(PackOutput output) {
         super(output);
     }
 
-    // Assumes that all the referenced particles actually exists. Replace "examplemod" with your mod id.
+    // 假设引用的所有粒子都实际存在。把 "examplemod" 替换为你的 mod id。
     @Override
     protected void addDescriptions() {
-        // Adds a single sprite particle definition with the file at
-        // assets/examplemod/textures/particle/my_single_particle.png.
-        spriteSet(MyParticleTypes.MY_SINGLE_PARTICLE.get(), ResourceLocation.fromNamespaceAndPath("examplemod", "my_single_particle"));
-        // Adds a multi sprite particle definition, with a vararg parameter. Alternatively accepts an iterable.
+        // 添加一个单精灵图粒子定义，文件位于
+        // assets/examplemod/textures/particle/my_single_particle.png。
+        spriteSet(MyParticleTypes.MY_SINGLE_PARTICLE.get(), Identifier.fromNamespaceAndPath("examplemod", "my_single_particle"));
+        // 添加多精灵图粒子定义，使用 vararg 参数。也可接受 iterable。
         spriteSet(MyParticleTypes.MY_MULTI_PARTICLE.get(),
-            ResourceLocation.fromNamespaceAndPath("examplemod", "my_multi_particle_0"),
-            ResourceLocation.fromNamespaceAndPath("examplemod", "my_multi_particle_1"),
-            ResourceLocation.fromNamespaceAndPath("examplemod", "my_multi_particle_2")
+            Identifier.fromNamespaceAndPath("examplemod", "my_multi_particle_0"),
+            Identifier.fromNamespaceAndPath("examplemod", "my_multi_particle_1"),
+            Identifier.fromNamespaceAndPath("examplemod", "my_multi_particle_2")
         );
-        // Alternative for the above, appends "_<index>" to the base name given, for the given amount of textures.
+        // 上述写法的替代方案：把 "_<index>" 追加到给定基础名称后，并使用给定数量的纹理。
         spriteSet(MyParticleTypes.MY_ALT_MULTI_PARTICLE.get(),
-            // The base name.
-            ResourceLocation.fromNamespaceAndPath("examplemod", "my_multi_particle"),
-            // The number of textures.
+            // 基础名称。
+            Identifier.fromNamespaceAndPath("examplemod", "my_multi_particle"),
+            // 纹理数量。
             3,
-            // Whether to reverse the list, i.e. start at the last element instead of the first.
+            // 是否反转列表，即从最后一个元素而不是第一个元素开始。
             false
         );
     }
 }
 ```
 
-Don't forget to add the provider to the `GatherDataEvent.Client`:
+不要忘记把提供器添加到 `GatherDataEvent.Client`：
 
 ```java
-@SubscribeEvent // on the mod event bus
+@SubscribeEvent // 位于 mod 事件总线
 public static void gatherData(GatherDataEvent.Client event) {
     event.createProvider(MyParticleDescriptionProvider::new);
 }
 ```
 
-## Spawning Particles
+## 生成粒子
 
-As a reminder from before, the server only knows [`ParticleType`s][particletype] and [`ParticleOption`s][options], while the client works directly with `Particle`s provided by `ParticleProvider`s that are associated with a `ParticleType`. Consequently, the ways in which particles are spawned are vastly different depending on the side you are on.
+回顾前文，服务端只知道 [`ParticleType`][particletype] 和 [`ParticleOption`][options]，而客户端会直接处理由与 `ParticleType` 关联的 `ParticleProvider` 提供的 `Particle`。因此，根据你所在的侧，生成粒子的方式有很大差异。
 
-- **Common code**: Call `Level#addParticle` or `Level#addAlwaysVisibleParticle`. This is the preferred way of creating particles that are visible to everyone.
-- **Client code**: Use the common code way. Alternatively, create a `new Particle()` with the particle class of your choice and call `Minecraft.getInstance().particleEngine#add(Particle)` with that particle. Note that particles added this way will only display for the client and thus not be visible to other players.
-- **Server code**: Call `ServerLevel#sendParticles`. Used in vanilla by the `/particle` command.
+- **通用代码**：调用 `Level#addParticle` 或 `Level#addAlwaysVisibleParticle`。这是创建所有人都可见的粒子的推荐方式。
+- **客户端代码**：使用通用代码方式。或者，用你选择的粒子类创建一个 `new Particle()`，然后用该粒子调用 `Minecraft.getInstance().particleEngine#add(Particle)`。注意，以这种方式添加的粒子只会显示给该客户端，因此其他玩家不可见。
+- **服务端代码**：调用 `ServerLevel#sendParticles`。原版 `/particle` 命令使用这种方式。
 
 [clientparticle]: ../../rendering/particles.md
 [datagen]: ../index.md#data-generation
@@ -215,4 +215,5 @@ As a reminder from before, the server only knows [`ParticleType`s][particletype]
 [particle]: ../../rendering/particles.md
 [particletype]: #registering-particletypes
 [provider]: ../../rendering/particles.md#particleprovider
+[registry]: ../../concepts/registries.md
 [side]: ../../concepts/sides.md

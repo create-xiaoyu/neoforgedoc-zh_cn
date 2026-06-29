@@ -1,81 +1,83 @@
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
-# Enchantments
+# 附魔
 
-Enchantments are special effects that can be applied to tools and other items. As of 1.21, enchantments are stored on items as [Data Components], are defined in JSON, and are comprised of so-called enchantment effect components. During the game, the enchantments on a particular item are contained within the `DataComponentTypes.ENCHANTMENT` component, in an `ItemEnchantment` instance.
+附魔是可以应用到工具和其他物品上的特殊效果。从 1.21 开始，附魔以[数据组件][Data Components]形式存储在物品上，在 JSON 中定义，并由所谓的附魔效果组件组成。游戏过程中，特定物品上的附魔包含在 `DataComponents.ENCHANTMENTS` 组件中，具体为一个 `ItemEnchantments` 实例。
 
-A new enchantment can be added by creating a JSON file in your namespace's `enchantment` datapack subfolder. For example, to create an enchantment called `examplemod:example_enchant`, one would create a file `data/examplemod/enchantment/example_enchantment.json`. 
+可以通过在你命名空间的 `enchantment` 数据包子文件夹中创建 JSON 文件来添加新附魔。例如，若要创建名为 `examplemod:example_enchant` 的附魔，需要创建文件 `data/examplemod/enchantment/example_enchantment.json`。
 
-## Enchantment JSON Format
+## 附魔 JSON 格式
 
 ```json5
 {
-    // The text component that will be used as the in-game name of the enchantment.
-    // Can be a translation key or a literal string. 
-    // Remember to translate this in your lang file if you use a translation key!
+    // 将用作附魔游戏内名称的文本 component。
+    // 可以是翻译键，也可以是字面字符串。
+    // 如果使用翻译键，记得在 lang 文件中翻译它！
     "description": {
         "translate": "enchantment.examplemod.enchant_name"
     },
-    
-    // Which items this enchantment can be applied to.
-    // Can be either an item id, such as "minecraft:trident",
-    // or a list of item ids, such as ["examplemod:red_sword", "examplemod:blue_sword"]
-    // or an item tag, such as "#examplemod:enchantable/enchant_name".
-    // Note that this doesn't cause the enchantment to appear for these items in the enchanting table.
+
+    // 此附魔可以应用到哪些物品。
+    // 可以是物品 id，例如 "minecraft:trident"；
+    // 也可以是物品 id 列表，例如 ["examplemod:red_sword", "examplemod:blue_sword"]；
+    // 或物品标签，例如 "#examplemod:enchantable/enchant_name"。
+    // 注意，这不会让附魔在附魔台中为这些物品出现。
     "supported_items": "#examplemod:enchantable/enchant_name",
 
-    // (Optional) Which items this enchantment appears for in the enchanting table.
-    // Can be an item, list of items, or item tag.
-    // If left unspecified, this is the same as `supported_items`.
+    // （可选）此附魔会在附魔台中或作为附魔提供器的一部分为哪些物品出现。
+    // 若要让附魔在附魔台中为该物品显示，它必须添加到 `minecraft:in_enchanting_table` 标签。
+    // `minecraft:non_treasure` 条目默认已经在附魔台标签中。
+    // 可以是物品、物品列表或物品标签。
+    // 如果未指定，它与 `supported_items` 相同。
     "primary_items": [
         "examplemod:item_a",
         "examplemod:item_b"
     ],
 
-    // (Optional) Which enchantments are incompatible with this one.
-    // Can be an enchantment id, such as "minecraft:sharpness",
-    // or a list of enchantment ids, such as ["minecraft:sharpness", "minecraft:fire_aspect"],
-    // or enchantment tag, such as "#examplemod:exclusive_to_enchant_name".
-    // Incompatible enchantments will not be added to the same item by vanilla mechanics.
+    // （可选）哪些附魔与此附魔互斥。
+    // 可以是附魔 id，例如 "minecraft:sharpness"；
+    // 也可以是附魔 id 列表，例如 ["minecraft:sharpness", "minecraft:fire_aspect"]；
+    // 或附魔标签，例如 "#examplemod:exclusive_to_enchant_name"。
+    // 原版机制不会把互斥附魔添加到同一物品上。
     "exclusive_set": "#examplemod:exclusive_to_enchant_name",
-    
-    // The likelihood that this enchantment will appear in the Enchanting Table. 
-    // Bounded by [1, 1024].
+
+    // 此附魔出现在附魔台中的可能性。
+    // 范围为 [1, 1024]。
     "weight": 6,
-    
-    // The maximum level this enchantment is allowed to reach.
-    // Bounded by [1, 255].
+
+    // 此附魔允许达到的最高等级。
+    // 范围为 [1, 255]。
     "max_level": 3,
-    
-    // The maximum cost of this enchantment, measured in "enchanting power". 
-    // This corresponds to, but is not equivalent to, the threshold in levels the player needs to meet to bestow this enchantment.
-    // See below for details.
-    // The actual cost will be between this and the min_cost.
+
+    // 此附魔的最大成本，以“附魔能力”衡量。
+    // 它对应但不等同于玩家需要满足才能赋予此附魔的等级阈值。
+    // 详情见下文。
+    // 实际成本会位于此值和 min_cost 之间。
     "max_cost": {
         "base": 45,
         "per_level_above_first": 9
     },
-    
-    // Specifies the minimum cost of this enchantment; otherwise as above.
+
+    // 指定此附魔的最小成本；其他同上。
     "min_cost": {
         "base": 2,
         "per_level_above_first": 8
     },
 
-    // The cost that this enchantment adds to repairing an item in an anvil in levels. The cost is multiplied by enchantment level.
-    // If an item has a DataComponentTypes.STORED_ENCHANTMENTS component, the cost is halved. In vanilla, this only applies to enchanted books.
-    // Bounded by [1, inf).
+    // 此附魔在铁砧中为物品修复增加的等级成本。成本会乘以附魔等级。
+    // 如果物品具有 DataComponentTypes.STORED_ENCHANTMENTS 组件，成本会减半。在原版中，这只适用于附魔书。
+    // 范围为 [1, inf)。
     "anvil_cost": 2,
-    
-    // (Optional) A list of slot groups this enchantment provides effects in. 
-    // A slot group is defined as one of the possible values of the EquipmentSlotGroup enum.
-    // In vanilla, these are: `any`, `hand`, `mainhand`, `offhand`, `armor`, `feet`, `legs`, `chest`, `head`, and  `body`.
+
+    // （可选）此附魔在哪些槽位组中提供效果的列表。
+    // 槽位组定义为 EquipmentSlotGroup 枚举的可能值之一。
+    // 原版中包括：`any`、`hand`、`mainhand`、`offhand`、`armor`、`feet`、`legs`、`chest`、`head` 和 `body`。
     "slots": [
         "mainhand"
     ],
 
-    // The effects that this enchantment provides as a map of enchantment effect components (read on).
+    // 此附魔提供的效果，作为附魔效果组件映射（继续阅读）。
     "effects": {
         "examplemod:custom_effect": [
             {
@@ -93,30 +95,30 @@ A new enchantment can be added by creating a JSON file in your namespace's `ench
 }
 ```
 
-### Enchantment Costs and Levels
+### 附魔成本与等级 {#enchantment-costs-and-levels}
 
-The `max_cost` and `min_cost` fields specify boundaries for how much enchanting power is needed to create this enchantment. There is a somewhat convoluted procedure to actually make use of these values, however.
+`max_cost` 和 `min_cost` 字段指定创建此附魔所需附魔能力的边界。不过，实际使用这些值的流程有些绕。
 
-First, the table takes into account the return value of `IBlockExtension#getEnchantPowerBonus()` for the surrounding blocks. From this, it calls `EnchantmentHelper#getEnchantmentCost` to derive a 'base level' for each slot. This level is shown in-game as the green numbers besides the enchantments in the menu. For each enchantment, the base level is modified twice by a random value derived from the item's enchantability (its return value from `IItemExtension#getEnchantmentValue()`), like so:
+首先，附魔台会考虑周围方块的 `IBlockExtension#getEnchantPowerBonus()` 返回值。然后，它调用 `EnchantmentHelper#getEnchantmentCost` 为每个槽位推导“基础等级”。该等级在游戏中显示为菜单里附魔旁边的绿色数字。对于每个附魔，基础等级会由从物品附魔能力派生出的随机值修改两次（附魔能力是从 `DataComponents#ENCHANTABLE` 数据组件通过 `Enchantable#value` 提取的返回值），如下：
 
-`(Modified Level) = (Base Level) + random.nextInt(e / 4 + 1) + random.nextInt(e / 4 + 1)`, where `e` is the enchantability score.
+`(Modified Level) = (Base Level) + random.nextInt(e / 4 + 1) + random.nextInt(e / 4 + 1)`，其中 `e` 是附魔能力分数。
 
-This modified level is adjusted up or down by a random 15%, and then is finally used to choose an enchantment. This level must fall within your enchantment's cost bounds in order for it to be chosen.
+这个修改后等级会上下随机调整 15%，然后最终用于选择附魔。若要让你的附魔被选中，此等级必须落在该附魔的成本边界内。
 
-In practical terms, this means that the cost values in your enchantment definition might be above 30, sometimes far above. For example, with an enchantability 10 item, the table could produce enchantments up to 1.15 * (30 + 2 * (10 / 4) + 1) = 40 cost. 
+实际而言，这意味着你附魔定义中的成本值可能高于 30，有时远高于 30。例如，对于附魔能力为 10 的物品，附魔台可能产生最高 1.15 * (30 + 2 * (10 / 4) + 1) = 40 成本的附魔。
 
-## Enchantment Effect Components
+## 附魔效果组件
 
-Enchantment effect components are specially-registered [Data Components] that determine how an enchantment functions. The type of the component defines its effect, while the data it contains is used to inform or modify that effect. For instance, the `minecraft:damage` component modifies the damage that a weapon deals by an amount determined by its data.
+附魔效果组件是专门注册的[数据组件][Data Components]，决定附魔如何运作。组件类型定义其效果，而它包含的数据用于告知或修改该效果。例如，`minecraft:damage` 组件会按其数据决定的数量修改武器造成的伤害。
 
-Vanilla defines various [built-in enchantment effect components], which are used to implement all vanilla enchantments.
+原版定义了各种[内置附魔效果组件][built-in enchantment effect components]，用于实现所有原版附魔。
 
-### Custom Enchantment Effect Components
+### 自定义附魔效果组件
 
-The logic of applying a custom enchantment effect component must be entirely implemented by its creator. First, you should define a class or record to hold the information you need to implement a given effect. For example, let's make an example record class `Increment`:
+应用自定义附魔效果组件的逻辑必须完全由其创建者实现。首先，你应定义一个类或 record，用于保存实现给定效果所需的信息。例如，我们创建一个示例 record 类 `Increment`：
 
 ```java
-// Define an example data-bearing record.
+// 定义一个带示例数据的 record。
 public record Increment(int value) {
     public static final Codec<Increment> CODEC = RecordCodecBuilder.create(instance ->
             instance.group(
@@ -130,132 +132,137 @@ public record Increment(int value) {
 }
 ```
 
-Enchantment effect component types must be [registered] to `BuiltInRegistries.ENCHANTMENT_EFFECT_COMPONENT_TYPE`, which takes a `DataComponentType<?>`. For example, you could register an enchantment effect component that can store an `Increment` object as follows:
+附魔效果组件类型必须[注册][registered]到 `BuiltInRegistries.ENCHANTMENT_EFFECT_COMPONENT_TYPE`，它接收一个 `DataComponentType<?>`。例如，你可以按如下方式注册一个能存储 `Increment` 对象的附魔效果组件：
 
 ```java
-// In some registration class
-public static final DeferredRegister<DataComponentType<?>> ENCHANTMENT_COMPONENT_TYPES = DeferredRegister.create(BuiltInRegistries.ENCHANTMENT_EFFECT_COMPONENT_TYPE, "examplemod");
+// 在某个注册类中
+public static final DeferredRegister.DataComponents ENCHANTMENT_COMPONENT_TYPES =
+    DeferredRegister.createDataComponents(BuiltInRegistries.ENCHANTMENT_EFFECT_COMPONENT_TYPE, "examplemod");
 
-public static final DeferredHolder<DataComponentType<?>, DataComponentType<Increment>>> INCREMENT =
-    ENCHANTMENT_COMPONENT_TYPES.register("increment",
-        () -> DataComponentType.<Increment>builder()
-            .persistent(Increment.CODEC)
-            .build());
+public static final Supplier<DataComponentType<Increment>> INCREMENT =
+    ENCHANTMENT_COMPONENT_TYPES.registerComponentType(
+        "increment",
+        builder -> builder.persistent(Increment.CODEC)
+    );
 ```
 
-Now, we can implement some game logic that makes use of this component to alter an integer value:
+现在，我们可以实现一些游戏逻辑，使用此组件修改整数值：
 
 ```java
-// Somewhere in game logic where an `itemStack` is available.
-// `INCREMENT` is the enchantment component type holder defined above.
-// `value` is an integer.
+// 位于某个可以访问 `itemStack` 的游戏逻辑中。
+// `INCREMENT` 是上面定义的附魔组件类型 holder。
+// `value` 是整数。
 AtomicInteger atomicValue = new AtomicInteger(value);
 
 EnchantmentHelper.runIterationOnItem(stack, (enchantmentHolder, enchantLevel) -> {
-    // Acquire the Increment instance from the enchantment holder (or null if this is a different enchantment)
+    // 从附魔 holder 获取 Increment 实例（如果这是其他附魔，则为 null）
     Increment increment = enchantmentHolder.value().effects().get(INCREMENT.get());
 
-    // If this enchant has an Increment component, use it.
+    // 如果此附魔有 Increment 组件，则使用它。
     if(increment != null){
         atomicValue.set(increment.add(atomicValue.get()));
     }
 });
 
 int modifiedValue = atomicValue.get();
-// Use the now-modified value elsewhere in your game logic.
+// 在你游戏逻辑的其他位置使用现在已修改的值。
 ```
 
-First, we invoke one of the overloads of `EnchantmentHelper#runIterationOnItem`. This function accepts an `EnchantmentHelper.EnchantmentVisitor`, which is a functional interface that accepts an enchantment and its level, and is invoked on all of the enchantments that the given itemstack has (essentially a `BiConsumer<Enchantment, Integer>`).
+首先，我们调用 `EnchantmentHelper#runIterationOnItem` 的某个重载。此函数接受 `EnchantmentHelper.EnchantmentVisitor`，这是一个函数式接口，接收附魔及其等级，并会对给定 itemstack 拥有的所有附魔调用（本质上是 `BiConsumer<Holder<Enchantment>, Integer>`）。
 
-To actually perform the adjustment, use the provided `Increment#add` method. Since this is inside of a lambda expression, we need to use a type that can be updated atomically, such as `AtomicInteger`, to modify this value. This also permits multiple `INCREMENT` components to run on the same item and stack their effects, like what happens in vanilla.
+若要实际执行调整，请使用提供的 `Increment#add` 方法。由于这位于 lambda 表达式内，我们需要使用可以原子更新的类型，例如 `AtomicInteger`，来修改此值。这也允许多个 `INCREMENT` 组件在同一物品上运行并叠加效果，就像原版中发生的那样。
 
 ### `ConditionalEffect`
-Wrapping the type in `ConditionalEffect<?>` allows the enchantment effect component to optionally take effect based on a given [LootContext].
 
-`ConditionalEffect` provides `ConditionalEffect#matches(LootContext context)`, which returns whether the effect should be allowed to run based on its internal `Optional<LootItemConditon>`, and handled serialization and deserialization of its `LootItemCondition`.
+把类型包装在 `ConditionalEffect<?>` 中，可以让附魔效果组件根据给定 [LootContext] 可选生效。
 
-Vanilla adds an additional helper method to further streamline the process of checking these conditions: `Enchantment#applyEffects()`. This method takes a `List<ConditionalEffect<T>>`, evaluates the conditions, and runs a `Consumer<T>` on each `T` contained by a `ConditionalEffect` whose condition was met. Since many vanilla enchantment effect components are defined as a `List<ConditionalEffect<?>>`, these can be directly plugged into the helper method like so:
+`ConditionalEffect` 提供 `ConditionalEffect#matches(LootContext context)`，它会根据其内部 `Optional<LootItemConditon>` 返回是否允许效果运行，并处理其 `LootItemCondition` 的序列化和反序列化。
+
+原版添加了额外辅助方法来进一步简化检查这些条件的流程：`Enchantment#applyEffects()`。此方法接收一个 `List<ConditionalEffect<T>>`，求值条件，并对满足条件的 `ConditionalEffect` 所包含的每个 `T` 运行 `Consumer<T>`。由于许多原版附魔效果组件定义为 `List<ConditionalEffect<?>>`，这些可以像这样直接插入辅助方法：
 
 ```java
-// `enchant` is an Enchantment instance.
-// `lootContext` is a LootContext instance.
-Enchantment.applyEffects(
-    enchant.getEffects(EnchantmentEffectComponents.KNOCKBACK), // Or whichever other List<ConditionalEffect<T>> you want
+// `enchant` 是 Enchantment 实例。
+// `lootContext` 是 LootContext 实例。
+enchant.applyEffects(
+    // 或任何其他你想要的 List<ConditionalEffect<T>>
+    enchant.getEffects(EnchantmentEffectComponents.KNOCKBACK),
+    // 用于测试条件的上下文
     lootContext,
-    (effectData) -> // Use the effectData (in this example, an EnchantmentValueEffect) however you want.
+    (effectData) -> // 按你想要的方式使用 effectData（在此示例中是 EnchantmentValueEffect）。
 );
 ```
 
-Registering a custom `ConditionalEffect`-wrapped enchantment effect component type can be done as follows:
+可以按如下方式注册包装了自定义 `ConditionalEffect` 的附魔效果组件类型：
 
 ```java
 public static final DeferredHolder<DataComponentType<?>, DataComponentType<ConditionalEffect<Increment>>> CONDITIONAL_INCREMENT =
     ENCHANTMENT_COMPONENT_TYPES.register("conditional_increment",
         () -> DataComponentType.ConditionalEffect<Increment>builder()
-            // The LootContextParamSet needed depends on what the enchantment is supposed to do.
-            // This might be one of ENCHANTED_DAMAGE, ENCHANTED_ITEM, ENCHANTED_LOCATION, ENCHANTED_ENTITY, or HIT_BLOCK
-            // since all of these bring the enchantment level into context (along with whatever other information is indicated).
+            // 所需 ContextKeySet 取决于附魔应该做什么。
+            // 它可能是 ENCHANTED_DAMAGE、ENCHANTED_ITEM、ENCHANTED_LOCATION、ENCHANTED_ENTITY 或 HIT_BLOCK 之一，
+            // 因为所有这些都会把附魔等级带入上下文（以及所指示的任何其他信息）。
             .persistent(ConditionalEffect.codec(Increment.CODEC, LootContextParamSets.ENCHANTED_DAMAGE))
             .build());
 ```
-The parameters to `ConditionalEffect.codec` are the codec for the generic `ConditionalEffect<T>`, followed by some `LootContextParamSets` entry.
 
-## Enchantment Data Generation
+`ConditionalEffect.codec` 的参数是泛型 `ConditionalEffect<T>` 的 codec，后面跟着某个 `ContextKeySet` 条目。
 
-Enchantment JSON files can be created automatically using the [data generation] system by passing a `RegistrySetBuilder` into `DatapackBuiltInEntriesProvider`. The JSON will be placed in `<project root>/src/generated/data/<modid>/enchantment/<path>.json`.
+## 附魔数据生成
 
-For more information on how `RegistrySetBuilder` and `DatapackBuiltinEntriesProvider` work, please see the article on [Data Generation for Datapack Registries]. 
+附魔 JSON 文件可以通过[数据生成][data generation]系统自动创建，方式是通过 `GatherDataEvent#createDatapackRegistryObjects` 把 `RegistrySetBuilder` 传入 `DatapackBuiltInEntriesProvider`。JSON 会放在 `<project root>/src/generated/data/<modid>/enchantment/<path>.json`。
+
+关于 `RegistrySetBuilder` 和 `DatapackBuiltinEntriesProvider` 如何工作，更多信息请参阅[数据包注册表的数据生成][Data Generation for Datapack Registries]文章。
 
 <Tabs>
-<TabItem value="datagen" label="Datagen">
+<TabItem value="datagen" label="数据生成">
 
 ```java
 
-// This RegistrySetBuilder should be passed into a DatapackBuiltinEntriesProvider in your GatherDataEvent handler.
+// 此 RegistrySetBuilder 应传给你的 `GatherDataEvent` 监听器中的 DatapackBuiltinEntriesProvider。
 RegistrySetBuilder BUILDER = new RegistrySetBuilder();
 BUILDER.add(
     Registries.ENCHANTMENT,
     bootstrap -> bootstrap.register(
-        // Define the ResourceKey for our enchantment.
+        // 为我们的附魔定义 ResourceKey。
         ResourceKey.create(
             Registries.ENCHANTMENT,
-            ResourceLocation.fromNamespaceAndPath("examplemod", "example_enchantment")
+            Identifier.fromNamespaceAndPath("examplemod", "example_enchantment")
         ),
         new Enchantment(
-            // The text Component that specifies the enchantment's name.
-            Component.literal("Example Enchantment"),  
-            
-            // Specify the enchantment definition of for our enchantment.
+            // 指定附魔名称的文本 Component。
+            Component.literal("Example Enchantment"),
+
+            // 为我们的附魔指定附魔定义。
             new Enchantment.EnchantmentDefinition(
-                // A HolderSet of Items that the enchantment will be compatible with.
-                HolderSet.direct(...), 
+                // 此附魔兼容的物品 HolderSet。
+                HolderSet.direct(...),
 
-                // An Optional<HolderSet> of items that the enchantment considers "primary".
-                Optional.empty(), 
+                // 此附魔认为是 "primary" 的物品 Optional<HolderSet>。
+                Optional.empty(),
 
-                // The weight of the enchantment.
-                30, 
+                // 附魔权重。
+                30,
 
-                // The maximum level this enchantment can be.
-                3, 
+                // 此附魔可以达到的最高等级。
+                3,
 
-                // The minimum cost of the enchantment. The first parameter is base cost, the second is cost per level.
-                new Enchantment.Cost(3, 1), 
+                // 附魔最小成本。第一个参数是基础成本，第二个是每等级成本。
+                Enchantment.dynamicCost(3, 1),
 
-                // The maximum cost of the enchantment. As above.
-                new Enchantment.Cost(4, 2), 
+                // 附魔最大成本。同上。
+                Enchantment.dynamicCost(4, 2),
 
-                // The anvil cost of the enchantment.
-                2, 
+                // 附魔的铁砧成本。
+                2,
 
-                // A list of EquipmentSlotGroups that this enchantment has effects in.
-                List.of(EquipmentSlotGroup.ANY) 
+                // 此附魔在哪些 EquipmentSlotGroup 中生效的列表。
+                List.of(EquipmentSlotGroup.ANY)
             ),
-            // A HolderSet of incompatible other enchantments.
-            HolderSet.empty(), 
+            // 其他不兼容附魔的 HolderSet。
+            HolderSet.empty(),
 
-            // A DataComponentMap of the enchantment effect components associated with this enchantment and their values.
-            DataComponentMap.builder() 
+            // 与此附魔关联的附魔效果组件及其值的 DataComponentMap。
+            DataComponentMap.builder()
                 .set(MY_ENCHANTMENT_EFFECT_COMPONENT_TYPE, new ExampleData())
                 .build()
         )
@@ -269,43 +276,43 @@ BUILDER.add(
 <TabItem value="json" label="JSON" default>
 
 ```json5
-// For more detail on each entry, please check the section above on the enchantment JSON format.
+// 有关每个条目的更多细节，请查看上方附魔 JSON 格式章节。
 {
-    // The anvil cost of the enchantment.
+    // 附魔的铁砧成本。
     "anvil_cost": 2,
 
-    // The text Component that specifies the enchantment's name.
+    // 指定附魔名称的文本 Component。
     "description": "Example Enchantment",
 
-    // A map of the effect components associated with this enchantment and their values.
+    // 与此附魔关联的效果组件及其值的映射。
     "effects": {
         // <effect components>
     },
 
-    // The maximum cost of the enchantment.
+    // 附魔最大成本。
     "max_cost": {
         "base": 4,
         "per_level_above_first": 2
     },
 
-    // The maximum level this enchantment can be.
+    // 此附魔可以达到的最高等级。
     "max_level": 3,
 
-    // The minimum cost of the enchantment.
+    // 附魔最小成本。
     "min_cost": {
         "base": 3,
         "per_level_above_first": 1
     },
 
-    // A list of EquipmentSlotGroup aliases that this enchantment has effects in.
+    // 此附魔在哪些 EquipmentSlotGroup 别名中生效的列表。
     "slots": [
         "any"
     ],
 
-    // The set of items that this enchantment can be applied to using an anvil.
+    // 可使用铁砧应用此附魔的物品集合。
     "supported_items": /* <supported item list> */,
 
-    // The weight of this enchantment.
+    // 此附魔的权重。
     "weight": 30
 }
 ```
@@ -313,13 +320,13 @@ BUILDER.add(
 </TabItem>
 </Tabs>
 
-[Data Components]: /docs/items/datacomponents
-[Codec]: /docs/datastorage/codecs
+[Data Components]: ../../../items/datacomponents.md
+[Codec]: ../../../datastorage/codecs.md
 [Enchantment definition Minecraft wiki page]: https://minecraft.wiki/w/Enchantment_definition
-[registered]: /docs/concepts/registries
+[registered]: ../../../concepts/registries.md
 [Predicate]: https://minecraft.wiki/w/Predicate
-[data generation]: /docs/resources/#data-generation
-[Data Generation for Datapack Registries]: https://docs.neoforged.net/docs/concepts/registries/#data-generation-for-datapack-registries
+[data generation]: ../../../resources/index.md#data-generation
+[Data Generation for Datapack Registries]: ../../../concepts/registries.md#data-generation-for-datapack-registries
 [relevant minecraft wiki page]: https://minecraft.wiki/w/Enchantment_definition#Entity_effects
 [built-in enchantment effect components]: builtin.md
-[LootContext]: /docs/resources/server/loottables/#loot-context
+[LootContext]: ../loottables/index.md#loot-context

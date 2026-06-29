@@ -2,10 +2,10 @@
 sidebar_position: 0
 ---
 
-# Modpack Development
+# 整合包开发
 
-There are a lot of inherent nuances that can affect the game when a collection of mods, or a 'modpack', is installed. This guide is intended to help you through the process of the features and tools available for developing and profiling modpacks provided by vanila, NeoForge, or third-parties.
+当安装一组模组，也就是“整合包”时，有许多固有细节可能影响游戏。本指南旨在帮助你了解由原版、NeoForge 或第三方提供的、用于开发和分析整合包的功能与工具。
 
 :::warning
-This documentation is currently a work-in-progress.
+本文档目前仍在编写中。
 :::

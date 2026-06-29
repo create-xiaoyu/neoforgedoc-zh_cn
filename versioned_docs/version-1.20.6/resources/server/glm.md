@@ -1,37 +1,37 @@
-# Global Loot Modifiers
+# 全局战利品修改器 {#global-loot-modifiers}
 
-Global Loot Modifiers are a data-driven method of handling modification of harvested drops without the need to overwrite dozens to hundreds of vanilla loot tables or to handle effects that would require interactions with another mod's loot tables without knowing what mods may be loaded. Global Loot Modifiers are also stacking, rather than last-load-wins, similar to tags.
+全局战利品修改器（Global Loot Modifier，GLM）是一种数据驱动的方法，用于处理对采集掉落物的修改，而不必覆盖几十到几百个原版战利品表；它也能处理需要与其他 mod 的战利品表交互、但又不知道哪些 mod 可能已加载的效果。全局战利品修改器还会像标签一样叠加，而不是“最后加载者获胜”。
 
-## Registering a Global Loot Modifier
+## 注册全局战利品修改器 {#registering-a-global-loot-modifier}
 
-You will need 4 things:
+你需要 4 样东西：
 
-1. Create a `global_loot_modifiers.json`.
-    - This will tell NeoForge about your modifiers and works similar to [tags].
-2. A serialized json representing your modifier.
-    - This will contain all of the data about your modification and allows data packs to tweak your effect.
-3. A class that extends `IGlobalLootModifier`.
-    - The operational code that makes your modifier work. Most modders can extend `LootModifier` as it supplies base functionality.
-4. Finally, a map codec to encode and decode your operational class.
-    - This is [registered].
+1. 创建一个 `global_loot_modifiers.json`。
+    - 它会告知 NeoForge 你的修改器，并且工作方式类似[标签][tags]。
+2. 一个表示你的修改器的序列化 JSON。
+    - 它会包含修改相关的全部数据，并允许数据包调整你的效果。
+3. 一个扩展 `IGlobalLootModifier` 的类。
+    - 让修改器实际工作的操作代码。大多数模组开发者可以扩展 `LootModifier`，因为它提供了基础功能。
+4. 最后，一个用于编码和解码你的操作类的 map codec。
+    - 它需要被[注册][registered]。
 
-## The `global_loot_modifiers.json`
+## `global_loot_modifiers.json` 文件 {#the-global-loot-modifiers-json}
 
-The `global_loot_modifiers.json` represents all loot modifiers to be loaded into the game. This file **MUST** be placed within `data/neoforge/loot_modifiers/global_loot_modifiers.json`.
+`global_loot_modifiers.json` 表示所有要加载到游戏中的战利品修改器。此文件**必须**放在 `data/neoforge/loot_modifiers/global_loot_modifiers.json` 内。
 
 :::danger
-`global_loot_modifiers.json` will only be read in the `neoforge` namespace. The file will be neglected if it is under the mod's namespace.
+`global_loot_modifiers.json` 只会在 `neoforge` 命名空间中读取。如果该文件位于 mod 自己的命名空间下，它会被忽略。
 :::
 
-`entries` is an *ordered list* of the modifiers that will be loaded. The [ResourceLocation][resloc]s specified points to their associated entry within `data/<namespace>/loot_modifiers/<path>.json`. This is primarily relevant to datapack makers for resolving conflicts between modifiers from separate mods.
+`entries` 是将被加载的修改器的*有序列表*。指定的 [ResourceLocation][resloc] 指向其位于 `data/<namespace>/loot_modifiers/<path>.json` 中的关联条目。这主要与数据包作者有关，用于解决来自不同 mod 的修改器之间的冲突。
 
-`replace`, when `true`, changes the behavior from appending loot modifiers to the global list to replacing the global list entries entirely. Modders will want to use `false` for compatibility with other mod implementations. Datapack makers may want to specify their overrides with `true`.
+当 `replace` 为 `true` 时，行为会从把战利品修改器追加到全局列表，改为完全替换全局列表条目。为了兼容其他 mod 实现，模组开发者通常应使用 `false`。数据包作者可能会用 `true` 指定自己的覆盖。
 
 ```json5
 {
-    "replace": false, // Must be present
+    "replace": false, // 必须存在
     "entries": [
-        // Represents a loot modifier in 'data/examplemod/loot_modifiers/example_glm.json'
+        // 表示 'data/examplemod/loot_modifiers/example_glm.json' 中的战利品修改器
         "examplemod:example_glm",
         "examplemod:example_glm2"
         // ...
@@ -39,26 +39,26 @@ The `global_loot_modifiers.json` represents all loot modifiers to be loaded into
 }
 ```
 
-## The Serialized JSON
+## 序列化 JSON {#the-serialized-json}
 
-This file contains all of the potential variables related to your modifier, including the conditions that must be met prior to modifying any loot. Avoid hard-coded values wherever possible so that data pack makers can adjust balance if they wish to.
+此文件包含与你的修改器相关的所有潜在变量，包括在修改任何战利品之前必须满足的条件。尽量避免硬编码值，以便数据包作者可以按需调整平衡。
 
-`type` represents the registry name of the [codec] used to read the associated JSON file. This must always be present.
+`type` 表示用于读取关联 JSON 文件的 [codec][codec] 的注册名。它必须始终存在。
 
-`conditions` should represent the loot table conditions for this modifier to activate. Conditions should avoid being hardcoded to allow datapack creators as much flexibility to adjust the criteria. This must also be always present.
+`conditions` 应表示此修改器激活所需的战利品表条件。条件应避免硬编码，以便数据包创建者尽可能灵活地调整判定标准。它也必须始终存在。
 
 :::caution
-Although `conditions` should represent what is needed for the modifier to activate, this is only the case if using the bundled NeoForge classes. If using `LootModifier` as a subclass, all conditions will be **ANDed** together and checked to see if the modifier should be applied.
+虽然 `conditions` 应表示修改器激活所需的内容，但这只在使用 NeoForge 捆绑类时成立。如果使用 `LootModifier` 作为子类，所有条件都会一起执行 **AND**，并据此检查是否应应用修改器。
 :::
 
-Any additional properties read by the serializer and defined by the modifier can also be specified.
+还可以指定序列化器读取并由修改器定义的任何其他属性。
 
 ```json5
-// Within data/examplemod/loot_modifiers/example_glm.json
+// 位于 data/examplemod/loot_modifiers/example_glm.json 中
 {
     "type": "examplemod:example_loot_modifier",
     "conditions": [
-        // Normal loot table conditions
+        // 普通战利品表条件
         // ...
     ],
     "prop1": "val1",
@@ -67,58 +67,58 @@ Any additional properties read by the serializer and defined by the modifier can
 }
 ```
 
-## `IGlobalLootModifier`
+## `IGlobalLootModifier` {#igloballootmodifier}
 
-To supply the functionality a global loot modifier specifies, a `IGlobalLootModifier` implementation must be specified. These are instances generated each time a serializer decodes the information from JSON and supplies it into this object.
+若要提供全局战利品修改器指定的功能，必须指定一个 `IGlobalLootModifier` 实现。每次序列化器从 JSON 解码信息并将其提供给该对象时，都会生成这些实例。
 
-There are two methods that needs to be defined in order to create a new modifier: `#apply` and `#codec`. `#apply` takes in the current loot that will be generated along with the context information such as the currently level or additional defined parameters. It returns the list of drops to generate.
+创建新修改器需要定义两个方法：`#apply` 和 `#codec`。`#apply` 接收将要生成的当前战利品，以及上下文信息，例如当前关卡或额外定义的参数。它返回要生成的掉落物列表。
 
 :::info
-The returned list of drops from any one modifier is fed into other modifiers in the order they are registered. As such, modified loot can be modified by another loot modifier.
+任意一个修改器返回的掉落物列表都会按注册顺序传入其他修改器。因此，被修改后的战利品还可以再次被另一个战利品修改器修改。
 :::
 
-`#codec` returns the registered [map codec][codec] used to encode and decode the modifier to/from JSON.
+`#codec` 返回已注册的 [map codec][codec]，用于将修改器编码到 JSON 或从 JSON 解码。
 
-### The `LootModifier` Subclass
+### `LootModifier` 子类 {#the-lootmodifier-subclass}
 
-`LootModifier` is an abstract implementation of `IGlobalLootModifier` to provide the base functionality which most modders can easily extend and implement. This expands upon the existing interface by defining the `#apply` method to check the conditions to determine whether or not to modify the generated loot.
+`LootModifier` 是 `IGlobalLootModifier` 的一个抽象实现，提供了大多数模组开发者可以轻松扩展和实现的基础功能。它通过定义 `#apply` 方法来检查条件并决定是否修改生成的战利品，从而扩展了现有接口。
 
-There are two things of note within the subclass implementation: the constructor which must take in an array of `LootItemCondition`s and the `#doApply` method.
+子类实现中有两点需要注意：构造器必须接收一个 `LootItemCondition` 数组，以及 `#doApply` 方法。
 
-The array of `LootItemCondition`s define the list of conditions that must be true before the loot can be modified. The supplied conditions are **ANDed** together, meaning that all conditions must be true.
+`LootItemCondition` 数组定义了在战利品可被修改前必须为 true 的条件列表。提供的条件会一起执行 **AND**，也就是说所有条件都必须为 true。
 
-The `#doApply` method works the same as the `#apply` method except that it only executes once all conditions return true.
+`#doApply` 方法的工作方式与 `#apply` 相同，只是它只会在所有条件都返回 true 后执行。
 
 ```java
 public class ExampleModifier extends LootModifier {
 
     public ExampleModifier(LootItemCondition[] conditionsIn, String prop1, int prop2, Item prop3) {
         super(conditionsIn);
-        // Store the rest of the parameters
+        // 存储其余参数
     }
 
     @NotNull
     @Override
     protected ObjectArrayList<ItemStack> doApply(ObjectArrayList<ItemStack> generatedLoot, LootContext context) {
-        // Modify the loot and return the new drops
+        // 修改战利品并返回新的掉落物
     }
 
     @Override
     public MapCodec<? extends IGlobalLootModifier> codec() {
-        // Return the codec used to encode and decode this modifier
+        // 返回用于编码和解码此修改器的 codec
         return EXAMPLE_MODIFIER_MAP_CODEC.get();
     }
 }
 ```
 
-## The Loot Modifier Map Codec
+## 战利品修改器 Map Codec {#the-loot-modifier-map-codec}
 
-The connector between the JSON and the `IGlobalLootModifier` instance is a [`MapCodec<T>`][codecdef], where `T` represents the type of the `IGlobalLootModifier` to use.
+JSON 与 `IGlobalLootModifier` 实例之间的连接器是 [`MapCodec<T>`][codecdef]，其中 `T` 表示要使用的 `IGlobalLootModifier` 类型。
 
-For ease of convenience, a loot conditions codec has been provided for an easy addition to a record-like codec via `LootModifier#codecStart`. This is utilized for [data generation][datagen] of the associated loot modifier.
+为了方便使用，NeoForge 提供了一个战利品条件 codec，可以通过 `LootModifier#codecStart` 轻松添加到类似 record 的 codec 中。它用于关联战利品修改器的[数据生成][datagen]。
 
 ```java
-// For some DeferredRegister<MapCodec<? extends IGlobalLootModifier>> REGISTRAR
+// 对于某个 DeferredRegister<MapCodec<? extends IGlobalLootModifier>> REGISTRAR
 public static final Supplier<MapCodec<ExampleModifier>> EXAMPLE_MODIFIER_MAP_CODEC = REGISTRAR.register("example_codec", () ->
     RecordCodecBuilder.mapCodec(
         inst -> LootModifier.codecStart(inst).and(
@@ -132,7 +132,7 @@ public static final Supplier<MapCodec<ExampleModifier>> EXAMPLE_MODIFIER_MAP_COD
 );
 ```
 
-[Examples][examples] can be found on the NeoForge Git repository, including silk touch and smelting effects.
+可以在 NeoForge Git 仓库中找到[示例][examples]，其中包括精准采集和烧炼效果。
 
 [tags]: ./tags.md
 [resloc]: ../../misc/resourcelocation.md

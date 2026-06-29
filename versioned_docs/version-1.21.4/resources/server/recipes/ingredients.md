@@ -1,61 +1,60 @@
-# Ingredients
+# 原料 {#ingredients}
 
-`Ingredient`s are used in [recipes] to check whether a given [`ItemStack`][itemstack] is a valid input for the recipe. For this purpose, `Ingredient` implements `Predicate<ItemStack>`, and `#test` can be called to confirm if a given `ItemStack` matches the ingredient.
+`Ingredient` 用于在[配方][recipes]中检查给定 [`ItemStack`][itemstack] 是否是该配方的有效输入。为此，`Ingredient` 实现了 `Predicate<ItemStack>`，可以调用 `#test` 来确认给定的 `ItemStack` 是否匹配该原料。
 
-Unfortunately, many internals of `Ingredient` are a mess. NeoForge works around this by ignoring the `Ingredient` class where possible, instead introducing the `ICustomIngredient` interface for custom ingredients. This is not a direct replacement for regular `Ingredient`s, but we can convert to and from `Ingredient`s using `ICustomIngredient#toVanilla` and `Ingredient#getCustomIngredient`, respectively.
+遗憾的是，`Ingredient` 的许多内部实现相当混乱。NeoForge 会尽可能绕开 `Ingredient` 类，转而为自定义原料引入 `ICustomIngredient` 接口。这并不是常规 `Ingredient` 的直接替代品，但我们可以分别使用 `ICustomIngredient#toVanilla` 和 `Ingredient#getCustomIngredient` 在二者之间转换。
 
-## Built-In Ingredient Types
+## 内置原料类型 {#built-in-ingredient-types}
 
-The simplest way to get an ingredient is using the `Ingredient#of` helpers. Several variants exist:
+获取原料最简单的方式是使用 `Ingredient#of` 辅助方法。存在若干变体：
 
-- `Ingredient.of()` returns an empty ingredient.
-- `Ingredient.of(Blocks.IRON_BLOCK, Items.GOLD_BLOCK)` returns an ingredient that accepts either an iron or a gold block. The parameter is a vararg of [`ItemLike`s][itemlike], which means that any amount of both blocks and items may be used.
-- `Ingredient.of(Stream.of(Items.DIAMOND_SWORD))` returns an ingredient that accepts an item. Like the previous method, but with a `Stream<ItemLike>` for if you happen to get your hands on one of those.
-- `Ingredient.of(BuiltInRegistries.ITEM.getOrThrow(ItemTags.WOODEN_SLABS))` returns an ingredient that accepts any item from the specified [tag], for example any wooden slab.
+- `Ingredient.of()` 返回一个空原料。
+- `Ingredient.of(Blocks.IRON_BLOCK, Items.GOLD_BLOCK)` 返回一个接受铁块或金块的原料。参数是 [`ItemLike`][itemlike] 的可变参数，这意味着可以使用任意数量的方块和物品。
+- `Ingredient.of(Stream.of(Items.DIAMOND_SWORD))` 返回一个接受某个物品的原料。它类似上一个方法，但接收 `Stream<ItemLike>`，用于你恰好拿到这种流的情况。
+- `Ingredient.of(BuiltInRegistries.ITEM.getOrThrow(ItemTags.WOODEN_SLABS))` 返回一个接受指定[标签][tag]中任意物品的原料，例如任意木台阶。
 
-Additionally, NeoForge adds a few additional ingredients:
+另外，NeoForge 添加了一些额外原料：
 
-- `new BlockTagIngredient(BlockTags.CONVERTABLE_TO_MUD)` returns an ingredient similar to the tag variant of `Ingredient.of()`, but with a block tag instead. This should be used for cases where you'd use an item tag, but there is only a block tag available (for example `minecraft:convertable_to_mud`).
-- `CustomDisplayIngredient.of(Ingredient.of(Items.DIRT), SlotDisplay.Empty.INSTANCE)` returns an ingredient with a custom [`SlotDisplay`][slotdisplay] you provide to determine how the slot gets consumed for rendering on the client.
-- `CompoundIngredient.of(Ingredient.of(Items.DIRT))` returns an ingredient with child ingredients, passed in the constructor (vararg parameter). The ingredient matches if any of its children matches.
-- `DataComponentIngredient.of(true, new ItemStack(Items.DIAMOND_SWORD))` returns an ingredient that, in addition to the item, also matches the data component. The boolean parameter denotes strict matching (true) or partial matching (false). Strict matching means the data components must match exactly, while partial matching means the data components must match, but other data components may also be present. Additional overloads of `#of` exist that allow specifying multiple `Item`s, or provide other options.
-- `DifferenceIngredient.of(Ingredient.of(BuiltInRegistries.ITEM.getOrThrow(ItemTags.PLANKS)), Ingredient.of(BuiltInRegistries.ITEM.getOrThrow(ItemTags.NON_FLAMMABLE_WOOD)))` returns an ingredient that matches everything in the first ingredient that doesn't also match the second ingredient. The given example only matches planks that can burn (i.e. all planks except crimson planks, warped planks and modded nether wood planks).
-- `IntersectionIngredient.of(Ingredient.of(BuiltInRegistries.ITEM.getOrThrow(ItemTags.PLANKS)), Ingredient.of(BuiltInRegistries.ITEM.getOrThrow(ItemTags.NON_FLAMMABLE_WOOD)))` returns an ingredient that matches everything that matches both sub-ingredients. The given example only matches planks that cannot burn (i.e. crimson planks, warped planks and modded nether wood planks).
+- `new BlockTagIngredient(BlockTags.CONVERTABLE_TO_MUD)` 返回一个类似于 `Ingredient.of()` 标签变体的原料，但使用的是方块标签。如果你想使用物品标签，但只有可用的方块标签（例如 `minecraft:convertable_to_mud`），则应使用它。
+- `CustomDisplayIngredient.of(Ingredient.of(Items.DIRT), SlotDisplay.Empty.INSTANCE)` 返回一个带有自定义 [`SlotDisplay`][slotdisplay] 的原料；你提供的显示用于决定该槽位在客户端渲染时如何被消费。
+- `CompoundIngredient.of(Ingredient.of(Items.DIRT))` 返回一个带有子原料的原料，子原料通过构造函数传入（可变参数）。如果任一子原料匹配，则该原料匹配。
+- `DataComponentIngredient.of(true, new ItemStack(Items.DIAMOND_SWORD))` 返回一个除物品之外还会匹配数据组件的原料。布尔参数表示严格匹配（true）或部分匹配（false）。严格匹配意味着数据组件必须完全一致；部分匹配意味着指定的数据组件必须匹配，但也允许存在其他数据组件。还存在额外的 `#of` 重载，允许指定多个 `Item` 或提供其他选项。
+- `DifferenceIngredient.of(Ingredient.of(BuiltInRegistries.ITEM.getOrThrow(ItemTags.PLANKS)), Ingredient.of(BuiltInRegistries.ITEM.getOrThrow(ItemTags.NON_FLAMMABLE_WOOD)))` 返回一个匹配第一个原料中所有内容，但排除同样匹配第二个原料内容的原料。给出的示例只匹配可燃的木板（即除绯红木板、诡异木板和模组添加的下界木木板之外的所有木板）。
+- `IntersectionIngredient.of(Ingredient.of(BuiltInRegistries.ITEM.getOrThrow(ItemTags.PLANKS)), Ingredient.of(BuiltInRegistries.ITEM.getOrThrow(ItemTags.NON_FLAMMABLE_WOOD)))` 返回一个匹配同时匹配两个子原料内容的原料。给出的示例只匹配不可燃的木板（即绯红木板、诡异木板和模组添加的下界木木板）。
 
 :::note
-If you are using data generation with ingredients that take in a `HolderSet` for the tag instance (the ones that call `Registry#getOrThrow`), then that `HolderSet` should be obtained via the `HolderLookup.Provider`, using `HolderLookup.Provider#lookupOrThrow` to get the item registry and `HolderGetter#getOrThrow` with the `TagKey` to get the holder set.
+如果你在数据生成中使用会接收标签实例 `HolderSet` 的原料（即调用 `Registry#getOrThrow` 的那些），则该 `HolderSet` 应通过 `HolderLookup.Provider` 获取：使用 `HolderLookup.Provider#lookupOrThrow` 获取物品注册表，再使用带 `TagKey` 的 `HolderGetter#getOrThrow` 获取 holder set。
 :::
 
-Keep in mind that the NeoForge-provided ingredient types are `ICustomIngredient`s and must call `#toVanilla` before using them in vanilla contexts, as outlined in the beginning of this article.
+请记住，NeoForge 提供的原料类型都是 `ICustomIngredient`，必须先调用 `#toVanilla` 才能在原版上下文中使用它们，正如本文开头所述。
 
-## Custom Ingredient Types
+## 自定义原料类型 {#custom-ingredient-types}
 
-It is possible for modders to add their custom ingredient types through the `ICustomIngredient` system. For the sake of example, let's make an enchanted item ingredient that accepts an item tag and a map of enchantments to min levels:
+模组作者可以通过 `ICustomIngredient` 系统添加自己的自定义原料类型。为了举例，我们来制作一个附魔物品原料，它接受一个物品标签，以及从附魔到最低等级的映射：
 
 ```java
 public class MinEnchantedIngredient implements ICustomIngredient {
     private final TagKey<Item> tag;
     private final Map<Holder<Enchantment>, Integer> enchantments;
-    // The codec for serializing the ingredient.
+    // 用于序列化该原料的 codec。
     public static final MapCodec<MinEnchantedIngredient> CODEC = RecordCodecBuilder.mapCodec(inst -> inst.group(
             TagKey.codec(Registries.ITEM).fieldOf("tag").forGetter(e -> e.tag),
             Codec.unboundedMap(Enchantment.CODEC, Codec.INT)
                     .optionalFieldOf("enchantments", Map.of())
                     .forGetter(e -> e.enchantments)
     ).apply(inst, MinEnchantedIngredient::new));
-    // Create a stream codec from the regular codec. In some cases, it might make sense to define
-    // a new stream codec from scratch.
+    // 从常规 codec 创建 stream codec。在某些情况下，从零定义新的 stream codec 可能更合适。
     public static final StreamCodec<RegistryFriendlyByteBuf, MinEnchantedIngredient> STREAM_CODEC =
             ByteBufCodecs.fromCodecWithRegistries(CODEC.codec());
 
-    // Allow passing in a pre-existing map of enchantments to levels.
+    // 允许传入预先存在的附魔到等级映射。
     public MinEnchantedIngredient(TagKey<Item> tag, Map<Holder<Enchantment>, Integer> enchantments) {
         this.tag = tag;
         this.enchantments = enchantments;
     }
 
-    // Check if the passed ItemStack matches our ingredient by verifying the item is in the tag
-    // and by testing for presence of all required enchantments with at least the required level.
+    // 检查传入的 ItemStack 是否匹配我们的原料：
+    // 验证物品位于标签中，并测试所有必需附魔是否存在且至少达到所需等级。
     @Override
     public boolean test(ItemStack stack) {
         return stack.is(tag) && enchantments.keySet()
@@ -63,29 +62,29 @@ public class MinEnchantedIngredient implements ICustomIngredient {
                 .allMatch(ench -> EnchantmentHelper.getEnchantmentsForCrafting(stack).getLevel(ench) >= enchantments.get(ench));
     }
 
-    // Determines whether this ingredient performs NBT or data component matching (false) or not (true).
-    // Also determines whether a stream codec is used for syncing, more on this later.
-    // We query enchantments on the stack, therefore our ingredient is not simple.
+    // 决定此原料是否执行 NBT 或数据组件匹配（false）或不执行（true）。
+    // 也决定同步时是否使用 stream codec，后面会进一步说明。
+    // 我们会查询物品堆上的附魔，因此我们的原料不是 simple。
     @Override
     public boolean isSimple() {
         return false;
     }
 
-    // Returns a stream of items that match this ingredient. Mostly for display purposes.
-    // There's a few good practices to follow here:
-    // - Always include at least one item, to prevent accidental recognition as empty.
-    // - Include each accepted Item at least once.
-    // - If #isSimple is true, this should be exact and contain every item that matches.
-    //   If not, this should be as exact as possible, but doesn't need to be super accurate.
-    // In our case, we use all items in the tag.
+    // 返回匹配此原料的物品流。主要用于显示目的。
+    // 这里有几个值得遵循的良好实践：
+    // - 始终至少包含一个物品，以避免被意外识别为空。
+    // - 每个接受的 Item 至少包含一次。
+    // - 如果 #isSimple 为 true，这里应精确并包含所有匹配物品。
+    //   如果不是，则应尽可能准确，但不必极其精确。
+    // 在我们的例子中，我们使用标签中的所有物品。
     @Override
-    public Stream<Holder<Item>> getItems() {
+    public Stream<Holder<Item>> items() {
         return BuiltInRegistries.ITEM.getOrThrow(tag).stream();
     }
 }
 ```
 
-Custom ingredients are a [registry], so we must register our ingredient. We do so using the `IngredientType` class provided by NeoForge, which is basically a wrapper around a [`MapCodec`][codec] and optionally a [`StreamCodec`][streamcodec].
+自定义原料是一个[注册表][registry]，因此必须注册我们的原料。我们使用 NeoForge 提供的 `IngredientType` 类来完成，它基本上是 [`MapCodec`][codec] 和可选 [`StreamCodec`][streamcodec] 的包装器。
 
 ```java
 public static final DeferredRegister<IngredientType<?>> INGREDIENT_TYPES =
@@ -93,16 +92,16 @@ public static final DeferredRegister<IngredientType<?>> INGREDIENT_TYPES =
 
 public static final Supplier<IngredientType<MinEnchantedIngredient>> MIN_ENCHANTED =
         INGREDIENT_TYPES.register("min_enchanted",
-                // The stream codec parameter is optional, a stream codec will be created from the codec
-                // using ByteBufCodecs#fromCodec or #fromCodecWithRegistries if the stream codec isn't specified.
+                // stream codec 参数是可选的；如果未指定 stream codec，
+                // 会使用 ByteBufCodecs#fromCodec 或 #fromCodecWithRegistries 从 codec 创建。
                 () -> new IngredientType<>(MinEnchantedIngredient.CODEC, MinEnchantedIngredient.STREAM_CODEC));
 ```
 
-When we have done that, we also need to override `#getType` in our ingredient class:
+完成后，我们还需要在原料类中重写 `#getType`：
 
 ```java
 public class MinEnchantedIngredient implements ICustomIngredient {
-    // other stuff here
+    // 这里还有其他内容
 
     @Override    
     public IngredientType<?> getType() {
@@ -111,13 +110,13 @@ public class MinEnchantedIngredient implements ICustomIngredient {
 }
 ```
 
-And there we go! Our ingredient type is ready to use.
+这样就完成了！我们的原料类型已经可以使用了。
 
-## JSON Representation
+## JSON 表示 {#json-representation}
 
-Due to vanilla ingredients being pretty limited and NeoForge introducing a whole new registry for them, it's also worth looking at what the built-in and our own ingredients look like in JSON.
+由于原版原料相当受限，而 NeoForge 又为它们引入了一个全新的注册表，因此也值得看看内置原料和我们自己的原料在 JSON 中是什么样子。
 
-Ingredients that are objects and specify a `neoforge:ingredient_type` are generally assumed to be non-vanilla. For example:
+如果原料是对象并指定了 `neoforge:ingredient_type`，通常就认为它不是原版原料。例如：
 
 ```json5
 {
@@ -126,7 +125,7 @@ Ingredients that are objects and specify a `neoforge:ingredient_type` are genera
 }
 ```
 
-Or another example using our own ingredient:
+或者另一个使用我们自己原料的示例：
 
 ```json5
 {
@@ -138,15 +137,15 @@ Or another example using our own ingredient:
 }
 ```
 
-If the ingredient is a string, meaning `neoforge:ingredient_type` is unspecified, then we have a vanilla ingredient. Vanilla ingredients are strings that either represent an item, or a tag when prefixed with `#`.
+如果原料是字符串，也就是说未指定 `neoforge:ingredient_type`，那么它就是原版原料。原版原料是表示物品的字符串，或以 `#` 为前缀时表示标签的字符串。
 
-An example for a vanilla item ingredient:
+原版物品原料示例：
 
 ```json5
 "minecraft:dirt"
 ```
 
-An example for a vanilla tag ingredient:
+原版标签原料示例：
 
 ```json5
 "#c:ingots"

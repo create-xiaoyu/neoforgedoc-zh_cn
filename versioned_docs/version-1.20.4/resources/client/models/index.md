@@ -1,278 +1,277 @@
-# Models
+# 模型 {#models}
 
-Models are JSON files that determine the visual shape and texture(s) of a block or item. A model consists of cuboid elements, each with their own size, that then get assigned a texture to each face.
+模型是 JSON 文件，用来决定方块或物品的视觉形状和纹理。一个模型由长方体元素组成，每个元素都有自己的尺寸，然后会给每个面分配纹理。
 
-Each item gets an item model assigned to it by its registry name. For example, an item with the registry name `examplemod:example_item` would get the model at `assets/examplemod/models/item/example_item.json` assigned to it. For blocks, this is a bit more complicated, as they get assigned a blockstate file first. See [below][bsfile] for more information.
+每个物品都会根据其注册名分配一个物品模型。例如，注册名为 `examplemod:example_item` 的物品会被分配到 `assets/examplemod/models/item/example_item.json` 中的模型。对于方块来说情况稍微复杂一些，因为它们会先被分配一个方块状态文件。更多信息见[下文][bsfile]。
 
-## Specification
+## 规范 {#specification}
 
-_See also: [Model][mcwikimodel] on the [Minecraft Wiki][mcwiki]_
+_另请参阅：[Minecraft Wiki][mcwiki] 上的 [Model][mcwikimodel]_
 
-A model is a JSON file with the following optional properties in the root tag:
+模型是一个 JSON 文件，根标签中可以包含以下可选属性：
 
-- `loader`: NeoForge-added. Sets a custom model loader. See [Custom Model Loaders][custommodelloader] for more information.
-- `parent`: Sets a parent model, in the form of a [resource location][rl] relative to the `models` folder. All parent properties will be applied and then overridden by the properties set in the declaring model. Common parents include:
-  - `minecraft:block/block`: The common parent of all block models.
-  - `minecraft:block/cube`: Parent of all models that use a 1x1x1 cube model.
-  - `minecraft:block/cube_all`: Variant of the cube model that uses the same texture on all six sides, for example cobblestone or planks.
-  - `minecraft:block/cube_bottom_top`: Variant of the cube model that uses the same texture on all four horizontal sides, and separate textures on the top and the bottom. Common examples include sandstone or chiseled quartz.
-  - `minecraft:block/cube_column`: Variant of the cube model that has a side texture and a bottom and top texture. Examples include wooden logs, as well as quartz and purpur pillars.
-  - `minecraft:block/cross`: Model that uses two planes with the same texture, one rotated 45° clockwise and the other rotated 45° counter-clockwise, forming an X when viewed from above (hence the name). Examples include most plants, e.g. grass, saplings and flowers.
-  - `minecraft:item/generated`: Parent for classic 2D flat item models. Used by most items in the game. Ignores an `elements` block since its quads are generated from the textures.
-  - `minecraft:item/handheld`: Parent for 2D flat item models that appear to be actually held by the player. Used predominantly by tools. Submodel of `item/generated`, which causes it to ignore the `elements` block as well.
-  - `minecraft:builtin/entity`: Specifies no textures other than `particle`. If this is the parent, [`BakedModel#isCustomRenderer()`][iscustomrenderer] returns `true` to allow use of a [`BlockEntityWithoutLevelRenderer`][bewlr].
-  - Block items commonly (but not always) use their corresponding block models as parent. For example, the cobblestone item model uses the parent `minecraft:block/cobblestone`.
-- `ambientocclusion`: Whether to enable [ambient occlusion][ao] or not. Only effective on block models. Defaults to `true`. If your custom block model has weird shading, try setting this to `false`.
-- `render_type`: See [Render Types][rendertype].
-- `gui_light`: Can be `"front"` or `"side"`. If `"front"`, light will come from the front, useful for flat 2D models. If `"side"`, light will come from the side, useful for 3D models (especially block models). Defaults to `"side"`. Only effective on item models.
-- `textures`: A sub-object that maps names (known as texture variables) to [texture locations][textures]. Texture variables can then be used in [elements]. They can also be specified in elements, but left unspecified in order for child models to specify them.
-  - Block models should additionally specify a `particle` texture. This texture is used when falling on, running across, or breaking the block.
-  - Item models can also use layer textures, named `layer0`, `layer1`, etc., where layers with a higher index are rendered above those with a lower index (e.g. `layer1` would be rendered above `layer0`). Only works if the parent is `item/generated`, and only works for up to 5 layers (`layer0` through `layer4`).
-- `elements`: A list of cuboid [elements].
-- `overrides`: A list of [override models][overrides]. Only effective on item models.
-- `display`: A sub-object that holds the different display options for different [perspectives], see linked article for possible keys. Only effective on item models, but often specified in block models so that item models can inherit the display options. Every perspective is an optional sub-object that may contain the following options, which are applied in that order:
-  - `translation`: The translation of the model, specified as `[x, y, z]`.
-  - `rotation`: The rotation of the model, specified as `[x, y, z]`.
-  - `scale`: The scale of the model, specified as `[x, y, z]`.
-  - `right_rotation`: NeoForge-added. A second rotation that is applied after scaling, specified as `[x, y, z]`.
-- `transform`: See [Root Transforms][roottransforms].
-
-:::tip
-If you're having trouble finding out how exactly to specify something, have a look at a vanilla model that does something similar.
-:::
-
-### Render Types
-
-Using the optional NeoForge-added `render_type` field, you can set a render type for your model. If this is not set (as is the case in all vanilla models), the game will fall back to the render types hardcoded in `ItemBlockRenderTypes`. If `ItemBlockRenderTypes` doesn't contain the render type for that block either, it will fall back to `minecraft:solid`. Vanilla provides the following default render types:
-
-- `minecraft:solid`: Used for fully solid blocks, such as stone.
-- `minecraft:cutout`: Used for blocks where any pixel is either fully solid or fully transparent, i.e. with either full or no transparency, for example glass.
-- `minecraft:cutout_mipped`: Variant of `minecraft:cutout` that will scale down textures at large distances to avoid visual artifacts ([mipmapping]). Does not apply the mipmapping to item rendering, as it is usually undesired on items and may cause artifacts. Used for example by leaves.
-- `minecraft:cutout_mipped_all`: Variant of `minecraft:cutout_mipped` which applies mipmapping to item models as well.
-- `minecraft:translucent`: Used for blocks where any pixel may be partially transparent, for example stained glass.
-- `minecraft:tripwire`: Used by blocks with the special requirement of being rendered to the weather target, i.e. tripwire.
-
-Selecting the correct render type is a question of performance to some degree. Solid rendering is faster than cutout rendering, and cutout rendering is faster than translucent rendering. Because of this, you should specify the "strictest" render type applicable for your use case, as it will also be the fastest.
-
-If you want, you can also add your own render types. To do so, subscribe to the [mod bus][modbus] [event] `RegisterNamedRenderTypesEvent` and `#register` your render types. `#register` has three or four parameters:
-
-- The name of the render type. Will be prefixed with your mod id. For example, using `"my_cutout"` here will provide `examplemod:my_cutout` as a new render type for you to use (provided that your mod id is `examplemod`, of course).
-- The chunk render type. Any of the types in the list returned by `RenderType.chunkBufferLayers()` can be used.
-- The entity render type. Must be a render type with the `DefaultVertexFormat.NEW_ENTITY` vertex format.
-- Optional: The fabulous render type. Must be a render type with the `DefaultVertexFormat.NEW_ENTITY` vertex format. Will be used instead of the regular entity render type if the graphics mode is set to _Fabulous!_. If omitted, falls back to the regular render type. Generally recommended to set if the render type uses transparency in some way.
-
-### Elements
-
-An element is a JSON representation of a cuboid object. It has the following properties:
-
-- `from`: The coordinate of the start corner of the cuboid, specified as `[x, y, z]`. Specified in 1/16 block units. For example, `[0, 0, 0]` would be the "bottom left" corner, `[8, 8, 8]` would be the center, and `[16, 16, 16]` would be the "top right" corner of the block.
-- `to`: The coordinate of the end corner of the cuboid, specified as `[x, y, z]`. Like `from`, this is specified in 1/16 block units.
+- `loader`：NeoForge 添加。设置自定义模型加载器。更多信息见[自定义模型加载器][custommodelloader]。
+- `parent`：设置父模型，格式为相对于 `models` 文件夹的[资源位置][rl]。所有父属性都会先被应用，然后被声明模型中设置的属性覆盖。常见父模型包括：
+    - `minecraft:block/block`：所有方块模型的通用父模型。
+    - `minecraft:block/cube`：所有使用 1x1x1 立方体模型的模型的父模型。
+    - `minecraft:block/cube_all`：立方体模型的变体，六个面都使用同一张纹理，例如圆石或木板。
+    - `minecraft:block/cube_bottom_top`：立方体模型的变体，四个水平侧面使用同一张纹理，顶部和底部使用单独纹理。常见示例包括砂岩或錾制石英。
+    - `minecraft:block/cube_column`：立方体模型的变体，拥有侧面纹理以及底部和顶部纹理。示例包括原木，以及石英柱和紫珀柱。
+    - `minecraft:block/cross`：使用两个带有同一纹理的平面，其中一个顺时针旋转 45°，另一个逆时针旋转 45°，从上方看形成 X（因此得名）。示例包括大多数植物，例如草、树苗和花。
+    - `minecraft:item/generated`：经典 2D 扁平物品模型的父模型。游戏中大多数物品都使用它。由于其四边形由纹理生成，因此会忽略 `elements` 块。
+    - `minecraft:item/handheld`：2D 扁平物品模型的父模型，使其看起来像真的被玩家手持。主要由工具使用。它是 `item/generated` 的子模型，因此也会忽略 `elements` 块。
+    - `minecraft:builtin/entity`：除了 `particle` 之外不指定任何纹理。如果这是父模型，[`BakedModel#isCustomRenderer()`][iscustomrenderer] 会返回 `true`，从而允许使用 [`BlockEntityWithoutLevelRenderer`][bewlr]。
+    - 方块物品通常（但并非总是）使用对应方块模型作为父模型。例如，圆石物品模型使用父模型 `minecraft:block/cobblestone`。
+- `ambientocclusion`：是否启用[环境光遮蔽][ao]。仅对方块模型有效。默认为 `true`。如果你的自定义方块模型有奇怪的阴影，可以尝试把它设为 `false`。
+- `render_type`：见[渲染类型][rendertype]。
+- `gui_light`：可以是 `"front"` 或 `"side"`。如果为 `"front"`，光照来自前方，适用于扁平 2D 模型。如果为 `"side"`，光照来自侧方，适用于 3D 模型（尤其是方块模型）。默认为 `"side"`。仅对物品模型有效。
+- `textures`：一个子对象，将名称（称为纹理变量）映射到[纹理位置][textures]。纹理变量随后可以在[元素][elements]中使用。它们也可以在元素中指定，但留空以便子模型指定。
+    - 方块模型还应额外指定一个 `particle` 纹理。该纹理会在落到方块上、跑过方块或破坏方块时使用。
+    - 物品模型也可以使用层纹理，命名为 `layer0`、`layer1` 等，索引更高的层会渲染在索引较低的层之上（例如 `layer1` 会渲染在 `layer0` 上方）。这只在父模型为 `item/generated` 时有效，并且最多只支持 5 层（`layer0` 到 `layer4`）。
+- `elements`：长方体[元素][elements]列表。
+- `overrides`：[覆盖模型][overrides]列表。仅对物品模型有效。
+- `display`：一个子对象，保存不同[视角][perspectives]下的不同显示选项；可能的键见链接文章。只对物品模型有效，但常常在方块模型中指定，以便物品模型继承显示选项。每个视角都是可选子对象，可包含以下选项，并按此顺序应用：
+    - `translation`：模型平移，指定为 `[x, y, z]`。
+    - `rotation`：模型旋转，指定为 `[x, y, z]`。
+    - `scale`：模型缩放，指定为 `[x, y, z]`。
+    - `right_rotation`：NeoForge 添加。缩放后应用的第二次旋转，指定为 `[x, y, z]`。
+- `transform`：见[根变换][roottransforms]。
 
 :::tip
-Values in `from` and `to` are limited by Minecraft to the range `[-16, 32]`. However, it is highly discouraged to exceed `[0, 16]`, as that will lead to lighting and/or culling issues.
+如果你很难弄清楚某个内容到底该如何指定，可以看看执行类似操作的原版模型。
 :::
 
-- `neoforge_data`: See [Extra Face Data][extrafacedata].
-- `faces`: An object containing data for of up to 6 faces, named `north`, `south`, `east`, `west`, `up` and `down`, respectively. Every face has the following data:
-  - `uv`: The uv of the face, specified as `[u1, v1, u2, v2]`, where `u1, v1` is the top left uv coordinates and `u2, v2` is the bottom right uv coordinates.
-  - `texture`: The texture to use for the face. Must be a texture variable prefixed with a `#`. For example, if your model had a texture named `wood`, you would use `#wood` to reference that texture. Technically optional, will use the missing texture if absent.
-  - `rotation`: Optional. Rotates the texture clockwise by 90, 180 or 270 degrees.
-  - `cullface`: Optional. Tells the render engine to skip rendering the face when there is a full block touching it in the specified direction. The direction can be `north`, `south`, `east`, `west`, `up` or `down`.
-  - `tintindex`: Optional. Specifies a tint index that may be used by a color handler, see [Tinting][tinting] for more information. Defaults to -1, which means no tinting.
-  - `neoforge_data`: See [Extra Face Data][extrafacedata].
+### 渲染类型 {#render-types}
 
-Additionally, it can specify the following optional properties:
+使用 NeoForge 添加的可选 `render_type` 字段，可以为模型设置渲染类型。如果未设置该字段（所有原版模型都是如此），游戏会回退到 `ItemBlockRenderTypes` 中硬编码的渲染类型。如果 `ItemBlockRenderTypes` 也不包含该方块的渲染类型，则会回退到 `minecraft:solid`。原版提供以下默认渲染类型：
 
-- `shade`: Only for block models. Optional. Whether the faces of this element should have direction-dependent shading on it or not. Defaults to true.
-- `rotation`: A rotation of the object, specified as a sub object containing the following data:
-  - `angle`: The rotation angle, in degrees. Can be -45 through 45 in steps of 22.5 degrees.
-  - `axis`: The axis to rotate around. It is currently not possible to rotate an object around more than one axis.
-  - `origin`: Optional. The origin point to rotate around, specified as `[x, y, z]`. Note that these are absolute values, i.e. they are not relative to the cube's position. If unspecified, will use `[0, 0, 0]`.
+- `minecraft:solid`：用于完全实心的方块，例如石头。
+- `minecraft:cutout`：用于任意像素要么完全不透明、要么完全透明的方块，也就是只有完全透明或完全不透明的情况，例如玻璃。
+- `minecraft:cutout_mipped`：`minecraft:cutout` 的变体，会在远距离缩小纹理以避免视觉伪影（[mipmapping]）。它不会把 mipmapping 应用于物品渲染，因为这通常不适合物品并可能导致伪影。树叶等方块会使用它。
+- `minecraft:cutout_mipped_all`：`minecraft:cutout_mipped` 的变体，也会把 mipmapping 应用于物品模型。
+- `minecraft:translucent`：用于任意像素可能半透明的方块，例如染色玻璃。
+- `minecraft:tripwire`：用于有特殊要求、需要渲染到天气目标的方块，也就是绊线。
 
-#### Extra Face Data
+选择正确的渲染类型在一定程度上是性能问题。实心渲染比 cutout 渲染更快，而 cutout 渲染又比半透明渲染更快。因此，你应指定适用于用例的“最严格”渲染类型，因为它也会是最快的。
 
-Extra face data (`neoforge_data`) can be applied to both an element and a single face of an element. It is optional in all contexts where it is available. If both element-level and face-level extra face data is specified, the face-level data will override the element-level data. Extra data can specify the following data:
+如果你愿意，也可以添加自己的渲染类型。为此，订阅[模组总线][modbus]上的 [event] `RegisterNamedRenderTypesEvent`，并用 `#register` 注册你的渲染类型。`#register` 有三个或四个参数：
 
-- `color`: Tints the face with the given color. Must be an ARGB value. Can be specified as a string or as a decimal integer (JSON does not support hex literals). Defaults to `0xFFFFFFFF`. This can be used as a replacement for tinting if the color values are constant.
-- `block_light`: Overrides the block light value used for this face. Defaults to 0.
-- `sky_light`: Overrides the sky light value used for this face. Defaults to 0.
-- `ambient_occlusion`: Disables or enables ambient occlusion for this face. Defaults to the value set in the model.
+- 渲染类型的名称。它会加上你的模组 id 作为前缀。例如，如果这里使用 `"my_cutout"`，就会提供 `examplemod:my_cutout` 作为可用的新渲染类型（当然，前提是你的模组 id 是 `examplemod`）。
+- 区块渲染类型。可以使用 `RenderType.chunkBufferLayers()` 返回列表中的任意类型。
+- 实体渲染类型。必须是使用 `DefaultVertexFormat.NEW_ENTITY` 顶点格式的渲染类型。
+- 可选：fabulous 渲染类型。必须是使用 `DefaultVertexFormat.NEW_ENTITY` 顶点格式的渲染类型。如果图形模式设为 _Fabulous!_，则会使用它替代常规实体渲染类型。如果省略，则回退到常规渲染类型。通常建议在渲染类型以某种方式使用透明度时设置它。
 
-Using the custom `neoforge:item_layers` loader, you can also specify extra face data to apply to all the geometry in an `item/generated` model. In the following example, layer 1 will be tinted red and glow at full brightness:
+### 元素 {#elements}
+
+元素是长方体对象的 JSON 表示。它具有以下属性：
+
+- `from`：长方体起始角坐标，指定为 `[x, y, z]`。单位为 1/16 方块。例如，`[0, 0, 0]` 是“左下”角，`[8, 8, 8]` 是中心，`[16, 16, 16]` 是方块的“右上”角。
+- `to`：长方体结束角坐标，指定为 `[x, y, z]`。与 `from` 一样，单位为 1/16 方块。
+
+:::tip
+Minecraft 将 `from` 和 `to` 的值限制在 `[-16, 32]` 范围内。不过，强烈不建议超出 `[0, 16]`，因为这会导致光照和/或剔除问题。
+:::
+
+- `neoforge_data`：见[额外面数据][extrafacedata]。
+- `faces`：一个对象，包含最多 6 个面的数据，分别命名为 `north`、`south`、`east`、`west`、`up` 和 `down`。每个面具有以下数据：
+    - `uv`：面的 uv，指定为 `[u1, v1, u2, v2]`，其中 `u1, v1` 是左上 uv 坐标，`u2, v2` 是右下 uv 坐标。
+    - `texture`：该面使用的纹理。必须是以 `#` 为前缀的纹理变量。例如，如果你的模型有一个名为 `wood` 的纹理，就应使用 `#wood` 引用该纹理。技术上可选；缺失时会使用缺失纹理。
+    - `rotation`：可选。将纹理顺时针旋转 90、180 或 270 度。
+    - `cullface`：可选。告诉渲染引擎在指定方向上有完整方块接触该面时跳过该面的渲染。方向可以是 `north`、`south`、`east`、`west`、`up` 或 `down`。
+    - `tintindex`：可选。指定一个可供颜色处理器使用的着色索引，更多信息见[着色][tinting]。默认为 -1，表示不着色。
+    - `neoforge_data`：见[额外面数据][extrafacedata]。
+
+此外，它还可以指定以下可选属性：
+
+- `shade`：仅用于方块模型。可选。此元素的面是否应具有依赖方向的阴影。默认为 true。
+- `rotation`：对象旋转，指定为一个包含以下数据的子对象：
+    - `angle`：旋转角度，单位为度。可以是 -45 到 45 度之间、步长为 22.5 度的值。
+    - `axis`：绕其旋转的轴。目前无法让对象同时绕多个轴旋转。
+    - `origin`：可选。旋转原点，指定为 `[x, y, z]`。注意这些是绝对值，也就是说它们不相对于立方体的位置。如果未指定，则使用 `[0, 0, 0]`。
+
+#### 额外面数据 {#extra-face-data}
+
+额外面数据（`neoforge_data`）可以应用到元素以及元素的单个面上。它在所有可用上下文中都是可选的。如果同时指定了元素级和面级额外面数据，面级数据会覆盖元素级数据。额外数据可以指定以下内容：
+
+- `color`：用给定颜色给面着色。必须是 ARGB 值。可以指定为字符串或十进制整数（JSON 不支持十六进制字面量）。默认为 `0xFFFFFFFF`。如果颜色值是常量，它可以用作着色的替代方案。
+- `block_light`：覆盖此面使用的方块光照值。默认为 0。
+- `sky_light`：覆盖此面使用的天空光照值。默认为 0。
+- `ambient_occlusion`：为此面禁用或启用环境光遮蔽。默认为模型中设置的值。
+
+使用自定义的 `neoforge:item_layers` 加载器时，也可以指定额外面数据，将其应用到 `item/generated` 模型中的所有几何体。以下示例中，层 1 会被染成红色，并以满亮度发光：
 
 ```json5
 {
-  "loader": "neoforge:item_layers",
-  "parent": "minecraft:item/generated",
-  "textures": {
-    "layer0": "minecraft:item/stick",
-    "layer1": "minecraft:item/glowstone_dust"
-  },
-  "neoforge_data": {
-    "layers": {
-      "1": {
-        "color": "0xFFFF0000",
-        "block_light": 15,
-        "sky_light": 15,
-        "ambient_occlusion": false
-      }
+    "loader": "neoforge:item_layers",
+    "parent": "minecraft:item/generated",
+    "textures": {
+        "layer0": "minecraft:item/stick",
+        "layer1": "minecraft:item/glowstone_dust"
+    },
+    "neoforge_data": {
+        "layers": {
+            "1": {
+                "color": "0xFFFF0000",
+                "block_light": 15,
+                "sky_light": 15,
+                "ambient_occlusion": false
+            }
+        }
     }
-  }
 }
 ```
 
-### Overrides
+### 覆盖模型 {#overrides}
 
-Item overrides can assign a different model to an item based on a float value, called the override value. For example, bows and crossbows use this to change the texture depending on how long they have been drawn. Overrides have both a model and a code side to them.
+物品覆盖可以根据一个浮点值（称为覆盖值）为物品分配不同模型。例如，弓和弩使用它根据拉弓时间改变纹理。覆盖模型既有模型侧，也有代码侧。
 
-The model can specify one or multiple override models that should be used when the override value is equal to or greater than the given threshold value. For example, the bow uses two different properties `pulling` and `pull`. `pulling` is treated as a boolean value, with 1 being interpreted as pulling and 0 as not pulling, while `pull` represents how much the bow is currently pulled. It then uses these properties to specify usage of three alternative models when charged to below 65% (`pulling` 1, no `pull` value), 65% (`pulling` 1, `pull` 0.65) and 90% (`pulling` 1, `pull` 0.9). If multiple models apply (because the value keeps on becoming bigger), the last element of the list matches, so make sure your order is correct. The overrides look as follows:
+模型可以指定一个或多个覆盖模型，当覆盖值等于或大于给定阈值时使用这些模型。例如，弓使用两个不同属性 `pulling` 和 `pull`。`pulling` 被视为 boolean 值，1 表示正在拉弓，0 表示未拉弓；`pull` 表示弓当前拉开的程度。随后它使用这些属性，在蓄力低于 65%（`pulling` 为 1，无 `pull` 值）、65%（`pulling` 为 1，`pull` 为 0.65）和 90%（`pulling` 为 1，`pull` 为 0.9）时指定三个替代模型。如果多个模型适用（因为值越来越大），列表中的最后一个元素会匹配，所以请确保顺序正确。覆盖内容如下：
 
 ```json5
 {
-  // other stuff here
-  "overrides": [
-    {
-      // pulling = 1
-      "predicate": {
-        "pulling": 1
-      },
-      "model": "item/bow_pulling_0"
-    },
-    {
-      // pulling = 1, pull >= 0.65
-      "predicate": {
-        "pulling": 1,
-        "pull": 0.65
-      },
-      "model": "item/bow_pulling_1"
-    },
-    // pulling = 1, pull >= 0.9
-    {
-      "predicate": {
-        "pulling": 1,
-        "pull": 0.9
-      },
-      "model": "item/bow_pulling_2"
-    }
-  ]
+    // 其他内容
+    "overrides": [
+        {
+            // pulling = 1
+            "predicate": {
+                "pulling": 1
+            },
+            "model": "item/bow_pulling_0"
+        },
+        {
+            // pulling = 1, pull >= 0.65
+            "predicate": {
+                "pulling": 1,
+                "pull": 0.65
+            },
+            "model": "item/bow_pulling_1"
+        },
+        // pulling = 1, pull >= 0.9
+        {
+            "predicate": {
+                "pulling": 1,
+                "pull": 0.9
+            },
+            "model": "item/bow_pulling_2"
+        }
+    ]
 }
 ```
 
-The code side of things is pretty simple. Assuming that we want to add a property named `examplemod:property` to our item, we would use the following code in a [client-side][side] [event handler][eventhandler]:
+代码侧非常简单。假设我们想向物品添加一个名为 `examplemod:property` 的属性，可以在[客户端][side][事件处理器][eventhandler]中使用以下代码：
 
 ```java
-@SubscribeEvent // on the mod event bus only on the physical client
+@SubscribeEvent // 仅在物理客户端上的模组事件总线上
 public static void onClientSetup(FMLClientSetupEvent event) {
-    event.enqueueWork(() -> { // ItemProperties#register is not threadsafe, so we need to call it on the main thread
+    event.enqueueWork(() -> { // ItemProperties#register 不是线程安全的，所以需要在主线程调用
         ItemProperties.register(
-                // The item to apply the property to.
-                ExampleItems.EXAMPLE_ITEM,
-                // The id of the property.
-                new ResourceLocation("examplemod", "property"),
-                // A reference to a method that calculates the override value.
-                // Parameters are the used item stack, the level context, the player using the item,
-                // and a random seed you can use.
-                (stack, level, player, seed) -> someMethodThatReturnsAFloat()
+            // 要应用该属性的物品。
+            ExampleItems.EXAMPLE_ITEM,
+            // 属性的 id。
+            new ResourceLocation("examplemod", "property"),
+            // 对计算覆盖值的方法的引用。
+            // 参数分别是使用的物品堆叠、关卡上下文、正在使用物品的玩家，
+            // 以及可供使用的随机种子。
+            (stack, level, player, seed) -> someMethodThatReturnsAFloat()
         );
     });
 }
 ```
 
 :::info
-Vanilla Minecraft only allows for float values between 0 and 1. NeoForge patches this to allow arbitrary float values.
+原版 Minecraft 只允许 0 到 1 之间的浮点值。NeoForge 对此打了补丁，允许任意浮点值。
 :::
 
-### Root Transforms
+### 根变换 {#root-transforms}
 
-Adding the `transform` property at the top level of a model tells the loader that a transformation to all geometry should be applied right before the rotations in a [blockstate file][bsfile] (for block models) or the transformations in a `display` block (for item models) are applied. This is added by NeoForge.
+在模型顶层添加 `transform` 属性会告诉加载器：在应用[方块状态文件][bsfile]中的旋转（对方块模型）或 `display` 块中的变换（对物品模型）之前，应对所有几何体应用一个变换。这由 NeoForge 添加。
 
-The root transforms can be specified in two ways. The first way would be as a single property named `matrix` containing a transformation 3x4 matrix (row major order, last row is omitted) in the form of a nested JSON array. The matrix is the composition of the translation, left rotation, scale, right rotation and the transformation origin in that order. An example would look like this:
+根变换可以用两种方式指定。第一种方式是使用名为 `matrix` 的单个属性，包含一个 3x4 变换矩阵（行主序，省略最后一行），形式为嵌套 JSON 数组。该矩阵是平移、左旋转、缩放、右旋转和变换原点按该顺序组合后的结果。示例如下：
 
 ```json5
 {
-  // ...
-  "transform": {
-    "matrix": [
-      [0, 0, 0, 0],
-      [0, 0, 0, 0],
-      [0, 0, 0, 0]
-    ]
-  }
+    // ...
+    "transform": {
+        "matrix": [
+            [0, 0, 0, 0],
+            [0, 0, 0, 0],
+            [0, 0, 0, 0]
+        ]
+    }
 }
 ```
 
-The second way is to specify a JSON object containing any combination of the following entries, applied in that order:
+第二种方式是指定一个 JSON 对象，包含以下任意条目组合，并按该顺序应用：
 
-- `translation`: The relative translation. Specified as a three-dimensional vector (`[x, y, z]`) and defaults to `[0, 0, 0]` if absent.
-- `rotation` or `left_rotation`: Rotation around the translated origin to be applied before scaling. Defaults to no rotation. Specified in one of the following ways:
-  - A JSON object with a single axis to rotation mapping, e.g. `{"x": 90}`
-  - An array of JSON objects with a single axis to rotation mapping each, applied in the order they are specified in, e.g. `[{"x": 90}, {"y": 45}, {"x": -22.5}]`
-  - An array with three values that each specify the rotation around each axis, e.g. `[90, 45, -22.5]`
-  - An array with four values directly specifying a quaternion, e.g. `[0.38268346, 0, 0, 0.9238795]` (= 45 degrees around the X axis)
-- `scale`: The scale relative to the translated origin. Specified as a three-dimensional vector (`[x, y, z]`) and defaults to `[1, 1, 1]` if absent.
-- `post_rotation` or `right_rotation`: Rotation around the translated origin to be applied after scaling. Defaults to no rotation. Specified the same as `rotation`.
-- `origin`: Origin point used for rotation and scaling. The transformation is also moved here as a final step. Specified either as a three-dimensional vector (`[x, y, z]`) or using one of the three builtin values `"corner"` (= `[0, 0, 0]`), `"center"` (= `[0.5, 0.5, 0.5]`) or `"opposing-corner"` (= `[1, 1, 1]`, default).
+- `translation`：相对平移。指定为三维向量（`[x, y, z]`），缺失时默认为 `[0, 0, 0]`。
+- `rotation` 或 `left_rotation`：绕平移后的原点旋转，在缩放前应用。默认为不旋转。可用以下方式之一指定：
+    - 一个包含单个轴到旋转映射的 JSON 对象，例如 `{"x": 90}`
+    - 一个 JSON 对象数组，每个对象都包含单个轴到旋转的映射，并按指定顺序应用，例如 `[{"x": 90}, {"y": 45}, {"x": -22.5}]`
+    - 一个包含三个值的数组，每个值指定绕对应轴的旋转，例如 `[90, 45, -22.5]`
+    - 一个包含四个值的数组，直接指定四元数，例如 `[0.38268346, 0, 0, 0.9238795]`（= 绕 X 轴旋转 45 度）
+- `scale`：相对于平移后原点的缩放。指定为三维向量（`[x, y, z]`），缺失时默认为 `[1, 1, 1]`。
+- `post_rotation` 或 `right_rotation`：绕平移后的原点旋转，在缩放后应用。默认为不旋转。指定方式与 `rotation` 相同。
+- `origin`：用于旋转和缩放的原点。该变换也会在最后一步移动到这里。可以指定为三维向量（`[x, y, z]`），也可以使用三个内置值之一：`"corner"`（= `[0, 0, 0]`）、`"center"`（= `[0.5, 0.5, 0.5]`）或 `"opposing-corner"`（= `[1, 1, 1]`，默认）。
 
-## Blockstate Files
+## 方块状态文件 {#blockstate-files}
 
-_See also: [Blockstate files][mcwikiblockstate] on the [Minecraft Wiki][mcwiki]_
+_另请参阅：[Minecraft Wiki][mcwiki] 上的 [Blockstate files][mcwikiblockstate]_
 
-Blockstate files are used by the game to assign different models to different [blockstates]. There must be exactly one blockstate file per block registered to the game. Specifying block models for blockstates works in two mutually exclusive ways: via variants or via multipart.
+游戏使用方块状态文件为不同[方块状态][blockstates]分配不同模型。游戏中每个已注册方块都必须恰好有一个方块状态文件。为方块状态指定方块模型有两种互斥方式：variants 或 multipart。
 
-Inside a `variants` block, there is an element for each blockstate. This is the predominant way of associating blockstates with models, used by the vast majority of blocks.
-- The key is the string representation of the blockstate without the block name, so for example `"type=top,waterlogged=false"` for a non-waterlogged top slab, or `""` for a block with no properties. It is worth noting that unused properties may be omitted. For example, if the `waterlogged` property has no influence on the model chosen, two objects `type=top,waterlogged=false` and `type=top,waterlogged=true` may be collapsed into one `type=top` object. This also means that an empty string is valid for every block.
-- The value is either a single model object or an array of model objects. If an array of model objects is used, a model will be randomly chosen from it. A model object consists of the following data:
-  - `model`: A path to a model file location, relative to the namespace's `models` folder, for example `minecraft:block/cobblestone`.
-  - `x` and `y`: Rotation of the model on the x-axis/y-axis. Limited to steps of 90 degrees. Optional each, defaults to 0.
-  - `uvlock`: Whether to lock the UVs of the model when rotating or not. Optional, defaults to false.
-  - `weight`: Only useful with arrays of model objects. Gives the object a weight, used when choosing a random model object. Optional, defaults to 1.
+在 `variants` 块中，每个方块状态都有一个元素。这是将方块状态关联到模型的主要方式，绝大多数方块都使用它。
+- 键是没有方块名称的方块状态字符串表示，例如非含水顶部台阶的 `"type=top,waterlogged=false"`，或没有属性的方块的 `""`。值得注意的是，可以省略未使用的属性。例如，如果 `waterlogged` 属性对所选模型没有影响，`type=top,waterlogged=false` 和 `type=top,waterlogged=true` 两个对象可以合并为一个 `type=top` 对象。这也意味着空字符串对每个方块都是有效的。
+- 值可以是单个模型对象，也可以是模型对象数组。如果使用模型对象数组，会从中随机选择一个模型。模型对象由以下数据组成：
+    - `model`：模型文件位置路径，相对于命名空间的 `models` 文件夹，例如 `minecraft:block/cobblestone`。
+    - `x` 和 `y`：模型在 x 轴/y 轴上的旋转。限制为 90 度步进。各自可选，默认为 0。
+    - `uvlock`：旋转模型时是否锁定 UV。可选，默认为 false。
+    - `weight`：仅在使用模型对象数组时有用。赋予对象权重，用于选择随机模型对象。可选，默认为 1。
 
-In contrast, inside a `multipart` block, elements are combined depending on the properties of the blockstate. This method is mainly used by fences and walls, who enable the four directional parts based on boolean properties. A multipart element consists of two parts: a `when` block and an `apply` block.
+相比之下，`multipart` 块中的元素会根据方块状态属性组合起来。此方法主要由栅栏和墙使用，它们会基于 boolean 属性启用四个方向上的部件。multipart 元素由两部分组成：`when` 块和 `apply` 块。
 
-- The `when` block specifies either a string representation of a blockstate or a list of properties that must be met for the element to apply. The lists can either be named `"OR"` or `"AND"`, performing the respective logical operation on its contents. Both single blockstate and list values can additionally specify multiple actual values by separating them with `|` (for example `facing=east|facing=west`).
-- The `apply` block specifies the model object or an array of model objects to use. This works exactly like with a `variants` block.
+- `when` 块指定方块状态的字符串表示，或必须满足的属性列表。列表可以命名为 `"OR"` 或 `"AND"`，对其内容执行对应逻辑运算。单个方块状态和值列表也可以通过 `|` 分隔来指定多个实际值（例如 `facing=east|facing=west`）。
+- `apply` 块指定要使用的模型对象或模型对象数组。其工作方式与 `variants` 块完全相同。
 
-## Tinting
+## 着色 {#tinting}
 
-Some blocks, such as grass or leaves, change their texture color based on their location and/or properties. [Model elements][elements] can specify a tint index on their faces, which will allow a color handler to handle the respective faces. The code side of things works through two events, one for block color handlers and one for item color handlers. They both work pretty similar, so let's have a look at a block handler first:
+一些方块（例如草或树叶）会根据其位置和/或属性改变纹理颜色。[模型元素][elements]可以在其面上指定着色索引，这会允许颜色处理器处理相应面。代码侧通过两个事件工作，一个用于方块颜色处理器，一个用于物品颜色处理器。它们的工作方式非常相似，所以我们先看看方块处理器：
 
 ```java
-@SubscribeEvent // on the mod event bus only on the physical client
+@SubscribeEvent // 仅在物理客户端上的模组事件总线上
 public static void registerBlockColorHandlers(RegisterColorHandlersEvent.Block event) {
-    // Parameters are the block's state, the level the block is in, the block's position, and the tint index.
-    // The level and position may be null.
+    // 参数分别是方块状态、方块所在的关卡、方块位置和着色索引。
+    // 关卡和位置可能为 null。
     event.register((state, level, pos, tintIndex) -> {
-            // Replace with your own calculation. See the BlockColors class for vanilla references.
-            // All vanilla uses assume alpha 255 (= 1f), but modded consumers may also account
-            // for alpha values specified here. Generally, if the tint index is -1,
-            // it means that no tinting should take place and a default value should be used instead.
-            return 0xFFFFFF;
+        // 替换为你自己的计算。原版参考请查看 BlockColors 类。
+        // 颜色采用 ARGB 格式。通常，如果着色索引为 -1，就表示不应执行着色，
+        // 而应改用默认值。
+        return 0xFFFFFFFF;
     });
 }
 ```
 
-Item handlers work pretty much the same, except for some naming and the lambda parameters:
+物品处理器的工作方式几乎相同，只是命名和 lambda 参数略有差异：
 
 ```java
-@SubscribeEvent // on the mod event bus only on the physical client
+@SubscribeEvent // 仅在物理客户端上的模组事件总线上
 public static void registerItemColorHandlers(RegisterColorHandlersEvent.Item event) {
-    // Parameters are the item stack and the tint index.
+    // 参数分别是物品堆叠和着色索引。
     event.register((stack, tintIndex) -> {
-            // Like above, replace with your own calculation. Vanilla values are in the ItemColors class.
-            // Also like above, tint index -1 means no tint and should use a default value instead.
-            return 0xFFFFFF;
+        // 与上文一样，替换为你自己的计算。原版值在 ItemColors 类中。
+        // 同样，着色索引 -1 表示不着色，应改用默认值。
+        return 0xFFFFFFFF;
     });
 }
 ```
 
-Be aware that the `item/generated` model specifies tint indices for its various layers - `layer0` has tint index 0, `layer1` has tint index 1, etc. Also, remember that block items are items, not blocks, and require an item color handler to be colored.
+请注意，`item/generated` 模型会为其各个层指定着色索引：`layer0` 的着色索引为 0，`layer1` 的着色索引为 1，依此类推。另外请记住，方块物品是物品而不是方块，需要物品颜色处理器才能被染色。
 
-## Registering Additional Models
+## 注册额外模型 {#registering-additional-models}
 
-Models that are not associated with a block or item in some way, but are still required in other contexts (e.g. [block entity renderers][ber]), can be registered through `ModelEvent.RegisterAdditional`:
+未以某种方式关联到方块或物品、但在其他上下文中仍然需要的模型（例如[方块实体渲染器][ber]中的模型），可以通过 `ModelEvent.RegisterAdditional` 注册：
 
 ```java
-@SubscribeEvent // on the mod event bus only on the physical client
+@SubscribeEvent // 仅在物理客户端上的模组事件总线上
 public static void registerAdditional(ModelEvent.RegisterAdditional event) {
     event.register(new ResourceLocation("examplemod", "block/example_unused_model"));
 }

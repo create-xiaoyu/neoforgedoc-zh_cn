@@ -1,67 +1,64 @@
-# Block Entities
+# 方块实体 {#block-entities}
 
-`BlockEntities` are like simplified `Entities` that are bound to a Block.
-They are used to store dynamic data, execute tick based tasks, and dynamic rendering.
-Some examples from vanilla Minecraft would be handling of inventories on chests, smelting logic on furnaces, or area effects on beacons.
-More advanced examples exist in mods, such as quarries, sorting machines, pipes, and displays.
+`BlockEntity` 类似绑定到方块上的简化版 `Entity`。它们用于存储动态数据、执行基于 tick 的任务，以及进行动态渲染。原版 Minecraft 中的一些例子包括箱子的物品栏处理、熔炉的烧炼逻辑，或信标的区域效果。mod 中还存在更高级的例子，例如采石场、分拣机器、管道和显示器。
 
 :::note
-`BlockEntities` aren't a solution for everything and they can cause lag when used wrongly.
-When possible, try to avoid them.
+`BlockEntity` 并不能解决所有问题，使用不当还会造成卡顿。能避免时，请尽量避免使用它们。
 :::
 
-## Registering
+## 注册 {#registering}
 
-Block Entities are created and removed dynamically and as such are not registry objects on their own.
+方块实体会动态创建和移除，因此它们本身不是注册表对象。
 
-In order to create a `BlockEntity`, you need to extend the `BlockEntity` class. As such, another object is registered instead to easily create and refer to the *type* of the dynamic object. For a `BlockEntity`, these are known as `BlockEntityType`s.
+若要创建 `BlockEntity`，需要扩展 `BlockEntity` 类。因此，会改为注册另一个对象，以便轻松创建并引用该动态对象的*类型*。对于 `BlockEntity`，这些对象称为 `BlockEntityType`。
 
-A `BlockEntityType` can be [registered][registration] like any other registry object. To construct a `BlockEntityType`, its builder form can be used via `BlockEntityType$Builder#of`. This takes in two arguments: a BlockEntityType.BlockEntitySupplier which takes in a `BlockPos` and `BlockState` to create a new instance of the associated `BlockEntity`, and a varargs of `Block`s which this `BlockEntity` can be attached to. Building the `BlockEntityType` is done by calling `BlockEntityType$Builder#build`. This takes in a `Type` which represents the type-safe reference used to refer to this registry object in a `DataFixer`. Since `DataFixer`s are an optional system to use for mods, this can be passed as `null`.
+`BlockEntityType` 可以像其他注册表对象一样被[注册][registration]。若要构造 `BlockEntityType`，可以通过 `BlockEntityType$Builder#of` 使用其构建器形式。它接收两个参数：一个 `BlockEntityType.BlockEntitySupplier`，该 supplier 接收 `BlockPos` 和 `BlockState` 来创建关联 `BlockEntity` 的新实例；以及一个 `Block` 可变参数列表，表示此 `BlockEntity` 可以附加到哪些方块上。通过调用 `BlockEntityType$Builder#build` 构建 `BlockEntityType`。它接收一个 `Type`，表示在 `DataFixer` 中用于引用此注册表对象的类型安全引用。由于 `DataFixer` 对 mod 来说是可选系统，这里可以传入 `null`。
 
 ```java
-// For some DeferredRegister<BlockEntityType<?>> REGISTER
+// 对于某个 DeferredRegister<BlockEntityType<?>> REGISTER
 public static final Supplier<BlockEntityType<MyBE>> MY_BE = REGISTER.register("mybe", () -> BlockEntityType.Builder.of(MyBE::new, validBlocks).build(null));
 
-// In MyBE, a BlockEntity subclass
+// 在 MyBE 中，一个 BlockEntity 子类
 public MyBE(BlockPos pos, BlockState state) {
   super(MY_BE.get(), pos, state);
 }
 ```
 
-## Creating a `BlockEntity`
+## 创建 `BlockEntity` {#creating-a-blockentity}
 
-To create a `BlockEntity` and attach it to a `Block`, the `EntityBlock` interface must be implemented on your `Block` subclass. The method `EntityBlock#newBlockEntity(BlockPos, BlockState)` must be implemented and return a new instance of your `BlockEntity`.
+若要创建 `BlockEntity` 并将其附加到 `Block`，必须在你的 `Block` 子类上实现 `EntityBlock` 接口。必须实现 `EntityBlock#newBlockEntity(BlockPos, BlockState)` 方法，并返回你的 `BlockEntity` 的新实例。
 
-## Storing Data within your `BlockEntity`
+## 在 `BlockEntity` 中存储数据 {#storing-data-within-your-blockentity}
 
-In order to save data, override the following two methods:
+若要保存数据，请重写以下两个方法：
+
 ```java
 BlockEntity#saveAdditional(CompoundTag tag)
 
 BlockEntity#load(CompoundTag tag)
 ```
-These methods are called whenever the `LevelChunk` containing the `BlockEntity` gets loaded from/saved to a tag.
-Use them to read and write to the fields in your block entity class.
+
+每当包含该 `BlockEntity` 的 `LevelChunk` 从标签加载或保存到标签时，都会调用这些方法。使用它们读写你的方块实体类中的字段。
 
 :::note
-Whenever your data changes, you need to call `BlockEntity#setChanged`; otherwise, the `LevelChunk` containing your `BlockEntity` might be skipped while the level is saved.
+每当你的数据发生变化时，都需要调用 `BlockEntity#setChanged`；否则，保存关卡时，包含你的 `BlockEntity` 的 `LevelChunk` 可能会被跳过。
 :::
 
 :::danger
-It is important that you call the `super` methods!
+调用 `super` 方法非常重要！
 
-The tag names `id`, `x`, `y`, `z`, `ForgeData` and `ForgeCaps` are reserved by the `super` methods.
+标签名称 `id`、`x`、`y`、`z`、`ForgeData` 和 `ForgeCaps` 被 `super` 方法保留。
 :::
 
-## Ticking `BlockEntities`
+## 让 `BlockEntity` tick {#ticking-blockentities}
 
-If you need a ticking `BlockEntity`, for example to keep track of the progress during a smelting process, another method must be implemented and overridden within `EntityBlock`: `EntityBlock#getTicker(Level, BlockState, BlockEntityType)`. This can implement different tickers depending on which logical side the user is on, or just implement one general ticker. In either case, a `BlockEntityTicker` must be returned. Since this is a functional interface, it can just take in a method representing the ticker instead:
+如果你需要会 tick 的 `BlockEntity`，例如跟踪烧炼过程中的进度，则必须在 `EntityBlock` 中实现并重写另一个方法：`EntityBlock#getTicker(Level, BlockState, BlockEntityType)`。它可以根据用户所处的逻辑侧实现不同 ticker，也可以只实现一个通用 ticker。无论哪种情况，都必须返回一个 `BlockEntityTicker`。由于这是一个函数式接口，它可以直接接收一个表示 ticker 的方法：
 
 ```java
-// Inside some Block subclass
+// 在某个 Block 子类中
 
-// We use a second method here due to generic conversions
-// If extending `BaseEntityBlock`, this method is also available there as a protected static method
+// 由于泛型转换，这里使用第二个方法
+// 如果扩展 `BaseEntityBlock`，该方法也会作为 protected static 方法在那里可用
 private static <E extends BlockEntity, A extends BlockEntity> @Nullable BlockEntityTicker<A> createTickerHelper(
     BlockEntityType<A> type, BlockEntityType<E> checkedType, BlockEntityTicker<? super E> ticker
 ) {
@@ -71,83 +68,82 @@ private static <E extends BlockEntity, A extends BlockEntity> @Nullable BlockEnt
 @Nullable
 @Override
 public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-    // You can return different tickers here, depending on whatever factors you want. A common use case would be
-    // to return different tickers on the client or server, only tick one side to begin with,
-    // or only return a ticker for some blockstates (e.g. when using a "my machine is working" blockstate property).
+    // 你可以根据任何想要的因素在这里返回不同 ticker。常见用例包括
+    // 在客户端或服务端返回不同 ticker，一开始就只让一侧 tick，
+    // 或只为某些方块状态返回 ticker（例如使用“我的机器正在工作”的方块状态属性时）。
     return createTickerHelper(type, MY_BLOCK_ENTITY.get(), MyBlockEntity::tick);
 }
 
-// Inside MyBlockEntity
+// 在 MyBlockEntity 中
 public static void tick(Level level, BlockPos pos, BlockState state, MyBlockEntity blockEntity) {
-  // Do stuff
+  // 执行操作
 }
 ```
 
 :::note
-This method is called each tick; therefore, you should avoid having complicated calculations in here. If possible, you should make more complex calculations every X ticks. (The amount of ticks in a second may be lower then 20 (twenty) but won't be higher)
+该方法每 tick 调用一次；因此，应避免在这里进行复杂计算。如果可以，应每 X tick 执行一次更复杂的计算。（一秒内的 tick 数可能低于 20（二十），但不会更高。）
 :::
 
-## Synchronizing the Data to the Client
+## 将数据同步到客户端 {#synchronizing-the-data-to-the-client}
 
-There are three ways of syncing data to the client: synchronizing on chunk load, on block updates, and with a custom network message.
+将数据同步到客户端有三种方式：在区块加载时同步、在方块更新时同步，以及使用自定义网络消息同步。
 
-### Synchronizing on LevelChunk Load
+### 在 LevelChunk 加载时同步 {#synchronizing-on-levelchunk-load}
 
-For this you need to override
+为此，你需要重写：
+
 ```java
 BlockEntity#getUpdateTag()
 
 IForgeBlockEntity#handleUpdateTag(CompoundTag tag)
 ```
-Again, this is pretty simple, the first method collects the data that should be sent to the client,
-while the second one processes that data. If your `BlockEntity` doesn't contain much data, you might be able to use the methods out of the [Storing Data within your `BlockEntity`][storing-data] section.
+
+同样，这相当简单：第一个方法收集应发送给客户端的数据，第二个方法处理该数据。如果你的 `BlockEntity` 不包含太多数据，也许可以使用[在 `BlockEntity` 中存储数据][storing-data]一节中的方法。
 
 :::caution
-Synchronizing excessive/useless data for block entities can lead to network congestion. You should optimize your network usage by sending only the information the client needs when the client needs it. For instance, it is more often than not unnecessary to send the inventory of a block entity in the update tag, as this can be synchronized via its [`AbstractContainerMenu`][menu].
+为方块实体同步过多或无用数据可能导致网络拥塞。你应优化网络使用，只在客户端需要时发送客户端需要的信息。例如，通常没有必要在更新标签中发送方块实体的物品栏，因为这可以通过其 [`AbstractContainerMenu`][menu] 同步。
 :::
 
-### Synchronizing on Block Update
+### 在方块更新时同步 {#synchronizing-on-block-update}
 
-This method is a bit more complicated, but again you just need to override two or three methods.
-Here is a tiny example implementation of it:
+此方法稍微复杂一些，但同样只需要重写两到三个方法。下面是一个很小的示例实现：
+
 ```java
 @Override
 public CompoundTag getUpdateTag() {
   CompoundTag tag = new CompoundTag();
-  //Write your data into the tag
+  // 将你的数据写入 tag
   return tag;
 }
 
 @Override
 public Packet<ClientGamePacketListener> getUpdatePacket() {
-  // Will get tag from #getUpdateTag
+  // 会从 #getUpdateTag 获取 tag
   return ClientboundBlockEntityDataPacket.create(this);
 }
 
-// Can override IForgeBlockEntity#onDataPacket. By default, this will defer to the #load.
+// 可以重写 IForgeBlockEntity#onDataPacket。默认情况下，它会转交给 #load。
 ```
-The static constructors `ClientboundBlockEntityDataPacket#create` takes:
 
-- The `BlockEntity`.
-- An optional function to get the `CompoundTag` from the `BlockEntity`. By default, this uses `BlockEntity#getUpdateTag`.
+静态构造器 `ClientboundBlockEntityDataPacket#create` 接收：
 
-Now, to send the packet, an update notification must be given on the server.
+- `BlockEntity`。
+- 一个可选函数，用于从 `BlockEntity` 获取 `CompoundTag`。默认使用 `BlockEntity#getUpdateTag`。
+
+现在，若要发送数据包，必须在服务端给出更新通知。
+
 ```java
 Level#sendBlockUpdated(BlockPos pos, BlockState oldState, BlockState newState, int flags)
 ```
-The `pos` should be your `BlockEntity`'s position.
-For `oldState` and `newState`, you can pass the current `BlockState` at that position.
-`flags` is a bitmask that should contain `2`, which will sync the changes to the client. See `Block` for more info as well as the rest of the flags. The flag `2` is equivalent to `Block#UPDATE_CLIENTS`.
 
-### Synchronizing Using a Custom Network Message
+`pos` 应是你的 `BlockEntity` 的位置。对于 `oldState` 和 `newState`，可以传入该位置当前的 `BlockState`。`flags` 是一个位掩码，应包含 `2`，这会将变更同步到客户端。关于其余 flag 的更多信息，另请参阅 `Block`。flag `2` 等价于 `Block#UPDATE_CLIENTS`。
 
-This way of synchronizing is probably the most complicated but is usually the most optimized,
-as you can make sure that only the data you need to be synchronized is actually synchronized.
-You should first check out the [`Networking`][networking] section and especially [`PayloadRegistrar`][payload] before attempting this.
-Once you've created your custom network message, you can send it to all users that have the `BlockEntity` loaded with `SimpleChannel#send(PacketDistributor$PacketTarget, MSG)`.
+### 使用自定义网络消息同步 {#synchronizing-using-a-custom-network-message}
+
+这种同步方式可能最复杂，但通常也最优化，因为你可以确保只有实际需要同步的数据被同步。在尝试这种方式前，应先查看 [`Networking`][networking] 一节，尤其是 [`PayloadRegistrar`][payload]。创建自定义网络消息后，可以使用 `SimpleChannel#send(PacketDistributor$PacketTarget, MSG)` 将它发送给所有已加载该 `BlockEntity` 的用户。
 
 :::caution
-It is important that you do safety checks, the `BlockEntity` might already be destroyed/replaced when the message arrives at the player! You should also check if the chunk is loaded (`Level#hasChunkAt(BlockPos)`).
+执行安全检查很重要：消息到达玩家时，`BlockEntity` 可能已经被破坏或替换！还应检查区块是否已加载（`Level#hasChunkAt(BlockPos)`）。
 :::
 
 [registration]: ../concepts/registries.md#methods-for-registering

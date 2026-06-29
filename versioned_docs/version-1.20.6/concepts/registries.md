@@ -1,93 +1,93 @@
 ---
 sidebar_position: 1
 ---
-# Registries
+# 注册表 {#registries}
 
-Registration is the process of taking the objects of a mod (such as [items][item], [blocks][block], entities, etc.) and making them known to the game. Registering things is important, as without registration the game will simply not know about these objects, which will cause unexplainable behaviors and crashes.
+注册是将模组对象（例如[物品][item]、[方块][block]、实体等）加入游戏认知范围的过程。注册非常重要，因为如果没有注册，游戏根本不会知道这些对象，从而导致难以解释的行为和崩溃。
 
-A registry is, simply put, a wrapper around a map that maps registry names (read on) to registered objects, often called registry entries. Registry names must be unique within the same registry, but the same registry name may be present in multiple registries. The most common example for this are blocks (in the `BLOCKS` registry) that have an item form with the same registry name (in the `ITEMS` registry).
+简单来说，注册表是对一个映射的包装，这个映射会将注册名（见下文）映射到已注册对象，后者通常称为注册表条目。注册名在同一个注册表中必须唯一，但同一个注册名可以出现在多个注册表中。最常见的例子是方块（位于 `BLOCKS` 注册表）拥有相同注册名的物品形态（位于 `ITEMS` 注册表）。
 
-Every registered object has a unique name, called its registry name. The name is represented as a [`ResourceLocation`][resloc]. For example, the registry name of the dirt block is `minecraft:dirt`, and the registry name of the zombie is `minecraft:zombie`. Modded objects will of course not use the `minecraft` namespace; their mod id will be used instead.
+每个已注册对象都有一个唯一名称，称为注册名。该名称表示为 [`ResourceLocation`][resloc]。例如，泥土方块的注册名是 `minecraft:dirt`，僵尸的注册名是 `minecraft:zombie`。模组对象当然不会使用 `minecraft` 命名空间；它们会改用自己的模组 ID。
 
-## Vanilla vs. Modded
+## 原版与模组 {#vanilla-vs-modded}
 
-To understand some of the design decisions that were made in NeoForge's registry system, we will first look at how Minecraft does this. We will use the block registry as an example, as most other registries work the same way.
+为了理解 NeoForge 注册表系统中的一些设计决策，我们先看看 Minecraft 是如何做这件事的。这里以方块注册表为例，因为大多数其他注册表都以类似方式工作。
 
-Registries generally register [singletons][singleton]. This means that all registry entries exist exactly once. For example, all stone blocks you see throughout the game are actually the same stone block, displayed many times. If you need the stone block, you can get it by referencing the registered block instance.
+注册表通常注册[单例][singleton]。这意味着所有注册表条目都只存在一次。例如，你在游戏中看到的所有石头方块实际上都是同一个石头方块，只是显示了很多次。如果你需要石头方块，可以通过引用已注册的方块实例来获取它。
 
-Minecraft registers all blocks in the `Blocks` class. Through the `register` method, `Registry#register()` is called, with the block registry at `BuiltInRegistries.BLOCK` being the first parameter. After all blocks are registered, Minecraft performs various checks based on the list of blocks, for example the self check that verifies that all blocks have a model loaded.
+Minecraft 在 `Blocks` 类中注册所有方块。通过 `register` 方法调用 `Registry#register()`，其中第一个参数是位于 `BuiltInRegistries.BLOCK` 的方块注册表。所有方块注册完成后，Minecraft 会基于方块列表执行各种检查，例如自检，确认所有方块都加载了模型。
 
-The main reason all of this works is that `Blocks` is classloaded early enough by Minecraft. Mods are not automatically classloaded by Minecraft, and thus workarounds are needed.
+这一切能够工作的主要原因是 `Blocks` 足够早地被 Minecraft 类加载。模组不会被 Minecraft 自动类加载，因此需要变通方案。
 
-## Methods for Registering
+## 注册方法 {#methods-for-registering}
 
-NeoForge offers two ways to register objects: the `DeferredRegister` class, and the `RegisterEvent`. Note that the former is a wrapper around the latter, and is recommended in order to prevent mistakes.
+NeoForge 提供两种注册对象的方式：`DeferredRegister` 类和 `RegisterEvent`。请注意，前者是对后者的包装，推荐使用前者以避免错误。
 
 ### `DeferredRegister`
 
-We begin by creating our `DeferredRegister`:
+我们先创建自己的 `DeferredRegister`：
 
 ```java
 public static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(
-        // The registry we want to use.
-        // Minecraft's registries can be found in BuiltInRegistries, NeoForge's registries can be found in NeoForgeRegistries.
-        // Mods may also add their own registries, refer to the individual mod's documentation or source code for where to find them.
+        // 我们想要使用的注册表。
+        // Minecraft 的注册表可在 BuiltInRegistries 中找到，NeoForge 的注册表可在 NeoForgeRegistries 中找到。
+        // 模组也可以添加自己的注册表；请参考对应模组的文档或源码来查找它们。
         BuiltInRegistries.BLOCK,
-        // Our mod id.
+        // 我们的模组 id。
         ExampleMod.MOD_ID
 );
 ```
 
-We can then add our registry entries as static final fields (see [the article on Blocks][block] for what parameters to add in `new Block()`):
+随后，我们可以将注册表条目作为 static final 字段添加进去（有关 `new Block()` 中应添加哪些参数，请参阅[方块一文][block]）：
 
 ```java
 public static final DeferredHolder<Block, Block> EXAMPLE_BLOCK = BLOCKS.register(
-        "example_block", // Our registry name.
-        () -> new Block(...) // A supplier of the object we want to register.
+        "example_block", // 我们的注册名。
+        () -> new Block(...) // 我们想要注册的对象的 supplier。
 );
 ```
 
-The class `DeferredHolder<R, T extends R>` holds our object. The type parameter `R` is the type of the registry we are registering to (in our case `Block`). The type parameter `T` is the type of our supplier. Since we directly register a `Block` in this example, we provide `Block` as the second parameter. If we were to register an object of a subclass of `Block`, for example `SlabBlock`, we would provide `SlabBlock` here instead.
+`DeferredHolder<R, T extends R>` 类保存我们的对象。类型参数 `R` 是我们要注册到的注册表类型（在本例中是 `Block`）。类型参数 `T` 是 supplier 的类型。由于本例中我们直接注册了一个 `Block`，因此第二个参数提供 `Block`。如果我们要注册 `Block` 的子类对象，例如 `SlabBlock`，则应在这里提供 `SlabBlock`。
 
-`DeferredHolder<R, T extends R>` is a subclass of `Supplier<T>`. To get our registered object when we need it, we can call `DeferredHolder#get()`. The fact that `DeferredHolder` extends `Supplier` also allows us to use `Supplier` as the type of our field. That way, the above code block becomes the following:
+`DeferredHolder<R, T extends R>` 是 `Supplier<T>` 的子类。需要已注册对象时，可以调用 `DeferredHolder#get()`。`DeferredHolder` 扩展 `Supplier` 这一事实也允许我们将字段类型写成 `Supplier`。这样，上面的代码块就会变成：
 
 ```java
 public static final Supplier<Block> EXAMPLE_BLOCK = BLOCKS.register(
-        "example_block", // Our registry name.
-        () -> new Block(...) // A supplier of the object we want to register.
+        "example_block", // 我们的注册名。
+        () -> new Block(...) // 我们想要注册的对象的 supplier。
 );
 ```
 
-Be aware that a few places explicitly require a `Holder` or `DeferredHolder` and will not just accept any `Supplier`. If you need either of those two, it is best to change the type of your `Supplier` back to `Holder` or `DeferredHolder` as necessary.
+请注意，有少数地方明确要求 `Holder` 或 `DeferredHolder`，而不会接受任意 `Supplier`。如果你需要这两者之一，最好根据需要将 `Supplier` 的类型改回 `Holder` 或 `DeferredHolder`。
 
-Finally, since the entire system is a wrapper around registry events, we need to tell the `DeferredRegister` to attach itself to the registry events as needed:
+最后，由于整个系统是对注册表事件的包装，我们需要告诉 `DeferredRegister` 按需将自己附加到注册表事件：
 
 ```java
-//This is our mod constructor
+// 这是我们的模组构造函数
 public ExampleMod(IEventBus modBus) {
     //highlight-next-line
     ExampleBlocksClass.BLOCKS.register(modBus);
-    //Other stuff here
+    // 这里还有其他内容
 }
 ```
 
 :::info
-There are specialized variants of `DeferredRegister`s for blocks and items that provide helper methods, called [`DeferredRegister.Blocks`][defregblocks] and [`DeferredRegister.Items`][defregitems], respectively.
+`DeferredRegister` 为方块和物品提供了专门变体，并附带辅助方法，分别称为 [`DeferredRegister.Blocks`][defregblocks] 和 [`DeferredRegister.Items`][defregitems]。
 :::
 
 ### `RegisterEvent`
 
-`RegisterEvent` is the second way to register objects. This [event][event] is fired for each registry, after the mod constructors (since those are where `DeferredRegister`s register their internal event handlers) and before the loading of configs. `RegisterEvent` is fired on the mod event bus.
+`RegisterEvent` 是注册对象的第二种方式。这个[事件][event]会为每个注册表触发，触发时间在模组构造函数之后（因为 `DeferredRegister` 正是在那里注册内部事件处理器），并在配置加载之前。`RegisterEvent` 在模组事件总线上触发。
 
 ```java
-@SubscribeEvent // on the mod event bus
+@SubscribeEvent // 在模组事件总线上
 public static void register(RegisterEvent event) {
     event.register(
-            // This is the registry key of the registry.
-            // Get these from BuiltInRegistries for vanilla registries,
-            // or from NeoForgeRegistries.Keys for NeoForge registries.
+            // 这是注册表的注册表键。
+            // 对于原版注册表，从 BuiltInRegistries 获取；
+            // 对于 NeoForge 注册表，从 NeoForgeRegistries.Keys 获取。
             BuiltInRegistries.BLOCK,
-            // Register your objects here.
+            // 在这里注册你的对象。
             registry -> {
                 registry.register(new ResourceLocation(MODID, "example_block_1"), new Block(...));
                 registry.register(new ResourceLocation(MODID, "example_block_2"), new Block(...));
@@ -97,29 +97,29 @@ public static void register(RegisterEvent event) {
 }
 ```
 
-## Querying Registries
+## 查询注册表 {#querying-registries}
 
-Sometimes, you will find yourself in situations where you want to get a registered object by a given id. Or, you want to get the id of a certain registered object. Since registries are basically maps of ids (`ResourceLocation`s) to distinct objects, i.e. a reversible map, both of these operations work:
+有时，你会遇到想要通过给定 ID 获取已注册对象的情况。或者，你想获取某个已注册对象的 ID。由于注册表基本上是从 ID（`ResourceLocation`）到不同对象的映射，也就是可逆映射，因此这两种操作都可行：
 
 ```java
-BuiltInRegistries.BLOCK.get(new ResourceLocation("minecraft", "dirt")); // returns the dirt block
-BuiltInRegistries.BLOCK.getKey(Blocks.DIRT); // returns the resource location "minecraft:dirt"
+BuiltInRegistries.BLOCK.get(new ResourceLocation("minecraft", "dirt")); // 返回泥土方块
+BuiltInRegistries.BLOCK.getKey(Blocks.DIRT); // 返回资源位置 "minecraft:dirt"
 
-// Assume that ExampleBlocksClass.EXAMPLE_BLOCK.get() is a Supplier<Block> with the id "yourmodid:example_block"
-BuiltInRegistries.BLOCK.get(new ResourceLocation("yourmodid", "example_block")); // returns the example block
-BuiltInRegistries.BLOCK.getKey(ExampleBlocksClass.EXAMPLE_BLOCK.get()); // returns the resource location "yourmodid:example_block"
+// 假设 ExampleBlocksClass.EXAMPLE_BLOCK.get() 是一个 id 为 "yourmodid:example_block" 的 Supplier<Block>
+BuiltInRegistries.BLOCK.get(new ResourceLocation("yourmodid", "example_block")); // 返回示例方块
+BuiltInRegistries.BLOCK.getKey(ExampleBlocksClass.EXAMPLE_BLOCK.get()); // 返回资源位置 "yourmodid:example_block"
 ```
 
-If you just want to check for the presence of an object, this is also possible, though only with keys:
+如果你只是想检查某个对象是否存在，也可以这样做，不过只能通过键检查：
 
 ```java
 BuiltInRegistries.BLOCK.containsKey(new ResourceLocation("minecraft", "dirt")); // true
-BuiltInRegistries.BLOCK.containsKey(new ResourceLocation("create", "brass_ingot")); // true only if Create is installed
+BuiltInRegistries.BLOCK.containsKey(new ResourceLocation("create", "brass_ingot")); // 只有安装 Create 时才为 true
 ```
 
-As the last example shows, this is possible with any mod id, and thus a perfect way to check if a certain item from another mod exists.
+如最后一个示例所示，这可用于任意模组 ID，因此是检查另一个模组中的某个物品是否存在的完美方式。
 
-Finally, we can also iterate over all entries in a registry, either over the keys or over the entries (entries use the Java `Map.Entry` type):
+最后，我们也可以遍历注册表中的所有条目，遍历键或遍历条目均可（条目使用 Java 的 `Map.Entry` 类型）：
 
 ```java
 for (ResourceLocation id : BuiltInRegistries.BLOCK.keySet()) {
@@ -131,52 +131,52 @@ for (Map.Entry<ResourceKey<Block>, Block> entry : BuiltInRegistries.BLOCK.entryS
 ```
 
 :::note
-Query operations always use vanilla `Registry`s, not `DeferredRegister`s. This is because `DeferredRegister`s are merely registration utilities.
+查询操作始终使用原版 `Registry`，而不是 `DeferredRegister`。这是因为 `DeferredRegister` 只是注册辅助工具。
 :::
 
 :::danger
-Query operations are only safe to use after registration has finished. **DO NOT QUERY REGISTRIES WHILE REGISTRATION IS STILL ONGOING!**
+查询操作只有在注册完成后使用才是安全的。**注册仍在进行时，绝不要查询注册表！**
 :::
 
-## Custom Registries
+## 自定义注册表 {#custom-registries}
 
-Custom registries allow you to specify additional systems that addon mods for your mod may want to plug into. For example, if your mod were to add spells, you could make the spells a registry and thus allow other mods to add spells to your mod, without you having to do anything else. It also allows you to do some things, such as syncing the entries, automatically.
+自定义注册表允许你指定额外系统，让你的模组的附属模组可以接入。例如，如果你的模组添加了法术，你可以把法术做成注册表，从而允许其他模组向你的模组添加法术，而不需要你再做其他事情。它还允许你自动完成某些事情，例如同步条目。
 
-Let's start by creating the [registry key][resourcekey] and the registry itself:
+我们先创建[注册表键][resourcekey]和注册表本身：
 
 ```java
-// We use spells as an example for the registry here, without any details about what a spell actually is (as it doesn't matter).
-// Of course, all mentions of spells can and should be replaced with whatever your registry actually is.
+// 这里使用法术作为注册表示例，不涉及法术实际是什么的任何细节（因为这并不重要）。
+// 当然，所有法术相关内容都可以且应该替换成你的注册表实际代表的内容。
 public static final ResourceKey<Registry<Spell>> SPELL_REGISTRY_KEY = ResourceKey.createRegistryKey(new ResourceLocation("yourmodid", "spells"));
 public static final Registry<YourRegistryContents> SPELL_REGISTRY = new RegistryBuilder<>(SPELL_REGISTRY_KEY)
-        // If you want to enable integer id syncing, for networking.
-        // These should only be used in networking contexts, for example in packets or purely networking-related NBT data.
+        // 如果你想启用整数 id 同步，用于网络。
+        // 这些只应在网络上下文中使用，例如数据包或纯网络相关的 NBT 数据。
         .sync(true)
-        // The default key. Similar to minecraft:air for blocks. This is optional.
+        // 默认键。类似方块中的 minecraft:air。这是可选的。
         .defaultKey(new ResourceLocation("yourmodid", "empty"))
-        // Effectively limits the max count. Generally discouraged, but may make sense in settings such as networking.
+        // 实际上会限制最大数量。通常不推荐，但在网络等场景中可能有意义。
         .maxId(256)
-        // Build the registry.
+        // 构建注册表。
         .create();
 ```
 
-Then, tell the game that the registry exists by registering them to the root registry in `NewRegistryEvent`:
+然后，在 `NewRegistryEvent` 中将它们注册到根注册表，告诉游戏该注册表存在：
 
 ```java
-@SubscribeEvent // on the mod event bus
+@SubscribeEvent // 在模组事件总线上
 public static void registerRegistries(NewRegistryEvent event) {
     event.register(SPELL_REGISTRY);
 }
 ```
 
-You can now register new registry contents like with any other registry, through both `DeferredRegister` and `RegisterEvent`:
+现在，你可以像使用其他注册表一样，通过 `DeferredRegister` 和 `RegisterEvent` 注册新的注册表内容：
 
 ```java
 public static final DeferredRegister<Spell> SPELLS = DeferredRegister.create("yourmodid", SPELL_REGISTRY);
 public static final Supplier<Spell> EXAMPLE_SPELL = SPELLS.register("example_spell", () -> new Spell(...));
 
-// Alternatively:
-@SubscribeEvent // on the mod event bus
+// 或者：
+@SubscribeEvent // 在模组事件总线上
 public static void register(RegisterEvent event) {
     event.register(SPELL_REGISTRY_KEY, registry -> {
         registry.register(new ResourceLocation("yourmodid", "example_spell"), () -> new Spell(...));
@@ -184,61 +184,61 @@ public static void register(RegisterEvent event) {
 }
 ```
 
-## Datapack Registries
+## 数据包注册表 {#datapack-registries}
 
-A datapack registry (also known as a dynamic registry or, after its main use case, worldgen registry) is a special kind of registry that loads data from [datapack][datapack] JSONs (hence the name) at world load, instead of loading them when the game starts. Default datapack registries most notably include most worldgen registries, among a few others.
+数据包注册表（也称为动态注册表，或按其主要用途称为世界生成注册表）是一种特殊注册表，它会在世界加载时从[数据包][datapack] JSON（因此得名）中加载数据，而不是在游戏启动时加载。默认数据包注册表最典型地包括大多数世界生成注册表，以及少数其他注册表。
 
-Datapack registries allow their contents to be specified in JSON files. This means that no code (other than [datagen][datagen] if you don't want to write the JSON files yourself) is necessary. Every datapack registry has a [`Codec`][codec] associated with it, which is used for serialization, and each registry's id determines its datapack path:
+数据包注册表允许通过 JSON 文件指定其内容。这意味着不需要代码（除了你不想自己编写 JSON 文件时使用的[数据生成][datagen]）。每个数据包注册表都有关联的 [`Codec`][codec]，用于序列化；每个注册表的 ID 决定其数据包路径：
 
-- Minecraft's datapack registries use the format `data/yourmodid/registrypath` (for example `data/yourmodid/worldgen/biomes`, where `worldgen/biomes` is the registry path).
-- All other datapack registries (NeoForge or modded) use the format `data/yourmodid/registrynamespace/registrypath` (for example `data/yourmodid/neoforge/loot_modifiers`, where `neoforge` is the registry namespace and `loot_modifiers` is the registry path).
+- Minecraft 的数据包注册表使用 `data/yourmodid/registrypath` 格式（例如 `data/yourmodid/worldgen/biomes`，其中 `worldgen/biomes` 是注册表路径）。
+- 所有其他数据包注册表（NeoForge 或模组添加的）使用 `data/yourmodid/registrynamespace/registrypath` 格式（例如 `data/yourmodid/neoforge/loot_modifiers`，其中 `neoforge` 是注册表命名空间，`loot_modifiers` 是注册表路径）。
 
-Datapack registries can be obtained from a `RegistryAccess`. This `RegistryAccess` can be retrieved by calling `ServerLevel#registryAccess()` if on the server, or `Minecraft.getInstance().getConnection()#registryAccess()` if on the client (the latter only works if you are actually connected to a world, as otherwise the connection will be null). The result of these calls can then be used like any other registry to get specific elements, or to iterate over the contents.
+可以从 `RegistryAccess` 获取数据包注册表。在服务端，可通过调用 `ServerLevel#registryAccess()` 取得这个 `RegistryAccess`；在客户端，可通过 `Minecraft.getInstance().getConnection()#registryAccess()` 取得（后者只有在你实际连接到世界时才有效，否则 connection 为 null）。这些调用的结果随后可像其他注册表一样用于获取特定元素，或遍历内容。
 
-### Custom Datapack Registries
+### 自定义数据包注册表 {#custom-datapack-registries}
 
-Custom datapack registries do not require a `Registry` to be constructed. Instead, they just need a registry key and at least one [`Codec`][codec] to (de-)serialize its contents. Reiterating on the spells example from before, registering our spell registry as a datapack registry looks something like this:
+自定义数据包注册表不需要构造 `Registry`。相反，它只需要一个注册表键，以及至少一个用于（反）序列化其内容的 [`Codec`][codec]。继续沿用前面的法术示例，将法术注册表注册为数据包注册表大致如下：
 
 ```java
 public static final ResourceKey<Registry<Spell>> SPELL_REGISTRY_KEY = ResourceKey.createRegistryKey(new ResourceLocation("yourmodid", "spells"));
 
-@SubscribeEvent // on the mod event bus
+@SubscribeEvent // 在模组事件总线上
 public static void registerDatapackRegistries(DataPackRegistryEvent.NewRegistry event) {
     event.dataPackRegistry(
-            // The registry key.
+            // 注册表键。
             SPELL_REGISTRY_KEY,
-            // The codec of the registry contents.
+            // 注册表内容的 codec。
             Spell.CODEC,
-            // The network codec of the registry contents. Often identical to the normal codec.
-            // May be a reduced variant of the normal codec that omits data that is not needed on the client.
-            // May be null. If null, registry entries will not be synced to the client at all.
-            // May be omitted, which is functionally identical to passing null (a method overload
-            // with two parameters is called that passes null to the normal three parameter method).
+            // 注册表内容的网络 codec。通常与普通 codec 相同。
+            // 可以是普通 codec 的缩减变体，省略客户端不需要的数据。
+            // 可以为 null。若为 null，注册表条目完全不会同步到客户端。
+            // 可以省略，这在功能上等价于传递 null（会调用一个带两个参数的方法重载，
+            // 并将 null 传递给普通的三参数方法）。
             Spell.CODEC
     );
 }
 ```
 
-### Data Generation for Datapack Registries
+### 数据包注册表的数据生成 {#data-generation-for-datapack-registries}
 
-Since writing all the JSON files by hand is both tedious and error-prone, NeoForge provides a [data provider][datagenindex] to generate the JSON files for you. This works for both built-in and your own datapack registries.
+由于手写所有 JSON 文件既繁琐又容易出错，NeoForge 提供了一个[数据提供器][datagenindex]来为你生成 JSON 文件。这既适用于内置数据包注册表，也适用于你自己的数据包注册表。
 
-First, we create a `RegistrySetBuilder` and add our entries to it (one `RegistrySetBuilder` can hold entries for multiple registries):
+首先，我们创建一个 `RegistrySetBuilder` 并向其中添加条目（一个 `RegistrySetBuilder` 可以保存多个注册表的条目）：
 
 ```java
 new RegistrySetBuilder()
     .add(Registries.CONFIGURED_FEATURE, bootstrap -> {
-    // Register configured features through the bootstrap context (see below)
+    // 通过 bootstrap 上下文注册配置特性（见下文）
     })
     .add(Registries.PLACED_FEATURE, bootstrap -> {
-    // Register placed features through the bootstrap context (see below)
+    // 通过 bootstrap 上下文注册放置特性（见下文）
     });
 ```
 
-The `bootstrap` lambda parameter is what we actually use to register our objects. It has the type `BootstrapContext`. To register an object, we call `#register` on it, like so:
+`bootstrap` lambda 参数才是我们实际用于注册对象的内容。它的类型是 `BootstrapContext`。要注册对象，我们调用它的 `#register`，如下所示：
 
 ```java
-// The resource key of our object.
+// 我们对象的资源键。
 public static final ResourceKey<ConfiguredFeature<?, ?>> EXAMPLE_CONFIGURED_FEATURE = ResourceKey.create(
     Registries.CONFIGURED_FEATURE,
     new ResourceLocation(MOD_ID, "example_configured_feature")
@@ -247,9 +247,9 @@ public static final ResourceKey<ConfiguredFeature<?, ?>> EXAMPLE_CONFIGURED_FEAT
 new RegistrySetBuilder()
     .add(Registries.CONFIGURED_FEATURE, bootstrap -> {
         bootstrap.register(
-            // The resource key of our configured feature.
+            // 我们的配置特性的资源键。
             EXAMPLE_CONFIGURED_FEATURE,
-            // The actual configured feature.
+            // 实际的配置特性。
             new ConfiguredFeature<>(Feature.ORE, new OreConfiguration(...))
         );
     })
@@ -258,7 +258,7 @@ new RegistrySetBuilder()
     });
 ```
 
-The `BootstrapContext` can also be used to lookup entries from another registry if needed:
+如果需要，`BootstrapContext` 也可用于从另一个注册表中查找条目：
 
 ```java
 public static final ResourceKey<ConfiguredFeature<?, ?>> EXAMPLE_CONFIGURED_FEATURE = ResourceKey.create(
@@ -277,27 +277,27 @@ new RegistrySetBuilder()
     .add(Registries.PLACED_FEATURE, bootstrap -> {
         HolderGetter<ConfiguredFeature<?, ?>> otherRegistry = bootstrap.lookup(Registries.CONFIGURED_FEATURE);
         bootstrap.register(EXAMPLE_PLACED_FEATURE, new PlacedFeature(
-            otherRegistry.getOrThrow(EXAMPLE_CONFIGURED_FEATURE), // Get the configured feature
-            List.of() // No-op when placement happens - replace with whatever your placement parameters are
+            otherRegistry.getOrThrow(EXAMPLE_CONFIGURED_FEATURE), // 获取配置特性
+            List.of() // 放置发生时无操作 - 替换为你自己的放置参数
         ));
     });
 ```
 
-Finally, we use our `RegistrySetBuilder` in an actual data provider, and register that data provider to the event:
+最后，我们在实际的数据提供器中使用 `RegistrySetBuilder`，并将该数据提供器注册到事件：
 
 ```java
-@SubscribeEvent // on the mod event bus
+@SubscribeEvent // 在模组事件总线上
 public static void onGatherData(GatherDataEvent event) {
     event.getGenerator().addProvider(
-        // Only run datapack generation when server data is being generated
+        // 只在生成服务端数据时运行数据包生成
         event.includeServer(),
-        // Create the provider
+        // 创建 provider
         output -> new DatapackBuiltinEntriesProvider(
             output,
             event.getLookupProvider(),
-            // Our registry set builder to generate the data from.
+            // 用于生成数据的注册表集合构建器。
             new RegistrySetBuilder().add(...),
-            // A set of mod ids we are generating. Usually only your own mod id.
+            // 我们正在为其生成数据的模组 id 集合。通常只有你自己的模组 id。
             Set.of("yourmodid")
         )
     );

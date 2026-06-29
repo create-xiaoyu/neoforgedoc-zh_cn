@@ -1,50 +1,50 @@
-# Loot Functions
+# 战利品函数
 
-Loot functions can be used to modify the result of a [loot entry][entry], or the multiple results of a [loot pool][pool] or [loot table][table]. In both cases, a list of functions is defined, which is run in order. During datagen, loot functions can be applied to `LootPoolSingletonContainer.Builder<?>`s, `LootPool.Builder`s and `LootTable.Builder`s by calling `#apply`. This article will outline the available loot functions. To create your own loot functions, see [Custom Loot Functions][custom].
+战利品函数可用于修改[战利品条目][entry]的结果，或[战利品池][pool]、[战利品表][table]的多个结果。两种情况下都会定义一个函数列表，并按顺序运行。在 datagen 期间，可以通过调用 `#apply`，把战利品函数应用到 `LootPoolSingletonContainer.Builder<?>`、`LootPool.Builder` 和 `LootTable.Builder`。本文将概述可用的战利品函数。若要创建自己的战利品函数，请参阅[自定义战利品函数][custom]。
 
 :::note
-Loot functions cannot be applied to composite loot entries (subclasses of `CompositeEntryBase` and their associated builder classes). They must be added to each singleton entry manually.
+战利品函数不能应用到复合战利品条目（`CompositeEntryBase` 的子类及其关联 builder 类）。它们必须手动添加到每个 singleton 条目。
 :::
 
-All vanilla loot functions except `minecraft:sequence` can specify [loot conditions][conditions] in a `conditions` block. If one of these conditions fails, the function will not be applied. On the code side, this is controlled by the `LootItemConditionalFunction`, which all loot functions except for `SequenceFunction` extend.
+除 `minecraft:sequence` 外，所有原版战利品函数都可以在 `conditions` 块中指定[战利品条件][conditions]。如果其中一个条件失败，函数不会被应用。在代码侧，这由 `LootItemConditionalFunction` 控制，除 `SequenceFunction` 外的所有战利品函数都扩展它。
 
 ## `minecraft:set_item`
 
-Sets a different item to use in the result item stack.
+设置结果物品堆叠中要使用的不同物品。
 
 ```json5
 {
     "function": "minecraft:set_item",
-    // The item to use.
+    // 要使用的物品。
     "item": "minecraft:dirt"
 }
 ```
 
-It is currently not possible to create this function during datagen.
+目前无法在 datagen 期间创建此函数。
 
 ## `minecraft:set_count`
 
-Sets an item count to use in the result item stack. Uses a [number provider][numberprovider].
+设置结果物品堆叠中要使用的物品数量。使用[数值提供器][numberprovider]。
 
 ```json5
 {
     "function": "minecraft:set_count",
-    // The count to use.
+    // 要使用的数量。
     "count": {
         "type": "minecraft:uniform",
         "min": 1,
         "max": 3
     },
-    // Whether to add to the existing value instead of setting it. Optional, defaults to false.
+    // 是否添加到现有值，而不是设置它。可选，默认为 false。
     "add": true
 }
 ```
 
-During datagen, call `SetItemCountFunction#setCount` with the desired number provider and optionally an `add` boolean to construct a builder for this function.
+在 datagen 期间，调用 `SetItemCountFunction#setCount` 并传入所需数值提供器以及可选 `add` boolean，为此函数构造 builder。
 
 ## `minecraft:explosion_decay`
 
-Applies an explosion decay. The item has a chance of 1 / `explosion_radius` to "survive". This is run multiple times depending on the count. Requires the `minecraft:explosion_radius` loot parameter, no modification is performed if that parameter is absent.
+应用爆炸衰减。物品有 1 / `explosion_radius` 的概率“幸存”。它会根据数量运行多次。需要 `minecraft:explosion_radius` 战利品参数；如果该参数缺失，则不执行修改。
 
 ```json5
 {
@@ -52,27 +52,27 @@ Applies an explosion decay. The item has a chance of 1 / `explosion_radius` to "
 }
 ```
 
-During datagen, call `ApplyExplosionDecay#explosionDecay` to construct a builder for this function.
+在 datagen 期间，调用 `ApplyExplosionDecay#explosionDecay` 为此函数构造 builder。
 
 ## `minecraft:limit_count`
 
-Clamps the count of the item stack between a given `IntRange`.
+把物品堆叠数量钳制在给定 `IntRange` 之间。
 
 ```json5
 {
     "function": "minecraft:limit_count",
-    // The limit to use. Can have a min, a max, or both.
+    // 要使用的限制。可以有 min、max，或两者都有。
     "limit": {
         "max": 32
     }
 }
 ```
 
-During datagen, call `LimitCount#limitCount` with the desired `IntRange` to construct a builder for this function.
+在 datagen 期间，调用 `LimitCount#limitCount` 并传入所需 `IntRange`，为此函数构造 builder。
 
 ## `minecraft:set_custom_data`
 
-Sets custom NBT data on the item stack.
+在物品堆叠上设置自定义 NBT 数据。
 
 ```json5
 {
@@ -83,51 +83,51 @@ Sets custom NBT data on the item stack.
 }
 ```
 
-During datagen, call `SetCustomDataFunction#setCustomData` with the desired [`CompoundTag`][nbt] to construct a builder for this function.
+在 datagen 期间，调用 `SetCustomDataFunction#setCustomData` 并传入所需 [`CompoundTag`][nbt]，为此函数构造 builder。
 
 :::warning
-This function should generally be considered deprecated. Use `minecraft:set_components` instead.
+通常应认为此函数已弃用。请改用 `minecraft:set_components`。
 :::
 
 ## `minecraft:copy_custom_data`
 
-Copies custom NBT data from a block entity or entity source to the item stack. Use of this is discouraged for block entities, use `minecraft:copy_components` or `minecraft:set_contents` instead. For entities, this requires setting the [entity target][entitytarget]. Requires the loot parameter corresponding to the specified source (entity target or block entity), no modification is performed if that parameter is absent.
+把自定义 NBT 数据从方块实体或实体来源复制到物品堆叠。不建议对方块实体使用它，请改用 `minecraft:copy_components` 或 `minecraft:set_contents`。对于实体，需要设置[实体目标][entitytarget]。需要与指定来源（实体目标或方块实体）对应的战利品参数；如果该参数缺失，则不执行修改。
 
 ```json5
 {
     "function": "minecraft:copy_custom_data",
-    // The source to use. Valid values are either an entity target, "block_entity" to use the loot context's
-    // block entity parameter, or be "storage" for command storage. If this is "storage", it can instead be a
-    // JSON object that additionally specify the command storage path to be used.
+    // 要使用的来源。有效值可以是实体目标、"block_entity"（使用战利品上下文的
+    // 方块实体参数），或 "storage"（用于命令存储）。如果是 "storage"，也可以是一个
+    // JSON 对象，额外指定要使用的命令存储路径。
     "source": "this",
-    // Example for using "storage".
+    // 使用 "storage" 的示例。
     "source": {
         "type": "storage",
         "source": "examplepath"
     },
-    // The copy operation(s).
+    // 复制操作。
     "ops": [
         {
-            // The source and target paths. In this example, we copy from "src" in the source to "dest" in the target.
+            // 来源和目标路径。在此示例中，我们从来源中的 "src" 复制到目标中的 "dest"。
             "source": "src",
             "target": "dest",
-            // A merging strategy. Valid values are "replace", "append", and "merge".
+            // 合并策略。有效值为 "replace"、"append" 和 "merge"。
             "op": "merge"
         }
     ]
 }
 ```
 
-During datagen, call `CopyCustomDataFunction#copyData` with the associated `NbtProvider` to get the builder. Then call `Builder#copy` with the desired source and target values, as well as a merging strategy (optional, defaults to `replace`), to construct a builder for this function.
+在 datagen 期间，调用 `CopyCustomDataFunction#copyData` 并传入关联的 `NbtProvider` 以获取 builder。然后，在 builder 上调用 `Builder#copy`，传入所需来源和目标值，以及合并策略（可选，默认为 `replace`），为此函数构造 builder。
 
 ## `minecraft:set_components`
 
-Sets [data component][datacomponent] values on the item stack. Most vanilla use cases have specialized functions that are explained below.
+在物品堆叠上设置[数据组件][datacomponent]值。大多数原版用例都有专门函数，下文会解释。
 
 ```json5
 {
     "function": "minecraft:set_components",
-    // Any component can be used. In this example, we set the dyed color of the item to red.
+    // 可以使用任何组件。在此示例中，我们把物品染色设为红色。
     "components": {
         "dyed_color": {
             "rgb": 16711680
@@ -136,57 +136,57 @@ Sets [data component][datacomponent] values on the item stack. Most vanilla use 
 }
 ```
 
-During datagen, call `SetComponentsFunction#setComponent` with the desired data component and value to construct a builder for this function.
+在 datagen 期间，调用 `SetComponentsFunction#setComponent` 并传入所需数据组件和值，为此函数构造 builder。
 
 ## `minecraft:copy_components`
 
-Copies [data component][datacomponent] values from a block entity to the item stack. Requires one of the loot parameters from `LootContext.BlockEntityTarget`, `LootContext.EntityTarget`, or `LootContext.ItemStackTarget`.
+把[数据组件][datacomponent]值从方块实体复制到物品堆叠。需要来自 `LootContext.BlockEntityTarget`、`LootContext.EntityTarget` 或 `LootContext.ItemStackTarget` 的某个战利品参数。
 
 ```json5
 {
     "function": "minecraft:copy_components",
-    // One of the loot params specified in the context
-    // For entities: 'this', 'attacker', 'direct_attacker', 'attacking_player', 'target_entity', 'interacting_entity'
-    // For block entities: 'block_entity'
-    // For item stacks: 'tool'
+    // 上下文中指定的某个战利品参数
+    // 对实体：'this'、'attacker'、'direct_attacker'、'attacking_player'、'target_entity'、'interacting_entity'
+    // 对方块实体：'block_entity'
+    // 对物品堆叠：'tool'
     "source": "block_entity",
-    // By default, all components are copied. The "exclude" list allows excluding certain components, and the
-    // "include" list allows explicitly re-including components. Both fields are optional.
+    // 默认情况下，会复制所有组件。"exclude" 列表允许排除某些组件，
+    // "include" 列表允许显式重新包含组件。两个字段都是可选的。
     "exclude": [],
     "include": []
 }
 ```
 
-During datagen, call `CopyComponentsFunction#copyComponentsFromBlockEntity` for a block entity source or `copyComponentsFromEntity` for an entity source to construct a builder for this function. You can alternatively use `CopyComponentsFunction.ItemStackSource`, provided you [widen the access][at] of the builder constructor.
+在 datagen 期间，对方块实体来源调用 `CopyComponentsFunction#copyComponentsFromBlockEntity`，或对实体来源调用 `copyComponentsFromEntity`，为此函数构造 builder。你也可以使用 `CopyComponentsFunction.ItemStackSource`，前提是[拓宽 builder 构造函数的访问权限][at]。
 
 ## `minecraft:copy_state`
 
-Copies block state properties into the item stack's `block_state` [data component][datacomponent], used when trying to place a block. The block state properties to copy must be explicitly specified. Requires the `minecraft:block_state` loot parameter, no modification is performed if that parameter is absent.
+把方块状态属性复制到物品堆叠的 `block_state` [数据组件][datacomponent]中，在尝试放置方块时使用。必须显式指定要复制的方块状态属性。需要 `minecraft:block_state` 战利品参数；如果该参数缺失，则不执行修改。
 
 ```json5
 {
     "function": "minecraft:copy_state",
-    // The expected block. If this does not match the block that is actually broken, the function does not run.
+    // 期望的方块。如果它与实际被破坏的方块不匹配，则函数不运行。
     "block": "minecraft:oak_slab",
-    // The block state properties to save.
+    // 要保存的方块状态属性。
     "properties": {
         "type": "top"
     }
 }
 ```
 
-During datagen, call `CopyBlockState#copyState` with the block to construct a builder for this condition. The desired block state property values can then be set on the builder using `#copy`.
+在 datagen 期间，调用 `CopyBlockState#copyState` 并传入方块，为此条件构造 builder。随后可使用 `#copy` 在 builder 上设置所需方块状态属性值。
 
 ## `minecraft:set_contents`
 
-Sets contents of the item stack.
+设置物品堆叠的内容。
 
 ```json5
 {
     "function": "minecraft:set_contents",
-    // The contents component to use. Valid values are "container", "bundle_contents" and "charged_projectiles".
+    // 要使用的 contents 组件。有效值为 "container"、"bundle_contents" 和 "charged_projectiles"。
     "component": "container",
-    // A list of loot entries to add to the contents.
+    // 要添加到内容中的战利品条目列表。
     "entries": [
         {
             "type": "minecraft:empty",
@@ -200,77 +200,77 @@ Sets contents of the item stack.
 }
 ```
 
-During datagen, call `SetContainerContents#setContents` with the desired contents component to construct a builder for this function. Then, call `#withEntry` on the builder to add entries.
+在 datagen 期间，调用 `SetContainerContents#setContents` 并传入所需 contents 组件，为此函数构造 builder。然后，在 builder 上调用 `#withEntry` 添加条目。
 
 ## `minecraft:modify_contents`
 
-Applies a function to the contents of the item stack.
+向物品堆叠的内容应用函数。
 
 ```json5
 {
     "function": "minecraft:modify_contents",
-    // The contents component to use. Valid values are "container", "bundle_contents" and "charged_projectiles".
+    // 要使用的 contents 组件。有效值为 "container"、"bundle_contents" 和 "charged_projectiles"。
     "component": "container",
-    // The function to use.
+    // 要使用的函数。
     "modifier": "apply_explosion_decay"
 }
 ```
 
-It is currently not possible to create this function during datagen.
+目前无法在 datagen 期间创建此函数。
 
 ## `minecraft:set_loot_table`
 
-Sets a container loot table on the result item stack. Intended for chests and other loot containers that retain this property when placed down.
+在结果物品堆叠上设置容器战利品表。用于箱子和其他战利品容器，它们放置后会保留此属性。
 
 ```json5
 {
     "function": "minecraft:set_loot_table",
-    // The id of the loot table to use.
+    // 要使用的战利品表 id。
     "name": "minecraft:entities/enderman",
-    // The id of the block entity type of the target block entity.
+    // 目标方块实体的方块实体类型 id。
     "type": "minecraft:chest",
-    // The random seed for generating loot tables. Optional, defaults to 0.
+    // 生成战利品表的随机 seed。可选，默认为 0。
     "seed": 42
 }
 ```
 
-During datagen, call `SetContainerLootTable#withLootTable` with the desired block entity type, loot table resource key and optionally a seed to construct a builder for this function.
+在 datagen 期间，调用 `SetContainerLootTable#withLootTable` 并传入所需方块实体类型、战利品表资源键和可选 seed，为此函数构造 builder。
 
 ## `minecraft:set_name`
 
-Sets a name for the result item stack. The name can be a [`Component`][component] instead of a literal string. It can also be resolved from an [entity target][entitytarget]. Requires the corresponding entity loot parameter if applicable, no modification is performed if that parameter is absent.
+设置结果物品堆叠的名称。名称可以是 [`Component`][component]，而不是字面字符串。它也可以从[实体目标][entitytarget]解析。如果适用，需要对应的实体战利品参数；如果该参数缺失，则不执行修改。
 
 ```json5
 {
     "function": "minecraft:set_name",
     "name": "Funny Item",
-    // The entity target to use.
+    // 要使用的实体目标。
     "entity": "this",
-    // Whether to set the custom name ("custom_name") or the item name ("item_name") itself.
-    // Custom name are displayed in italics and can be changed in an anvil, while item names cannot.
+    // 是设置自定义名称（"custom_name"）还是物品名称（"item_name"）本身。
+    // 自定义名称会以斜体显示，并可在铁砧中更改，而物品名称不能。
     "target": "custom_name"
 }
 ```
 
-During datagen, call `SetNameFunction#setName` with the desired name component, the desired name target and optionally an entity target to construct a builder for this function.
+在 datagen 期间，调用 `SetNameFunction#setName` 并传入所需名称 component、所需名称目标和可选实体目标，为此函数构造 builder。
 
 ## `minecraft:copy_name`
 
-Copies an [entity target][entitytarget]'s or block entity's name into the result item stack. Requires the loot parameter corresponding to the specified source (entity target or block entity), no modification is performed if that parameter is absent.
+把[实体目标][entitytarget]或方块实体的名称复制到结果物品堆叠。需要与指定来源（实体目标或方块实体）对应的战利品参数；如果该参数缺失，则不执行修改。
 
 ```json5
 {
     "function": "minecraft:copy_name",
-    // The entity target, or "block_entity" if a block entity's name should be copied.
+    // 实体目标；如果应复制方块实体名称，则为 "block_entity"。
     "source": "this"
 }
 ```
 
-During datagen, call `CopyNameFunction#copyName` with the desired context param for a `LootContext.BlockEntityTarget` or `LootContext.EntityTarget` to construct a builder for this function.
+在 datagen 期间，调用 `CopyNameFunction#copyName` 并传入 `LootContext.BlockEntityTarget` 或 `LootContext.EntityTarget` 的所需上下文参数，为此函数构造 builder。
 
 ## `minecraft:set_lore`
 
-Sets lore (tooltip lines) for the result item stack. The lines can be [`Component`][component]s instead of literal strings. It can also be resolved from an [entity target][entitytarget]. Requires the corresponding entity loot parameter if applicable, no modification is performed if that parameter is absent.
+设置结果物品堆叠的 lore（tooltip 行）。这些行可以是 [`Component`][component]，而不是字面字符串。它也可以从[实体目标][entitytarget]解析。如果适用，需要对应的实体战利品参数；如果该参数缺失，则不执行修改。
 
 ```json5
 {
@@ -279,35 +279,35 @@ Sets lore (tooltip lines) for the result item stack. The lines can be [`Componen
         "Funny Lore",
         "Funny Lore 2"
     ],
-    // The merging mode used. Valid values are:
-    // - "append": Appends the entries to any existing lore entries.
-    // - "insert": Inserts the entries at a certain position. The position is denoted as an additional field
-    //   named "offset". "offset" is optional and defaults to 0.
-    // - "replace_all": Removes all previous entries and then appends the entries.
-    // - "replace_section": Removes a section of entries and then adds the entries at that position.
-    //   The section removed is denoted through the "offset" and optional "size" fields.
-    //   If "size" is omitted, the amount of lines in "lore" is used.
+    // 使用的合并模式。有效值为：
+    // - "append"：把条目追加到任何现有 lore 条目之后。
+    // - "insert"：在某个位置插入条目。该位置由名为 "offset" 的额外字段表示。
+    //   "offset" 是可选的，默认为 0。
+    // - "replace_all"：移除所有先前条目，然后追加这些条目。
+    // - "replace_section"：移除一段条目，然后在该位置添加这些条目。
+    //   被移除的区段通过 "offset" 和可选 "size" 字段表示。
+    //   如果省略 "size"，则使用 "lore" 中的行数。
     "mode": {
         "type": "insert",
         "offset": 0
     },
-    // The entity target to use.
+    // 要使用的实体目标。
     "entity": "this"
 }
 ```
 
-During datagen, call `SetLoreFunction#setLore` to construct a builder for this function. Then, call `#addLine`, `#setMode` and `#setResolutionContext` as needed on the builder.
+在 datagen 期间，调用 `SetLoreFunction#setLore` 为此函数构造 builder。然后，按需在 builder 上调用 `#addLine`、`#setMode` 和 `#setResolutionContext`。
 
 ## `minecraft:toggle_tooltips`
 
-Enables or disables certain component tooltips.
+启用或禁用某些组件 tooltip。
 
 ```json5
 {
     "function": "minecraft:toggle_tooltips",
     "toggles": {
-        // All values are optional. If omitted, these values will use pre-existing values on the stack.
-        // The pre-existing values are generally true, unless they have already been modified by another function.
+        // 所有值都是可选的。如果省略，这些值会使用堆叠上预先存在的值。
+        // 预先存在的值通常为 true，除非它们已经被另一个函数修改。
         "minecraft:attribute_modifiers": false,
         "minecraft:can_break": false,
         "minecraft:can_place_on": false,
@@ -321,58 +321,62 @@ Enables or disables certain component tooltips.
 }
 ```
 
-It is currently not possible to create this function during datagen.
+目前无法在 datagen 期间创建此函数。
 
 ## `minecraft:enchant_with_levels`
 
-Randomly enchants the item stack with a given amount of levels. Uses a [number provider][numberprovider].
+用给定等级数量随机附魔物品堆叠。使用[数值提供器][numberprovider]。
 
 ```json5
     {
     "function": "minecraft:enchant_with_levels",
-    // The amount of levels to use.
+    // 要使用的等级数量。
     "levels": {
         "type": "minecraft:uniform",
         "min": 10,
         "max": 30
     },
-    // A list of possible enchantments. Optional, defaults to all applicable enchantments for the item.
-    "options": [
-        "minecraft:sharpness",
-        "minecraft:fire_aspect"
-    ]
-}
-```
-
-During datagen, call `EnchantWithLevelsFunction#enchantWithLevels` with the desired number provider to construct a builder for this function. Then, if desired, set a list of enchantments on the builder using `#fromOptions`.
-
-## `minecraft:enchant_randomly`
-
-Enchants the item with one random enchantment.
-
-```json5
-{
-    "function": "minecraft:enchant_randomly",
-    // A list of possible enchantments. Optional, defaults to all enchantments.
+    // 可能的附魔列表。可选，默认为该物品所有适用附魔。
     "options": [
         "minecraft:sharpness",
         "minecraft:fire_aspect"
     ],
-    // Whether to only allow compatible enchantments, or any enchantments. Optional, defaults to true.
-    "only_compatible": true
+    // 是否允许此函数在成功时应用额外交易成本。
+    "include_additional_cost_component": true
 }
 ```
 
-During datagen, call `EnchantRandomlyFunction#randomEnchantment` or `EnchantRandomlyFunction#randomApplicableEnchantment` to construct a builder for this function. Then, if desired, call `#withEnchantment` or `#withOneOf` on the builder.
+在 datagen 期间，调用 `EnchantWithLevelsFunction#enchantWithLevels` 并传入所需数值提供器，为此函数构造 builder。然后，如有需要，使用 `#fromOptions` 在 builder 上设置附魔列表。
+
+## `minecraft:enchant_randomly`
+
+用一个随机附魔附魔物品。
+
+```json5
+{
+    "function": "minecraft:enchant_randomly",
+    // 可能的附魔列表。可选，默认为所有附魔。
+    "options": [
+        "minecraft:sharpness",
+        "minecraft:fire_aspect"
+    ],
+    // 是否只允许兼容附魔，或允许任何附魔。可选，默认为 true。
+    "only_compatible": true,
+    // 是否允许此函数在成功时应用额外交易成本。
+    "include_additional_cost_component": true
+}
+```
+
+在 datagen 期间，调用 `EnchantRandomlyFunction#randomEnchantment` 或 `EnchantRandomlyFunction#randomApplicableEnchantment`，为此函数构造 builder。然后，如有需要，在 builder 上调用 `#withEnchantment`、`#withOneOf` 或 `#withOptions`。
 
 ## `minecraft:set_enchantments`
 
-Sets enchantments on the result item stack.
+在结果物品堆叠上设置附魔。
 
 ```json5
 {
     "function": "minecraft:set_enchantments",
-    // A map of enchantments to number providers.
+    // 附魔到数值提供器的映射。
     "enchantments": {
         "minecraft:fire_aspect": 2,
         "minecraft:sharpness": {
@@ -381,168 +385,202 @@ Sets enchantments on the result item stack.
         "max": 5,
         }
     },
-    // Whether to add enchantment levels to existing levels instead of overwriting them. Optional, defaults to false.
+    // 是否把附魔等级添加到现有等级，而不是覆盖它们。可选，默认为 false。
     "add": true
 }
 ```
 
-During datagen, call `new SetEnchantmentsFunction.Builder` with the `add` boolean value (optionally) to construct a builder for this function. Then, call `#withEnchantment` to add an enchantment to set.
+在 datagen 期间，调用 `new SetEnchantmentsFunction.Builder` 并传入 `add` boolean 值（可选），为此函数构造 builder。然后，调用 `#withEnchantment` 添加要设置的附魔。
 
 ## `minecraft:enchanted_count_increase`
 
-Increases the item stack count based on the enchantment value. Uses a [number provider][numberprovider]. Requires the `minecraft:attacking_entity` loot parameter, no modification is performed if that parameter is absent.
+基于附魔值增加物品堆叠数量。使用[数值提供器][numberprovider]。需要 `minecraft:attacking_entity` 战利品参数；如果该参数缺失，则不执行修改。
 
 ```json5
 {
     "function": "minecraft:enchanted_count_increase",
-    // The enchantment to use.
+    // 要使用的附魔。
     "enchantment": "minecraft:fortune",
-    // The increase count per level. The number provider is rolled once per function, not once per level.
+    // 每级增加数量。数值提供器每个函数抽取一次，而不是每级抽取一次。
     "count": {
         "type": "minecraft:uniform",
         "min": 1,
         "max": 3
     },
-    // The stack size limit, which will not be exceeded no matter the enchantment level. Optional.
+    // 堆叠大小限制，无论附魔等级如何都不会超过它。可选。
     "limit": 5
 }
 ```
 
-During datagen, call `EnchantedCountIncreaseFunction#lootingMultiplier` with the desired number provider to construct a builder for this function. Optionally, call `#setLimit` on the builder afterwards.
+在 datagen 期间，调用 `EnchantedCountIncreaseFunction#lootingMultiplier` 并传入所需数值提供器，为此函数构造 builder。可选地，之后在 builder 上调用 `#setLimit`。
 
 ## `minecraft:apply_bonus`
 
-Applies an increase to the item stack count based on the enchantment value and various formulas. Requires the `minecraft:tool` loot parameter, no modification is performed if that parameter is absent.
+基于附魔值和各种公式对物品堆叠数量应用增加。需要 `minecraft:tool` 战利品参数；如果该参数缺失，则不执行修改。
 
 ```json5
 {
     "function": "minecraft:apply_bonus",
-    // The enchantment value to query.
+    // 要查询的附魔值。
     "enchantment": "minecraft:fortune",
-    // The formula to use. Valid values are:
-    // - "minecraft:binomial_with_bonus_count": Applies a bonus based on a binomial distribution with
-    //   n = enchantment level + extra and p = probability.
-    // - "minecraft:ore_drops": Applies a bonus based on a special formula for ore drops, including randomness.
-    // - "minecraft:uniform_bonus_count": Adds a bonus based on the enchantment level scaled by a constant multiplier.
+    // 要使用的公式。有效值为：
+    // - "minecraft:binomial_with_bonus_count"：基于二项分布应用 bonus，
+    //   其中 n = 附魔等级 + extra，p = probability。
+    // - "minecraft:ore_drops"：基于矿石掉落的特殊公式应用 bonus，包括随机性。
+    // - "minecraft:uniform_bonus_count"：基于按常量乘数缩放的附魔等级添加 bonus。
     "formula": "ore_drops",
-    // The parameter values, depending on the formula.
-    // If the formula is "minecraft:binomial_with_bonus_count", requires "extra" and "probability".
-    // If the formula is "minecraft:ore_drops", requires no parameters.
-    // If the formula is "minecraft:uniform_bonus_count", requires "bonusMultiplier".
+    // 参数值，取决于公式。
+    // 如果公式是 "minecraft:binomial_with_bonus_count"，需要 "extra" 和 "probability"。
+    // 如果公式是 "minecraft:ore_drops"，不需要参数。
+    // 如果公式是 "minecraft:uniform_bonus_count"，需要 "bonusMultiplier"。
     "parameters": {}
 }
 ```
 
-During datagen, call `ApplyBonusCount#addBonusBinomialDistributionCount`, `ApplyBonusCount#addOreBonusCount` or `ApplyBonusCount#addUniformBonusCount` with the enchantment and other required parameters (depending on the formula) to construct a builder for this function.
+在 datagen 期间，根据公式调用 `ApplyBonusCount#addBonusBinomialDistributionCount`、`ApplyBonusCount#addOreBonusCount` 或 `ApplyBonusCount#addUniformBonusCount`，并传入附魔及其他必需参数，为此函数构造 builder。
 
 ## `minecraft:furnace_smelt`
 
-Attempts to smelt the item as if it were in a furnace, returning the unmodified item stack if it could not be smelted.
+尝试像在熔炉中一样烧炼物品；如果无法烧炼，则返回未修改的物品堆叠。
 
 ```json5
 {
-    "function": "minecraft:furnace_smelt"
+    "function": "minecraft:furnace_smelt",
+    // 为 true 时，会使用当前输入材料来决定
+    // 基础数量。否则，会输出一个结果。
+    "use_input_count": true
 }
 ```
 
-During datagen, call `SmeltItemFunction#smelted` to construct a builder for this function.
+在 datagen 期间，调用 `SmeltItemFunction#smelted` 为此函数构造 builder。
 
 ## `minecraft:set_damage`
 
-Sets a durability damage value on the result item stack. Uses a [number provider][numberprovider].
+在结果物品堆叠上设置耐久损伤值。使用[数值提供器][numberprovider]。
 
 ```json5
 {
     "function": "minecraft:set_damage",
-    // The damage to set.
+    // 要设置的损伤。
     "damage": {
         "type": "minecraft:uniform",
         "min": 10,
         "max": 300
     },
-    // Whether to add to the existing damage instead of setting it. Optional, defaults to false.
+    // 是否添加到现有损伤，而不是设置它。可选，默认为 false。
     "add": true
 }
 ```
 
-During datagen, call `SetItemDamageFunction#setDamage` with the desired number provider and optionally an `add` boolean to construct a builder for this function.
+在 datagen 期间，调用 `SetItemDamageFunction#setDamage` 并传入所需数值提供器以及可选 `add` boolean，为此函数构造 builder。
 
 ## `minecraft:set_attributes`
 
-Adds a list of [attribute modifiers][attributemodifier] to the result item stack.
+向结果物品堆叠添加一组[属性修改器][attributemodifier]。
 
 ```json5
 {
     "function": "minecraft:set_attributes",
-    // A list of attribute modifiers.
+    // 属性修改器列表。
     "modifiers": [
         {
-            // The resource location id of the modifier. Should be prefixed by your mod id.
+            // 修改器的资源位置 id。应以你的 mod id 为前缀。
             "id": "examplemod:example_modifier",
-            // The id of the attribute the modifier is for.
+            // 此修改器对应的属性 id。
             "attribute": "minecraft:attack_damage",
-            // The attribute modifier operation.
-            // Valid values are "add_value", "add_multiplied_base" and "add_multiplied_total". 
+            // 属性修改器操作。
+            // 有效值为 "add_value"、"add_multiplied_base" 和 "add_multiplied_total"。
             "operation": "add_value",
-            // The amount of the modifier. This can also be a number provider.
+            // 修改器数量。它也可以是数值提供器。
             "amount": 5,
-            // The slot(s) the modifier applies for. Valid values are "any" (any inventory slot),
-            // "mainhand", "offhand", "hand", (mainhand/offhand/both hands),
-            // "feet", "legs", "chest", "head", "armor" (boots/leggings/chestplates/helmets/any armor slots)
-            // and "body" (horse armor and similar slots).
+            // 修改器应用到的槽位。有效值为 "any"（任意物品栏槽位）、
+            // "mainhand"、"offhand"、"hand"（主手/副手/双手）、
+            // "feet"、"legs"、"chest"、"head"、"armor"（靴子/护腿/胸甲/头盔/任意盔甲槽位）
+            // 和 "body"（马铠和类似槽位）。
             "slot": "armor"
         }
     ],
-    // Whether to replace the existing values instead of adding to them. Optional, defaults to true.
+    // 是否替换现有值，而不是添加到它们。可选，默认为 true。
     "replace": false
 }
 ```
 
-During datagen, call `SetAttributesFunction#setAttributes` to construct a builder for this function. Then, add modifiers using `#withModifier` on the builder. Use `SetAttributesFunction#modifier` to get a modifier.
+在 datagen 期间，调用 `SetAttributesFunction#setAttributes` 为此函数构造 builder。然后，使用 builder 上的 `#withModifier` 添加修改器。使用 `SetAttributesFunction#modifier` 获取修改器。
 
 ## `minecraft:set_potion`
 
-Sets a potion on the result item stack.
+在结果物品堆叠上设置药水。
 
 ```json5
 {
     "function": "minecraft:set_potion",
-    // The id of the potion.
+    // 药水 id。
     "id": "minecraft:strength"
 }
 ```
 
-During datagen, call `SetPotionFunction#setPotion` with the desired potion to construct a builder for this function.
+在 datagen 期间，调用 `SetPotionFunction#setPotion` 并传入所需药水，为此函数构造 builder。
+
+## `minecraft:set_random_dyes`
+
+向结果物品堆叠应用随机数量的染料，并把结果颜色存储在 `DataComponents#DYED_COLOR` 中。
+
+```json5
+{
+    "function": "minecraft:set_random_dyes",
+    // 要应用到结果上的染料数量数值提供器。
+    "number_of_dyes": 3
+}
+```
+
+在 datagen 期间，调用 `SetRandomDyesFunction#withCount` 并传入染料数量，为此函数构造 builder。
+
+## `minecraft:set_random_potion`
+
+从结果物品堆叠上可用的选项中设置随机药水。如果没有可用选项，则选择任意已注册药水。
+
+```json5
+{
+    "function": "minecraft:set_random_potion",
+    // 可选择的药水。
+    // 可以是药水 id，例如 "minecraft:strength"；
+    // 也可以是药水 id 列表，例如 ["minecraft:strength", "minecraft:night_vision", ...]；
+    // 或药水标签，例如 "#minecraft:tradeable"。
+    "options": "minecraft:strength"
+}
+```
+
+在 datagen 期间，调用 `SetRandomPotionFunction#fromTagKey` 并传入可选的药水 `HolderSet`，为此函数构造 builder。
 
 ## `minecraft:set_stew_effect`
 
-Sets a list of stew effects on the result item stack.
+在结果物品堆叠上设置炖菜效果列表。
 
 ```json5
 {
     "function": "minecraft:set_stew_effect",
-    // The effects to set.
+    // 要设置的效果。
     "effects": [
         {
-        // The effect id.
+        // 效果 id。
         "type": "minecraft:fire_resistance",
-        // The effect duration, in ticks. This can also be a number provider.
+        // 效果持续时间，单位为 tick。它也可以是数值提供器。
         "duration": 100
         }
     ]
 }
 ```
 
-During datagen, call `SetStewEffectFunction#stewEffect` to construct a builder for this function. Then, call `#withModifier` on the builder.
+在 datagen 期间，调用 `SetStewEffectFunction#stewEffect` 为此函数构造 builder。然后，在 builder 上调用 `#withModifier`。
 
 ## `minecraft:set_ominous_bottle_amplifier`
 
-Sets an ominous bottle amplifier on the result item stack. Uses a [number provider][numberprovider].
+在结果物品堆叠上设置不祥之瓶 amplifier。使用[数值提供器][numberprovider]。
 
 ```json5
 {
     "function": "minecraft:set_ominous_bottle_amplifier",
-    // The amplifier to use.
+    // 要使用的 amplifier。
     "amplifier": {
         "type": "minecraft:uniform",
         "min": 1,
@@ -551,186 +589,189 @@ Sets an ominous bottle amplifier on the result item stack. Uses a [number provid
 }
 ```
 
-During datagen, call `SetOminousBottleAmplifierFunction#setAmplifier` with the desired number provider to construct a builder for this function.
+在 datagen 期间，调用 `SetOminousBottleAmplifierFunction#setAmplifier` 并传入所需数值提供器，为此函数构造 builder。
 
 ## `minecraft:exploration_map`
 
-Transforms the result item stack into an exploration map if and only if it is a map. Requires the `minecraft:origin` loot parameter, no modification is performed if that parameter is absent.
+当且仅当结果物品堆叠是地图时，将其转换为探险家地图。需要 `minecraft:origin` 战利品参数；如果该参数缺失，则不执行修改。
 
 ```json5
 {
     "function": "minecraft:exploration_map",
-    // A structure tag, containing the structures an exploration map can lead to.
-    // Optional, defaults to "minecraft:on_treasure_maps", which only contains buried treasures by default.
+    // 结构标签，包含探险家地图可指向的结构。
+    // 可选，默认为 "minecraft:on_treasure_maps"，默认只包含埋藏的宝藏。
     "destination": "minecraft:eye_of_ender_located",
-    // The map decoration type to use. See the MapDecorationTypes class for available values.
-    // Optional, defaults to "minecraft:mansion".
+    // 要使用的地图装饰类型。可用值见 MapDecorationTypes 类。
+    // 可选，默认为 "minecraft:mansion"。
     "decoration": "minecraft:target_x",
-    // The zoom level to use. Optional, defaults to 2.
+    // 要使用的缩放等级。可选，默认为 2。
     "zoom": 4,
-    // The search radius to use. Optional, defaults to 50.
+    // 要使用的搜索半径。可选，默认为 50。
     "search_radius": 25,
-    // Whether existing chunks are skipped when searching for structures. Optional, defaults to true.
+    // 搜索结构时是否跳过已有区块。可选，默认为 true。
     "skip_existing_chunks": true
 }
 ```
 
-During datagen, call `ExplorationMapFunction#makeExplorationMap` to construct a builder for this function. Then, call the various setters on the builder if desired.
+在 datagen 期间，调用 `ExplorationMapFunction#makeExplorationMap` 为此函数构造 builder。然后，如有需要，在 builder 上调用各种 setter。
 
 ## `minecraft:fill_player_head`
 
-Sets the player head owner on the result item stack based on the given [entity target][entitytarget]. Requires the corresponding loot parameter, no modification is performed if that parameter is absent.
+基于给定[实体目标][entitytarget]设置结果物品堆叠上的玩家头颅所有者。需要对应战利品参数；如果该参数缺失，则不执行修改。
 
 ```json5
 {
     "function": "minecraft:fill_player_head",
-    // The entity target to use. If this doesn't resolve to a player, the stack is not modified.
+    // 要使用的实体目标。如果它没有解析为玩家，堆叠不会被修改。
     "entity": "this_entity"
 }
 ```
 
-During datagen, call `FillPlayerHead#fillPlayerHead` with the desired entity target to construct a builder for this function.
+在 datagen 期间，调用 `FillPlayerHead#fillPlayerHead` 并传入所需实体目标，为此函数构造 builder。
 
 ## `minecraft:set_banner_pattern`
 
-Sets banner patterns on the result item stack. This is for banners, not banner pattern items.
+在结果物品堆叠上设置旗帜图案。这用于旗帜，不用于旗帜图案物品。
 
 ```json5
 {
     "function": "minecraft:set_banner_patterns",
-    // A list of banner pattern layers.
+    // 旗帜图案层列表。
     "patterns": [
         {
-            // The id of the banner pattern to use.
+            // 要使用的旗帜图案 id。
             "pattern": "minecraft:globe",
-            // The dye color of the layer.
+            // 该层的染料颜色。
             "color": "light_blue"
         }
     ],
-    // Whether to append to the existing layers instead of replacing them.
+    // 是否追加到现有层，而不是替换它们。
     "append": true
 }
 ```
 
-During datagen, call `SetBannerPatternFunction#setBannerPattern` with the `append` boolean to construct a builder for this function. Then, call `#addPattern` to add patterns to the function.
+在 datagen 期间，调用 `SetBannerPatternFunction#setBannerPattern` 并传入 `append` boolean，为此函数构造 builder。然后，调用 `#addPattern` 向函数添加图案。
 
 ## `minecraft:set_instrument`
 
-Sets the instrument tag on the result item stack.
+在结果物品堆叠上设置乐器标签。
 
 ```json5
 {
     "function": "minecraft:set_instrument",
-    // The instrument tag to use.
-    "options": "minecraft:goat_horns"
+    // 要使用的乐器标签。
+    // 可以是乐器 id，例如 "minecraft:admire_goat_horn"；
+    // 也可以是乐器 id 列表，例如 ["minecraft:admire_goat_horn", "minecraft:seek_goat_horn", ...]；
+    // 或乐器标签，例如 "#minecraft:goat_horns"。
+    "options": "#minecraft:goat_horns"
 }
 ```
 
-During datagen, call `SetInstrumentFunction#setInstrumentOptions` with the desired instrument tag to construct a builder for this function.
+在 datagen 期间，调用 `SetInstrumentFunction#setInstrumentOptions` 并传入乐器的 `HolderSet`，为此函数构造 builder。
 
 ## `minecraft:set_fireworks`
 
 ```json5
 {
     "function": "minecraft:set_fireworks",
-    // The explosions to use. Optional, uses the existing data component value if absent.
+    // 要使用的爆炸。可选，缺失时使用现有数据组件值。
     "explosions": [
         {
-            // The firework explosion shape to use. Valid vanilla values are "small_ball", "large_ball",
-            // "star", "creeper" and "burst". Optional, defaults to "small_ball".
+            // 要使用的烟花爆炸形状。有效原版值为 "small_ball"、"large_ball"、
+            // "star"、"creeper" 和 "burst"。可选，默认为 "small_ball"。
             "shape": "star",
-            // The colors to use. Optional, defaults to an empty list.
+            // 要使用的颜色。可选，默认为空列表。
             "colors": [
                 16711680,
                 65280
             ],
-            // The fade colors to use. Optional, defaults to an empty list.
+            // 要使用的淡出颜色。可选，默认为空列表。
             "fade_colors": [
                 65280,
                 255
             ],
-            // Whether the explosion has a trail. Optional, defaults to false.
+            // 爆炸是否有轨迹。可选，默认为 false。
             "has_trail": true,
-            // Whether the explosion has a twinkle. Optional, defaults to false.
+            // 爆炸是否有闪烁。可选，默认为 false。
             "has_twinkle": true
         }
     ],
-    // The flight duration of the fireworks. Optional, uses the existing data component value if absent.
+    // 烟花飞行持续时间。可选，缺失时使用现有数据组件值。
     "flight_duration": 5
 }
 ```
 
-It is currently not possible to create this function during datagen.
+目前无法在 datagen 期间创建此函数。
 
 ## `minecraft:set_firework_explosion`
 
-Sets a firework explosion on the result item stack.
+在结果物品堆叠上设置烟花爆炸。
 
 ```json5
 {
     "function": "minecraft:set_firework_explosion",
-    // The firework explosion shape to use. Valid vanilla values are "small_ball", "large_ball",
-    // "star", "creeper" and "burst". Optional, defaults to "small_ball".
+    // 要使用的烟花爆炸形状。有效原版值为 "small_ball"、"large_ball"、
+    // "star"、"creeper" 和 "burst"。可选，默认为 "small_ball"。
     "shape": "star",
-    // The colors to use. Optional, defaults to an empty list.
+    // 要使用的颜色。可选，默认为空列表。
     "colors": [
         16711680,
         65280
     ],
-    // The fade colors to use. Optional, defaults to an empty list.
+    // 要使用的淡出颜色。可选，默认为空列表。
     "fade_colors": [
         65280,
         255
     ],
-    // Whether the explosion has a trail. Optional, defaults to false.
+    // 爆炸是否有轨迹。可选，默认为 false。
     "trail": true,
-    // Whether the explosion has a twinkle. Optional, defaults to false.
+    // 爆炸是否有闪烁。可选，默认为 false。
     "twinkle": true
 }
 ```
 
-It is currently not possible to create this function during datagen.
+目前无法在 datagen 期间创建此函数。
 
 ## `minecraft:set_book_cover`
 
-Sets a written book's non-page-specific content.
+设置成书的非页面特定内容。
 
 ```json5
 {
     "function": "minecraft:set_book_cover",
-    // The book title. Optional, if absent, the book title remains unchanged.
+    // 书标题。可选，如果缺失，书标题保持不变。
     "title": "Hello World!",
-    // The book author. Optional, if absent, the book author remains unchanged.
+    // 书作者。可选，如果缺失，书作者保持不变。
     "author": "Steve",
-    // The book generation, i.e. how often it has been copied. Clamped between 0 and 3.
-    // Optional, if absent, the book generation remains unchanged.
+    // 书的 generation，即它被复制了多少次。钳制在 0 到 3 之间。
+    // 可选，如果缺失，书 generation 保持不变。
     "generation": 2
 }
 ```
 
-During datagen, call `new SetBookCoverFunction` with the desired parameters to construct a builder for this function.
+在 datagen 期间，调用 `new SetBookCoverFunction` 并传入所需参数，为此函数构造 builder。
 
 ## `minecraft:set_written_book_pages`
 
-Sets the pages of a written book.
+设置成书的页面。
 
 ```json5
 {
     "function": "minecraft:set_written_book_pages",
-    // The pages to set, as a list of strings.
+    // 要设置的页面，作为字符串列表。
     "pages": [
         "Hello World!",
         "Hello World on page 2!",
         "Never Gonna Give You Up!"
     ],
-    // The merging mode used. Valid values are:
-    // - "append": Appends the entries to any existing lore entries.
-    // - "insert": Inserts the entries at a certain position. The position is denoted as an additional field
-    //   named "offset". "offset" is optional and defaults to 0.
-    // - "replace_all": Removes all previous entries and then appends the entries.
-    // - "replace_section": Removes a section of entries and then adds the entries at that position.
-    //   The section removed is denoted through the "offset" and optional "size" fields.
-    //   If "size" is omitted, the amount of lines in "lore" is used.
+    // 使用的合并模式。有效值为：
+    // - "append"：把条目追加到任何现有 lore 条目之后。
+    // - "insert"：在某个位置插入条目。该位置由名为 "offset" 的额外字段表示。
+    //   "offset" 是可选的，默认为 0。
+    // - "replace_all"：移除所有先前条目，然后追加这些条目。
+    // - "replace_section"：移除一段条目，然后在该位置添加这些条目。
+    //   被移除的区段通过 "offset" 和可选 "size" 字段表示。
+    //   如果省略 "size"，则使用 "lore" 中的行数。
     "mode": {
         "type": "insert",
         "offset": 0
@@ -738,29 +779,29 @@ Sets the pages of a written book.
 }
 ```
 
-It is currently not possible to create this function during datagen.
+目前无法在 datagen 期间创建此函数。
 
 ## `minecraft:set_writable_book_pages`
 
-Sets the pages of a writable book (book and quill).
+设置可写书（书与笔）的页面。
 
 ```json5
 {
     "function": "minecraft:set_writable_book_pages",
-    // The pages to set, as a list of strings.
+    // 要设置的页面，作为字符串列表。
     "pages": [
         "Hello World!",
         "Hello World on page 2!",
         "Never Gonna Give You Up!"
     ],
-    // The merging mode used. Valid values are:
-    // - "append": Appends the entries to any existing lore entries.
-    // - "insert": Inserts the entries at a certain position. The position is denoted as an additional field
-    //   named "offset". "offset" is optional and defaults to 0.
-    // - "replace_all": Removes all previous entries and then appends the entries.
-    // - "replace_section": Removes a section of entries and then adds the entries at that position.
-    //   The section removed is denoted through the "offset" and optional "size" fields.
-    //   If "size" is omitted, the amount of lines in "lore" is used.
+    // 使用的合并模式。有效值为：
+    // - "append"：把条目追加到任何现有 lore 条目之后。
+    // - "insert"：在某个位置插入条目。该位置由名为 "offset" 的额外字段表示。
+    //   "offset" 是可选的，默认为 0。
+    // - "replace_all"：移除所有先前条目，然后追加这些条目。
+    // - "replace_section"：移除一段条目，然后在该位置添加这些条目。
+    //   被移除的区段通过 "offset" 和可选 "size" 字段表示。
+    //   如果省略 "size"，则使用 "lore" 中的行数。
     "mode": {
         "type": "insert",
         "offset": 0
@@ -768,99 +809,103 @@ Sets the pages of a writable book (book and quill).
 }
 ```
 
-It is currently not possible to create this function during datagen.
+目前无法在 datagen 期间创建此函数。
 
 ## `minecraft:set_custom_model_data`
 
-Sets the custom model data of the resulting item stack to use during rendering.
+设置结果物品堆叠在渲染期间使用的 custom model data。
 
 ```json5
 {
     "function": "minecraft:set_custom_model_data",
-    // The float used during item model selection for the specified index
-    // for a client item with a `minecraft:custom_model_data` range property.
+    // 对于带有 `minecraft:custom_model_data` range property 的客户端物品，
+    // 指定索引在物品模型选择期间使用的 float
     "floats": [
-        // Will select the model where the property is less than 0.5 when "index": 0
+        // 当 "index": 0 时，会选择 property 小于 0.5 的模型
         0.5,
-        // Will select the model where the property is less than 0.25 when "index": 1
+        // 当 "index": 1 时，会选择 property 小于 0.25 的模型
         0.25
     ],
-    // The boolean used during item model selection for the specified index
-    // for a client item with a `minecraft:custom_model_data` condition property.
+    // 对于带有 `minecraft:custom_model_data` condition property 的客户端物品，
+    // 指定索引在物品模型选择期间使用的 boolean
     "flags": [
-        // Will select the model where the condition is true when "index": 0
+        // 当 "index": 0 时，会选择 condition 为 true 的模型
         true,
-        // Will select the model where the condition is false when "index": 1
+        // 当 "index": 1 时，会选择 condition 为 false 的模型
         false
     ],
-    // The string used during item model selection for the specified index
-    // for a client item with a `minecraft:custom_model_data` select property.
+    // 对于带有 `minecraft:custom_model_data` select property 的客户端物品，
+    // 指定索引在物品模型选择期间使用的 string
     "strings": [
-        // Will select the model with the "dummy" case when "index": 0
+        // 当 "index": 0 时，会选择带有 "dummy" case 的模型
         "dummy",
-        // Will select the model with the "example" case when "index": 1
+        // 当 "index": 1 时，会选择带有 "example" case 的模型
         "example"
     ],
-    // The tint color to use for the specified index for a client item
-    // with a `minecraft:custom_model_data` tint source.
-    // 0xFF000000 is ORed with this value for an opaque color.
+    // 对于带有 `minecraft:custom_model_data` tint source 的客户端物品，
+    // 指定索引要使用的着色颜色。
+    // 0xFF000000 会与此值 OR，以生成不透明颜色。
     "colors": [
-        // Blue when "index": 0
+        // 当 "index": 0 时为蓝色
         255,
-        // Green when "index": 1
+        // 当 "index": 1 时为绿色
         65280
     ]
 }
 ```
 
-During datagen, call `new SetCustomModelDataFunction()` with the list of conditions, optional number providers, booleans, strings, and number providers to construct the associated object.
+在 datagen 期间，调用 `new SetCustomModelDataFunction()` 并传入条件列表、可选数值提供器、boolean、string 和数值提供器，以构造关联对象。
 
 ## `minecraft:filtered`
 
-This function accepts an `ItemPredicate` that is checked against the generated stack; if the check succeeds, the other function is run. An `ItemPredicate` can specify a list of valid item ids (`items`), a min/max range for the item count (`count`), a `DataComponentPredicate` (`components`) and a map of `ItemSubPredicate`s (`predicates`); all fields are optional.
+此函数接受一个针对生成堆叠检查的 `ItemPredicate`。根据检查是否成功（`on_pass`）或失败（`on_fail`），运行定义的函数。`ItemPredicate` 可以指定有效物品 id 列表（`items`）、物品数量的 min/max 范围（`count`）、`DataComponentPredicate`（`components`）以及 `ItemSubPredicate` 映射（`predicates`）；所有字段都是可选的。
 
 ```json5
 {
     "function": "minecraft:filtered",
-    // The custom model data value to use. This can also be a number provider.
+    // 要使用的 custom model data 值。它也可以是数值提供器。
     "item_filter": {
         "items": [
             "minecraft:diamond_shovel"
         ]
     },
-    // The other loot function to run, as either a loot modifier file or an in-line list of functions.
-    "modifier": "examplemod:example_modifier"
+    // predicate 成功时要运行的战利品函数。
+    // 战利品修改器文件或内联函数列表。
+    "on_pass": "examplemod:example_pass",
+    // predicate 失败时要运行的战利品函数。
+    // 战利品修改器文件或内联函数列表。
+    "on_fail": "examplemod:example_fail"
 }
 ```
 
-It is currently not possible to create this function during datagen.
+目前无法在 datagen 期间创建此函数。
 
 :::warning
-This function should generally be considered deprecated. Use the passed function with a `minecraft:match_tool` condition instead.
+通常应认为此函数已弃用。请改用带有 `minecraft:match_tool` 条件的 passed function。
 :::
 
 ## `minecraft:reference`
 
-This function references an item modifier and applies it to the result item stack. See [Item Modifiers][itemmodifiers] for more information.
+此函数引用 item modifier，并把它应用到结果物品堆叠。更多信息见[物品修改器][itemmodifiers]。
 
 ```json5
 {
     "function": "minecraft:reference",
-    // Refers to the item modifier file at data/examplemod/item_modifier/example_modifier.json.
+    // 指向 data/examplemod/item_modifier/example_modifier.json 处的 item modifier 文件。
     "name": "examplemod:example_modifier"
 }
 ```
 
-During datagen, call `FunctionReference#functionReference` with the id of the referenced predicate file to construct a builder for this function.
+在 datagen 期间，调用 `FunctionReference#functionReference` 并传入引用 predicate 文件的 id，为此函数构造 builder。
 
 ## `minecraft:sequence`
 
-This function runs other loot functions one after another.
+此函数会依次运行其他战利品函数。
 
 ```json5
 {
     "function": "minecraft:sequence",
-    // A list of functions to run.
+    // 要运行的函数列表。
     "functions": [
         {
             "function": "minecraft:set_count",
@@ -873,16 +918,28 @@ This function runs other loot functions one after another.
 }
 ```
 
-During datagen, call `SequenceFunction#of` with the other functions to construct a builder for this condition.
+在 datagen 期间，调用 `SequenceFunction#of` 并传入其他函数，为此函数构造 builder。
 
-## See Also
+## `minecraft:discard`
 
-- [Item Modifiers][itemmodifiers] on the [Minecraft Wiki][mcwiki]
+此函数丢弃原始堆叠，返回空物品。
+
+```json5
+{
+    "function": "minecraft:discard"
+}
+```
+
+在 datagen 期间，调用 `DiscardItem#discardItem` 并传入其他函数，为此函数构造 builder。
+
+## 另请参阅
+
+- [Minecraft Wiki][mcwiki] 上的 [Item Modifiers][itemmodifiers]
 
 [at]: ../../../advanced/accesstransformers.md
 [attributemodifier]: ../../../entities/attributes.md#attribute-modifiers
 [component]: ../../client/i18n.md#components
-[conditions]: lootconditions
+[conditions]: lootconditions.md
 [custom]: custom.md#custom-loot-functions
 [datacomponent]: ../../../items/datacomponents.md
 [entitytarget]: index.md#entity-targets

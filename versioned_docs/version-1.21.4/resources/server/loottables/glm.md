@@ -1,114 +1,97 @@
-# Global Loot Modifiers
+# 全局战利品修改器
 
-Global Loot Modifiers, or GLMs for short, are a data-driven way to modify drops without the need to overwrite dozens or hundreds of vanilla loot tables, or to handle effects that would require interactions with another mod's loot tables without knowing what mods are loaded.
+全局战利品修改器（Global Loot Modifiers，简称 GLM）是一种数据驱动的掉落修改方式，无需覆盖几十甚至几百个原版战利品表，也能处理那些需要与其他 mod 的战利品表交互、但又不知道加载了哪些 mod 的效果。
 
-GLMs work by first rolling the associated [loot table][loottable] and then applying the GLM to the result of rolling the table. GLMs are also stacking, rather than last-load-wins, to allow for multiple mods to modify the same loot table, this is similar to [tags].
+GLM 的工作方式是先抽取关联的[战利品表][loottable]，然后把 GLM 应用到该表抽取结果上。GLM 也是叠加式的，而不是“最后加载者获胜”，以允许多个 mod 修改同一个战利品表；这类似于[标签][tags]。
 
-To register a GLM, you will need four things:
+若要注册 GLM，你需要三样东西：
 
-- A `global_loot_modifiers.json` file, located at `data/neoforge/loot_modifiers/global_loot_modifiers.json` (**not in your mod's namespace**). This file tells NeoForge what modifiers to apply, and in what order.
-- A JSON file representing your loot modifier. This file contains all the data for your modification, allowing data packs to tweak your effect. It is located at `data/<namespace>/loot_modifiers/<path>.json`.
-- A class that implements `IGlobalLootModifier` or extends `LootModifier` (which in turn implements `IGlobalLootModifier`). This class contains the code that makes the modifier work.
-- A map [codec] to encode and decode your loot modifier class. Usually, this is implemented as a `public static final` field in the loot modifier class.
+- 一个表示你的战利品修改器的 JSON 文件。此文件包含修改所需的所有数据，允许数据包调整你的效果。它位于 `data/<namespace>/loot_modifiers/<path>.json`。
+- 一个实现 `IGlobalLootModifier` 或扩展 `LootModifier`（后者又实现 `IGlobalLootModifier`）的类。此类包含让修改器工作的代码。
+- 一个用于编码和解码你的战利品修改器类的 map [codec][codec]。通常它会在战利品修改器类中实现为 `public static final` 字段。
 
-## `global_loot_modifiers.json`
+## 战利品修改器 JSON
 
-The `global_loot_modifiers.json` file tells NeoForge what modifiers to apply to loot tables. The file may contain two keys:
+此文件包含与你的修改器相关的所有值，例如应用概率、要添加的物品等。JSON 位于 `data/<namespace>/loot_modifiers/<path>.json`，其中 `<namespace>` 和 `<path>` 是唯一 [`Identifier`][identifier] 的部分。建议尽可能避免硬编码值，这样数据包制作者如果愿意就可以调整平衡。战利品修改器至少必须包含两个字段，并可能根据情况包含更多字段：
 
-- `entries` is a list of modifiers that should be loaded. The [`ResourceLocation`][resloc]s specified points to their associated entry within `data/<namespace>/loot_modifiers/<path>.json`. This list is ordered, meaning that modifiers will apply in the specified order, which is sometimes relevant when mod compatibility issues occur.
-- `replace` denotes whether the modifiers should replace old ones (`true`) or simply add to the existing list (`false`). This works similar to the `replace` key in [tags], however unlike tags, the key is required here. Generally, modders should always use `false` here; the ability to use `true` is directed at modpack or data pack developers.
-
-Example usage:
-
-```json5
-{
-    "replace": false, // must be present
-    "entries": [
-        // represents a loot modifier in data/examplemod/loot_modifiers/example_glm_1.json
-        "examplemod:example_glm_1",
-        "examplemod:example_glm_2"
-        // ...
-    ]
-}
-```
-
-## The Loot Modifier JSON
-
-This file contains all values related to your modifier, for example chances to apply, what items to add, etc. It is recommended to avoid hard-coded values wherever possible so that data pack makers can adjust balance if they wish to. A loot modifier must contain at least two fields and may contain more, depending on the circumstances:
-
-- The `type` field contains the registry name of the loot modifier.
-- The `conditions` field is a list of loot table conditions for this modifier to activate.
-- Additional properties may be required or optional, depending on the used codec.
+- `type` 字段包含战利品修改器的注册名。
+- `conditions` 字段是此修改器激活所需战利品表条件的列表。
+- 根据所使用的 codec，可能需要或可选额外属性。
 
 :::tip
-A common use case for GLMs is to add extra loot to one specific loot table. To achieve this, the [`neoforge:loot_table_id` condition][loottableid] can be used.
+GLM 的常见用例是向某个特定战利品表添加额外战利品。为实现这一点，可以使用 [`neoforge:loot_table_id` 条件][loottableid]。
 :::
 
-An example usage may look something like this:
+示例用法大致如下：
 
 ```json5
 {
-    // This is the registry name of the loot modifier
+    // 这是战利品修改器的注册名
     "type": "examplemod:my_loot_modifier",
     "conditions": [
-        // Loot table conditions here
+        // 这里放战利品表条件
     ],
-    // Extra properties specified by the codec
+    // 战利品修改器通常提供的可选属性，
+    // 表示修改器应应用的顺序，
+    // 从高到低。
+    // 通常默认为 1000。
+    "priority": 900,
+    // 由 codec 指定的额外属性
     "field1": "somestring",
     "field2": 10,
     "field3": "minecraft:dirt"
 }
 ```
 
-## `IGlobalLootModifier` and `LootModifier`
+## `IGlobalLootModifier` 和 `LootModifier`
 
-To actually apply the loot modifier to the loot table, a `IGlobalLootModifier` implementation must be specified. In most cases, you will want to use the `LootModifier` subclass, which handles things like conditions for you. To get started, we extend `LootModifier` in our loot modifier class:
+若要实际把战利品修改器应用到战利品表，必须指定一个 `IGlobalLootModifier` 实现。大多数情况下，你会想使用 `LootModifier` 子类，它会为你处理条件和优先级等内容。首先，在我们的战利品修改器类中扩展 `LootModifier`：
 
 ```java
-// We cannot use a record because records cannot extend other classes.
+// 不能使用 record，因为 record 不能扩展其他类。
 public class MyLootModifier extends LootModifier {
-    // See below for how the codec works.
+    // codec 如何工作见下文。
     public static final MapCodec<MyLootModifier> CODEC = ...;
-    // Our extra properties.
+    // 我们的额外属性。
     private final String field1;
     private final int field2;
     private final Item field3;
     
-    // First constructor parameter is the list of conditions. The rest is our extra properties.
-    public MyLootModifier(LootItemCondition[] conditions, String field1, int field2, Item field3) {
-        super(conditions);
+    // 第一个构造函数参数是条件列表。其余是我们的额外属性。
+    public MyLootModifier(LootItemCondition[] conditions, int priority, String field1, int field2, Item field3) {
+        super(conditions, priority);
         this.field1 = field1;
         this.field2 = field2;
         this.field3 = field3;
     }
     
-    // Return our codec here.
+    // 在这里返回我们的 codec。
     @Override
     public MapCodec<? extends IGlobalLootModifier> codec() {
         return CODEC;
     }
     
-    // This is where the magic happens. Use your extra properties here if needed.
-    // Parameters are the existing loot, and the loot context.
+    // 魔法发生的地方。如有需要，在这里使用你的额外属性。
+    // 参数是现有战利品和战利品上下文。
     @Override
     protected ObjectArrayList<ItemStack> doApply(ObjectArrayList<ItemStack> generatedLoot, LootContext context) {
-        // Add your items to generatedLoot here.
+        // 在这里把你的物品添加到 generatedLoot。
         return generatedLoot;
     }
 }
 ```
 
 :::info
-The returned list of drops from a modifier is fed into other modifiers in the order they are registered. As such, modified loot can and should be expected to be modified by another loot modifier.
+修改器返回的掉落列表会按 `priority` 顺序（从高到低）传入其他修改器。因此，修改后的战利品可以并且应预期会被另一个战利品修改器继续修改。
 :::
 
-## The Loot Modifier Codec
+## 战利品修改器 Codec
 
-To tell the game about the existence of our loot modifier, we must define and [register] a [codec] for it. Reiterating on our previous example with the three fields, this would look something like this:
+若要告诉游戏我们的战利品修改器存在，必须为其定义并[注册][register]一个 [codec][codec]。复用前面带三个字段的示例，它大致如下：
 
 ```java
 public static final MapCodec<MyLootModifier> CODEC = RecordCodecBuilder.mapCodec(inst -> 
-        // LootModifier#codecStart adds the conditions field.
+        // LootModifier#codecStart 会添加 conditions 字段。
         LootModifier.codecStart(inst).and(inst.group(
                 Codec.STRING.fieldOf("field1").forGetter(e -> e.field1),
                 Codec.INT.fieldOf("field2").forGetter(e -> e.field2),
@@ -117,7 +100,7 @@ public static final MapCodec<MyLootModifier> CODEC = RecordCodecBuilder.mapCodec
 );
 ```
 
-Then, we [register] the codec to the registry:
+然后，把 codec [注册][register]到注册表：
 
 ```java
 public static final DeferredRegister<MapCodec<? extends IGlobalLootModifier>> GLOBAL_LOOT_MODIFIER_SERIALIZERS =
@@ -127,58 +110,59 @@ public static final Supplier<MapCodec<MyLootModifier>> MY_LOOT_MODIFIER =
         GLOBAL_LOOT_MODIFIER_SERIALIZERS.register("my_loot_modifier", () -> MyLootModifier.CODEC);
 ```
 
-## Builtin Loot Modifiers
+## 内置战利品修改器
 
-NeoForge provides a loot modifier out of the box for you to use:
+NeoForge 开箱提供了一个可供使用的战利品修改器：
 
 ### `neoforge:add_table`
 
-This loot modifier rolls a second loot table and adds the results to the loot table the modifier is applied to.
+此战利品修改器会抽取第二个战利品表，并把结果添加到应用该修改器的战利品表。
 
 ```json5
 {
     "type": "neoforge:add_table",
-    "conditions": [], // the required loot conditions
-    "table": "minecraft:chests/abandoned_mineshaft" // the second table to roll
+    "conditions": [], // 必需的战利品条件
+    "priority": 1000, // 可选的执行优先级
+    "table": "minecraft:chests/abandoned_mineshaft" // 要抽取的第二张表
 }
 ```
 
-## Datagen
+## 数据生成 {#datagen}
 
-GLMs can be [datagenned][datagen]. This is done by subclassing `GlobalLootModifierProvider`:
+GLM 可以通过 [datagen][datagen] 生成。通过继承 `GlobalLootModifierProvider` 完成：
 
 ```java
 public class MyGlobalLootModifierProvider extends GlobalLootModifierProvider {
-    // Get the parameters from the `GatherDataEvent`s.
+    // 从 `GatherDataEvent` 获取参数。
     public MyGlobalLootModifierProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
         super(output, registries, ExampleMod.MOD_ID);
     }
     
     @Override
     protected void start() {
-        // Call #add to add a new GLM. This also adds a corresponding entry in global_loot_modifiers.json.
+        // 调用 #add 添加新的 GLM。这也会在 global_loot_modifiers.json 中添加对应条目。
         this.add(
-                // The name of the modifier. This will be the file name.
+                // 修改器名称。它会成为文件名。
                 "my_loot_modifier_instance",
-                // The loot modifier to add. For the sake of example, we add a weather loot condition.
+                // 要添加的战利品修改器。为了示例，我们添加一个天气战利品条件。
                 new MyLootModifier(new LootItemCondition[] {
                         WeatherCheck.weather().setRaining(true).build()
-                }, "somestring", 10, Items.DIRT),
-                // A list of data load conditions. Note that these are unrelated to the loot conditions
-                // specified on the modifier itself. For the sake of example, we add a mod loaded condition.
-                // An overload of #add is available that accepts a vararg of conditions instead of a list.
+                }, 900, "somestring", 10, Items.DIRT),
+                // 数据加载条件列表。注意这些与修改器自身上指定的战利品条件无关。
+                // 为了示例，我们添加一个 mod loaded 条件。
+                // #add 还有一个重载，接受条件 vararg 而不是列表。
                 List.of(new ModLoadedCondition("create"))
         );
     }
 }
 ```
 
-And like all data providers, you must register the provider to the `GatherDataEvent`s:
+和所有数据提供器一样，必须把提供器注册到 `GatherDataEvent`：
 
 ```java
-@SubscribeEvent // on the mod event bus
+@SubscribeEvent // 位于 mod 事件总线
 public static void onGatherData(GatherDataEvent.Client event) {
-    // Call event.createDatapackRegistryObjects(...) first if adding datapack objects
+    // 如果要添加数据包对象，请先调用 event.createDatapackRegistryObjects(...)
 
     event.createProvider(MyGlobalLootModifierProvider::new);
 }
@@ -187,7 +171,7 @@ public static void onGatherData(GatherDataEvent.Client event) {
 [codec]: ../../../datastorage/codecs.md
 [datagen]: ../../index.md#data-generation
 [loottable]: index.md
-[loottableid]: lootconditions#neoforgeloot_table_id
+[loottableid]: lootconditions.md#neoforgeloot_table_id
 [register]: ../../../concepts/registries.md#methods-for-registering
-[resloc]: ../../../misc/resourcelocation.md
+[identifier]: pathname:///docs/misc/identifier
 [tags]: ../tags.md

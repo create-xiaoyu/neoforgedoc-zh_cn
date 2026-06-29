@@ -1,75 +1,75 @@
 ---
 sidebar_position: 1
 ---
-# The Interaction Pipeline
+# 交互流程 {#the-interaction-pipeline}
 
-This page aims to make the fairly complex and confusing process of things being right-clicked by the player more understandable, as well as clarifying what result to use where and why.
+本页旨在让玩家右键点击事物时那套相当复杂且容易混淆的流程更容易理解，同时说明应该在哪里使用哪种结果，以及为什么。
 
-## What Happens When I Right-Click?
+## 我右键点击时会发生什么？ {#what-happens-when-i-right-click}
 
-When you right-click anywhere in the world, a number of things happen, depending on what you are currently looking at and what `ItemStack`s are in your hands. A number of methods returning one of two result types (see below) are called. Most of these methods cancel the pipeline if an explicit success or an explicit failure is returned. For the sake of readability, this "explicit success or explicit failure" will be called a "definitive result" from now on.
+当你在世界中的任意位置右键点击时，会根据你当前看向的对象，以及你手中的 `ItemStack` 发生一系列事情。若干方法会被调用，并返回两种结果类型之一（见下文）。如果这些方法中的大多数返回了明确成功或明确失败，流程就会被取消。为了便于阅读，从现在开始，这种“明确成功或明确失败”会被称为“确定结果”。
 
-- `InputEvent.InteractionKeyMappingTriggered` is fired with the right mouse button and the main hand. If the event is canceled, the pipeline ends.
-- Several circumstances are checked, for example that you are not in spectator mode or that all required feature flags for the `ItemStack` in your main hand are enabled. If at least one of these checks fails, the pipeline ends.
-- Depending on what you are looking at, different things happen:
-    - If you are looking at an entity that is within your reach and not outside the world border:
-        - `PlayerInteractEvent.EntityInteractSpecific` is fired. If the event is canceled, the pipeline ends.
-        - `Entity#interactAt` will be called **on the entity you are looking at**. If it returns a definitive result, the pipeline ends.
-            - If you want to add behavior for your own entity, override this method. If you want to add behavior for a vanilla entity, use the event.
-        - If the entity opens an interface (for example a villager trading GUI or a chest minecart GUI), the pipeline ends.
-        - `PlayerInteractEvent.EntityInteract` is fired. If the event is canceled, the pipeline ends.
-        - `Entity#interact` is called **on the entity you are looking at**. If it returns a definitive result, the pipeline ends.
-            - If you want to add behavior for your own entity, override this method. If you want to add behavior for a vanilla entity, use the event.
-            - For `Mob`s, the override of `Entity#interact` handles things like leashing and spawning babies when the `ItemStack` in your main hand is a spawn egg, and then defers mob-specific handling to `Mob#mobInteract`. The rules for results for `Entity#interact` apply here as well.
-        - If the entity you are looking at is a `LivingEntity`, `Item#interactLivingEntity` is called on the `ItemStack` in your main hand. If it returns a definitive result, the pipeline ends.
-    - If you are looking at a block that is within your reach and not outside the world border:
-        - `PlayerInteractEvent.RightClickBlock` is fired. If the event is canceled, the pipeline ends. You may also specifically deny only block or item usage in this event.
-        - `IItemExtension#onItemUseFirst` is called. If it returns a definitive result, the pipeline ends.
-        - If the player is not sneaking and the event does not deny block usage, `UseItemOnBlockEvent` is fired. If the event is canceled, the cancellation result is used. Otherwise, `Block#useItemOn` is called. If it returns a definitive result, the pipeline ends.
-        - If the `InteractionResult` is `TRY_WITH_EMPTY_HAND` and the executing hand is the main hand, then `Block#useWithoutItem` is called. If it returns a definitive result, the pipeline ends.
-        - If the event does not deny item usage, `Item#useOn` is called. If it returns a definitive result, the pipeline ends.
-- `Item#use` is called. If it returns a definitive result, the pipeline ends.
-- The above process runs a second time, this time with the off hand instead of the main hand.
+- 使用鼠标右键和主手触发 `InputEvent.InteractionKeyMappingTriggered`。如果事件被取消，流程结束。
+- 检查若干条件，例如你不处于旁观者模式，或主手 `ItemStack` 所需的所有 feature flag 都已启用。如果至少有一项检查失败，流程结束。
+- 根据你看向的对象不同，会发生不同事情：
+    - 如果你看向的是一个在可触及范围内、且没有位于世界边界外的实体：
+        - 触发 `PlayerInteractEvent.EntityInteractSpecific`。如果事件被取消，流程结束。
+        - 会在**你看向的实体上**调用 `Entity#interactAt`。如果它返回确定结果，流程结束。
+            - 如果你想为自己的实体添加行为，重写此方法。如果你想为原版实体添加行为，使用事件。
+        - 如果实体打开了一个界面（例如村民交易 GUI 或箱子矿车 GUI），流程结束。
+        - 触发 `PlayerInteractEvent.EntityInteract`。如果事件被取消，流程结束。
+        - 会在**你看向的实体上**调用 `Entity#interact`。如果它返回确定结果，流程结束。
+            - 如果你想为自己的实体添加行为，重写此方法。如果你想为原版实体添加行为，使用事件。
+            - 对于 `Mob`，`Entity#interact` 的重写会处理拴绳、当主手 `ItemStack` 是刷怪蛋时生成幼年实体等事项，然后把特定于 mob 的处理转交给 `Mob#mobInteract`。这里同样适用 `Entity#interact` 的结果规则。
+        - 如果你看向的实体是 `LivingEntity`，会在主手 `ItemStack` 上调用 `Item#interactLivingEntity`。如果它返回确定结果，流程结束。
+    - 如果你看向的是一个在可触及范围内、且没有位于世界边界外的方块：
+        - 触发 `PlayerInteractEvent.RightClickBlock`。如果事件被取消，流程结束。你也可以在此事件中只专门拒绝方块使用或物品使用。
+        - 调用 `IItemExtension#onItemUseFirst`。如果它返回确定结果，流程结束。
+        - 如果玩家没有潜行且事件没有拒绝方块使用，则触发 `UseItemOnBlockEvent`。如果事件被取消，使用取消结果。否则调用 `Block#useItemOn`。如果它返回确定结果，流程结束。
+        - 如果 `InteractionResult` 为 `TRY_WITH_EMPTY_HAND`，且执行用手是主手，则调用 `Block#useWithoutItem`。如果它返回确定结果，流程结束。
+        - 如果事件没有拒绝物品使用，则调用 `Item#useOn`。如果它返回确定结果，流程结束。
+- 调用 `Item#use`。如果它返回确定结果，流程结束。
+- 上述流程会再运行第二次，这次使用副手而不是主手。
 
 ## `InteractionResult`
 
-`InteractionResult` is a sealed interface that respresents the result of some interaction between an item or an empty hand and some object (e.g. entities, blocks, etc.). The interface is broken into four records, where there are six potential default states.
+`InteractionResult` 是一个 sealed interface，表示物品或空手与某个对象（例如实体、方块等）之间某次交互的结果。该接口分为四个 record，并有六种可能的默认状态。
 
-First there is `InteractionResult.Success`, which indicates that the operation should be considered sucessful, ending the pipeline. A successful state has two parameters: the `SwingSource`, which indicates whether the entity should swing on the respective [logical side][side]; and the `InteractionResult.ItemContext`, which holds whether the interaction was caused by a held item, and what the held item transformed into after use. The swing source is determined by one of the default states: `InteractionResult#SUCCESS` for client swing, `InteractionResult#SUCCESS_SERVER` for server swing, and `InteractionResult#CONSUME` for no swing. The item context is set via `Success#heldItemTransformedTo` if the `ItemStack` changed, or `withoutItem` if there wasn't an interaction between the held item and the object. The default sets there was an item interaction but no transformation.
+首先是 `InteractionResult.Success`，它表示操作应被视为成功，并结束流程。成功状态有两个参数：`SwingSource` 表示实体是否应在对应[逻辑侧][side]挥手；`InteractionResult.ItemContext` 保存该交互是否由手持物品引起，以及手持物品在使用后转换成了什么。挥手来源由默认状态之一决定：`InteractionResult#SUCCESS` 表示客户端挥手，`InteractionResult#SUCCESS_SERVER` 表示服务端挥手，`InteractionResult#CONSUME` 表示不挥手。如果 `ItemStack` 发生变化，则通过 `Success#heldItemTransformedTo` 设置物品上下文；如果手持物品与对象之间没有发生交互，则通过 `withoutItem` 设置。默认状态表示发生了物品交互，但没有转换。
 
 ```java
-// In some method that returns an interaction result
+// 在某个返回 interaction result 的方法中
 
-// Item in hand will turn into an apple
+// 手中的物品会变成一个苹果
 return InteractionResult.SUCCESS.heldItemTransformedTo(new ItemStack(Items.APPLE));
 ```
 
 :::note
-`SUCCESS` and `SUCCESS_SERVER` should generally never be used in the same method. If the client has enough information to determine when to swing, then `SUCCESS` should always be used. Otherwise, if it relies on server information not present on the client, `SUCCESS_SERVER` should be used.
+通常不应在同一个方法中同时使用 `SUCCESS` 和 `SUCCESS_SERVER`。如果客户端有足够信息判断何时挥手，就应始终使用 `SUCCESS`。否则，如果它依赖客户端不存在的服务端信息，则应使用 `SUCCESS_SERVER`。
 :::
 
-Then there is `InteractionResult.Fail`, implemented by `InteractionResult#FAIL`, which indicates that the operation should be considered failed, allowing no further interaction to occur. The pipeline will end. This can be used anywhere, but it should be used with care outside of `Item#useOn` and `Item#use`. In many cases, using `InteractionResult#PASS` makes more sense.
+然后是 `InteractionResult.Fail`，由 `InteractionResult#FAIL` 实现，表示操作应被视为失败，并且不允许继续发生其他交互。流程会结束。它可以在任何地方使用，但在 `Item#useOn` 和 `Item#use` 之外应谨慎使用。很多情况下，使用 `InteractionResult#PASS` 更合理。
 
-Finally, there is `InteractionResult.Pass` and `InteractionResult.TryWithEmptyHandInteraction`, implemented by `InteractionResult#PASS` and `InteractionResult#TRY_WITH_EMPTY_HAND` respectively. These records indicate when an operation should be considered neither successful or failed, and the pipeline should continue. `PASS` is the default behavior for all `InteractionResult` methods except `BlockBehaviour#useItemOn`, which returns `TRY_WITH_EMPTY_HAND`. More specifically, if `BlockBehaviour#useItemOn` returns anything but `TRY_WITH_EMPTY_HAND`, `BlockBehaviour#useWithoutItem` will not be called regardless of if the item is in the main hand.
+最后是 `InteractionResult.Pass` 和 `InteractionResult.TryWithEmptyHandInteraction`，分别由 `InteractionResult#PASS` 和 `InteractionResult#TRY_WITH_EMPTY_HAND` 实现。这些 record 表示操作不应被视为成功，也不应被视为失败，并且流程应继续。除 `BlockBehaviour#useItemOn` 之外，`PASS` 是所有 `InteractionResult` 方法的默认行为；`BlockBehaviour#useItemOn` 默认返回 `TRY_WITH_EMPTY_HAND`。更具体地说，如果 `BlockBehaviour#useItemOn` 返回的不是 `TRY_WITH_EMPTY_HAND`，那么无论物品是否在主手中，都不会调用 `BlockBehaviour#useWithoutItem`。
 
-Some methods have special behavior or requirements, which are explained in the below chapters.
+一些方法具有特殊行为或要求，会在下面的小节中说明。
 
 ## `Item#useOn`
 
-If you want the operation to be considered successful, but you do not want the arm to swing or an `ITEM_USED` stat point to be awarded, use `InteractionResult#CONSUME` and calling `#withoutItem`.
+如果你希望操作被视为成功，但不希望手臂挥动，也不希望授予 `ITEM_USED` 统计点数，请使用 `InteractionResult#CONSUME` 并调用 `#withoutItem`。
 
 ```java
-// In Item#useOn
+// 在 Item#useOn 中
 return InteractionResult.CONSUME.withoutItem();
 ```
 
 ## `Item#use`
 
-This is the only instance where the transformed `ItemStack` is used from a `Success` variant (`SUCCESS`, `SUCCESS_SERVER`, `CONSUME`). The resulting `ItemStack` set by `Success#heldItemTransformedTo` replaces the `ItemStack` the usage was initiated with, if it has changed.
+这是唯一会使用 `Success` 变体（`SUCCESS`、`SUCCESS_SERVER`、`CONSUME`）中已转换 `ItemStack` 的地方。如果 `Success#heldItemTransformedTo` 设置的生成 `ItemStack` 发生了变化，它会替换发起使用时的那个 `ItemStack`。
 
-The default implementation of `Item#use` returns `InteractionResult#CONSUME` when the item is edible (has `DataComponents#CONSUMABLE`) and the player can eat the item (because they are hungry, or because the item is always edible) and `InteractionResult#FAIL` when the item is edible (has `DataComponents#CONSUMABLE`) but the player cannot eat the item. If the item is equippable (has `DataComponents#EQUIPPABLE`), then it returns `InteractionResult#SUCCESS` on swap with the held item replaced by the swaped item (via `heldItemTransformedTo`), or `InteractionResult#FAIL` if the enchantment on the armor has the `EnchantmentEffectComponents#PREVENT_ARMOR_CHANGE` component. Otherwise `InteractionResult#PASS` is returned.
+`Item#use` 的默认实现会在物品可食用（具有 `DataComponents#CONSUMABLE`）且玩家可以食用该物品时（因为玩家饥饿，或因为物品始终可食用）返回 `InteractionResult#CONSUME`；在物品可食用（具有 `DataComponents#CONSUMABLE`）但玩家不能食用时返回 `InteractionResult#FAIL`。如果物品可装备（具有 `DataComponents#EQUIPPABLE`），那么交换时会返回 `InteractionResult#SUCCESS`，并用交换后的物品替换手持物品（通过 `heldItemTransformedTo`）；如果盔甲上的附魔具有 `EnchantmentEffectComponents#PREVENT_ARMOR_CHANGE` 组件，则返回 `InteractionResult#FAIL`。否则返回 `InteractionResult#PASS`。
 
-Returning `InteractionResult#FAIL` here while considering the main hand will prevent offhand behavior from running. If you want offhand behavior to run (which you usually want), return `InteractionResult#PASS` instead.
+在考虑主手时，如果这里返回 `InteractionResult#FAIL`，会阻止副手行为运行。如果你希望副手行为运行（通常你会希望如此），请改为返回 `InteractionResult#PASS`。
 
 [itemuseon]: #itemuseon
 [side]: ../concepts/sides.md#the-logical-side

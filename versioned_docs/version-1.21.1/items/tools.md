@@ -1,95 +1,131 @@
 ---
-sidebar_position: 3
+sidebar_position: 4
 ---
-# Tools & Armor
+# 工具
 
-Tools are [items][item] whose primary use is to break [blocks][block]. Many mods add new tool sets (for example copper tools) or new tool types (for example hammers).
+工具是主要用途为破坏[方块][block]的[物品][item]。许多模组会添加新的工具套装（例如铜工具）或新的工具类型（例如锤子）。
 
-## Custom Tool Sets
+## 自定义工具套装 {#custom-tool-sets}
 
-A tool set typically consists of five items: a pickaxe, an axe, a shovel, a hoe and a sword. (Swords aren't tools in the classical sense, but are included here for consistency as well.) All of those items have their corresponding class: `PickaxeItem`, `AxeItem`, `ShovelItem`, `HoeItem` and `SwordItem`, respectively. The class hierarchy of tools looks as follows:
+一个工具套装通常由六个物品组成：镐、斧、锹、锄、剑和矛（剑和矛在传统意义上不算工具，但为了统一性也包含在这里）。所有这些工具都通过以下十四个[数据组件][datacomponents]的组合实现：
 
-```text
-Item
-- TieredItem
-    - DiggerItem
-        - AxeItem
-        - HoeItem
-        - PickaxeItem
-        - ShovelItem
-    - SwordItem
-```
+- `DataComponents#MAX_DAMAGE` 和 `#DAMAGE` 用于耐久
+- `#MAX_STACK_SIZE` 用于把堆叠大小设为 `1`
+- `#REPAIRABLE` 用于在铁砧中修复工具
+- `#ENCHANTABLE` 用于最大[附魔][enchantment]值
+- `#ATTRIBUTE_MODIFIERS` 用于攻击伤害和攻击速度
+- `#TOOL` 用于挖掘信息
+- `#WEAPON` 用于物品承受的损伤和盾牌禁用
+- `#ATTACK_RANGE` 用于挥动武器时的攻击范围
+- `#DAMAGE_TYPE` 用于要造成的伤害类型
+- `#MINIMUM_ATTACK_CHARGE` 用于此武器可发动攻击前所需的最少 tick 数
+- `#SWING_ANIMATION` 用于挥动武器时播放的动画
+- `#PIERCING_WEAPON` 用于对多个实体进行刺击攻击
+- `#KINETIC_WEAPON` 用于基于动量对多个实体进行物品使用攻击
+- `#USE_EFFECTS` 用于在使用物品时向实体应用某些效果
 
-`TieredItem` is a class that contains helpers for items with a certain `Tier` (read on). `DiggerItem` contains helpers for items that are designed to break blocks. Note that other items usually considered tools, such as shears, are not included in this hierarchy. Instead, they directly extend `Item` and hold the breaking logic themselves.
+通常，每个工具都使用 `Item.Properties#tool`、`#sword`、`#spear` 或某个工具委托（`pickaxe`、`axe`、`hoe`、`shovel`）设置。这些通常通过传入工具 record `ToolMaterial` 处理。注意，其他通常被认为是工具的物品，例如剪刀，并不通过数据组件实现其通用挖掘逻辑。相反，它们直接扩展 `Item` 并通过重写相关方法处理挖掘。交互行为（默认右键）也没有数据组件，这意味着锹、斧和锄分别有自己的工具类 `ShovelItem`、`AxeItem` 和 `HoeItem`。
 
-To create a standard set of tools, you must first define a `Tier`. For reference values, see Minecraft's `Tiers` enum. This example uses copper tools, you can use your own material here and adjust the values as needed.
+要创建一组标准工具，必须先定义 `ToolMaterial`。参考值可以在 `ToolMaterial` 中的常量里找到。此示例使用铜工具，你可以在这里使用自己的材料，并按需调整这些值。
 
 ```java
-// We place copper somewhere between stone and iron.
-public static final Tier COPPER_TIER = new SimpleTier(
-        // The tag that determines what blocks this tool cannot break. See below for more information.
+// 我们把铜放在石和铁之间。
+public static final ToolMaterial COPPER_MATERIAL = new ToolMaterial(
+        // 决定该材料不能破坏哪些方块的标签。更多信息见下文。
         MyBlockTags.INCORRECT_FOR_COPPER_TOOL,
-        // Determines the durability of the tier.
-        // Stone is 131, iron is 250.
+        // 决定材料的耐久。
+        // 石是 131，铁是 250。
         200,
-        // Determines the mining speed of the tier. Unused by swords.
-        // Stone uses 4, iron uses 6.
+        // 决定材料的挖掘速度。剑不会使用它。
+        // 石使用 4，铁使用 6。
         5f,
-        // Determines the attack damage bonus. Different tools use this differently. For example, swords do (getAttackDamageBonus() + 4) damage.
-        // Stone uses 1, iron uses 2, corresponding to 5 and 6 attack damage for swords, respectively; our sword does 5.5 damage now.
+        // 决定攻击伤害加成。不同工具会以不同方式使用它。例如，剑造成 (getAttackDamageBonus() + 4) 点伤害。
+        // 石使用 1，铁使用 2，分别对应剑的 5 和 6 点攻击伤害；我们的剑现在造成 5.5 点伤害。
         1.5f,
-        // Determines the enchantability of the tier. This represents how good the enchantments on this tool will be.
-        // Gold uses 22, we put copper slightly below that.
+        // 决定材料的附魔能力。这表示该工具上的附魔会有多好。
+        // 金使用 22，我们把铜稍微放低一点。
         20,
-        // Determines the repair ingredient of the tier. Use a supplier for lazy initializing.
-        () -> Ingredient.of(Tags.Items.INGOTS_COPPER)
+        // 决定哪些物品可以修复该材料的标签。
+        Tags.Items.INGOTS_COPPER
 );
 ```
 
-Now that we have our `Tier`, we can use it for registering tools. All tool constructors have the same four parameters.
+现在有了 `ToolMaterial`，我们可以用它[注册][registering]工具。所有 `tool` 委托都有相同的三个参数：
 
 ```java
-//ITEMS is a DeferredRegister<Item>
-public static final Supplier<SwordItem> COPPER_SWORD = ITEMS.register("copper_sword", () -> new SwordItem(
-        // The tier to use.
-        COPPER_TIER,
-        // The item properties. We don't need to set the durability here because TieredItem handles that for us.
-        new Item.Properties().attributes(
-            // There are `createAttributes` methods in either the class or subclass of each DiggerItem
-            SwordItem.createAttributes(
-                // The tier to use.
-                COPPER_TIER,
-                // The type-specific attack damage bonus. 3 for swords, 1.5 for shovels, 1 for pickaxes, varying for axes and hoes.
-                3,
-                // The type-specific attack speed modifier. The player has a default attack speed of 4, so to get to the desired
-                // value of 1.6f, we use -2.4f. -2.4f for swords, -3f for shovels, -2.8f for pickaxes, varying for axes and hoes.
-                -2.4f,
-            )
+// ITEMS 是 DeferredRegister.Items
+public static final DeferredItem<Item> COPPER_SWORD = ITEMS.registerItem(
+    "copper_sword",
+    props -> new Item(
+        // 物品属性。
+        props.sword(
+            // 要使用的材料。
+            COPPER_MATERIAL,
+            // 特定类型的攻击伤害加成。剑为 3，锹为 1.5，镐为 1，斧和锄各不相同。
+            3,
+            // 特定类型的攻击速度修饰符。玩家默认攻击速度为 4，因此为了达到想要的
+            // 1.6f，我们使用 -2.4f。剑为 -2.4f，锹为 -3f，镐为 -2.8f，斧和锄各不相同。
+            -2.4f,
         )
-));
-public static final Supplier<AxeItem> COPPER_AXE = ITEMS.register("copper_axe", () -> new AxeItem(...));
-public static final Supplier<PickaxeItem> COPPER_PICKAXE = ITEMS.register("copper_pickaxe", () -> new PickaxeItem(...));
-public static final Supplier<ShovelItem> COPPER_SHOVEL = ITEMS.register("copper_shovel", () -> new ShovelItem(...));
-public static final Supplier<HoeItem> COPPER_HOE = ITEMS.register("copper_hoe", () -> new HoeItem(...));
+    )
+);
+
+public static final DeferredItem<Item> COPPER_AXE = ITEMS.registerItem("copper_axe", props -> new Item(props.axe(...)));
+public static final DeferredItem<Item> COPPER_PICKAXE = ITEMS.registerItem("copper_pickaxe", props -> new Item(props.pickaxe(...)));
+public static final DeferredItem<Item> COPPER_SHOVEL = ITEMS.registerItem("copper_shovel", props -> new Item(props.shovel(...)));
+public static final DeferredItem<Item> COPPER_HOE = ITEMS.registerItem("copper_hoe", props -> new Item(props.hoe(...)));
+
+public static final DeferredItem<Item> COPPER_SPEAR = ITEMS.registerItem(
+    "copper_spear",
+    props -> new Item(
+        props.spear(
+            // 要使用的材料。
+            COPPER_MATERIAL,
+            // 特定类型的攻击速度修饰符。该值会先取倒数，再减去 4 进行缩放。
+            0.85f,
+            // 将矛作为动能武器使用时，在满足某个条件的情况下应用的伤害乘数。
+            0.82f,
+            // 矛可作为动能武器使用前必须经过的秒数。
+            0.65f,
+            // 使用动能武器卸下命中实体时可经过的最大秒数。
+            4.0f,
+            // 攻击者使用动能武器卸下命中实体所需的最低速度，以方块为单位。
+            9.0f,
+            // 使用动能武器击退命中实体时可经过的最大秒数。
+            8.25f,
+            // 攻击者使用动能武器击退命中实体所需的最低速度，以方块为单位。
+            5.1f,
+            // 使用动能武器伤害命中实体时可经过的最大秒数。
+            12.5f,
+            // 攻击者使用动能武器伤害命中实体所需的最低速度，以方块为单位。
+            // 这是相对于被攻击实体速度的值。
+            4.6f
+        )
+    )
+);
 ```
 
-### Tags
+:::note
+`tool` 还接收两个额外参数：表示哪些方块可被挖掘的 `TagKey`，以及命中时阻挡物（例如盾牌）被禁用的秒数。
+:::
 
-When creating a `Tier`, it is assigned a block [tag][tags] containing blocks that will not drop anything if broken with this tool. For example, the `minecraft:incorrect_for_stone_tool` tag contains blocks like Diamond Ore, and the `minecraft:incorrect_for_iron_tool` tag contains blocks like Obsidian and Ancient Debris. To make it easier to assign blocks to their incorrect mining levels, a tag also exists for blocks that need this tool to be mined. For example, the `minecraft:needs_iron_tool` tag containslike Diamond Ore, and the `minecraft:needs_diamond_tool` tag contains blocks like Obsidian and Ancient Debris.
+### 标签 {#tags}
 
-You can reuse one of the incorrect tags for your tool if you're fine with that. For example, if we wanted our copper tools to just be more durable stone tools, we'd pass in `BlockTags#INCORRECT_FOR_STONE_TOOL`.
+创建 `ToolMaterial` 时，会为其分配一个方块[标签][tags]，其中包含用此工具破坏时不会掉落任何东西的方块。例如，`minecraft:incorrect_for_stone_tool` 标签包含钻石矿石等方块，`minecraft:incorrect_for_iron_tool` 标签包含黑曜石和远古残骸等方块。为了更容易把方块分配到它们不正确的挖掘等级中，也存在一个表示需要该工具才能挖掘的方块标签。例如，`minecraft:needs_iron_tool` 标签包含钻石矿石等方块，`minecraft:needs_diamond_tool` 标签包含黑曜石和远古残骸等方块。
 
-Alternatively, we can create our own tag, like so:
+如果你觉得可以，能为你的工具复用某个 incorrect 标签。例如，如果我们希望铜工具只是更耐用的石制工具，就可以传入 `BlockTags#INCORRECT_FOR_STONE_TOOL`。
+
+或者，我们也可以像这样创建自己的标签：
 
 ```java
-// This tag will allow us to add these blocks to the incorrect tags that cannot mine them
-public static final TagKey<Block> NEEDS_COPPER_TOOL = TagKey.create(BuiltInRegistries.BLOCK.key(), ResourceLocation.fromNamespaceAndPath(MOD_ID, "needs_copper_tool"));
+// 该标签允许我们把这些方块添加到无法挖掘它们的 incorrect 标签中
+public static final TagKey<Block> NEEDS_COPPER_TOOL = TagKey.create(BuiltInRegistries.BLOCK.key(), Identifier.fromNamespaceAndPath(MOD_ID, "needs_copper_tool"));
 
-// This tag will be passed into our tier
-public static final TagKey<Block> INCORRECT_FOR_COPPER_TOOL = TagKey.create(BuiltInRegistries.BLOCK.key(), ResourceLocation.fromNamespaceAndPath(MOD_ID, "incorrect_for_cooper_tool"));
+// 该标签会传入我们的材料
+public static final TagKey<Block> INCORRECT_FOR_COPPER_TOOL = TagKey.create(BuiltInRegistries.BLOCK.key(), Identifier.fromNamespaceAndPath(MOD_ID, "incorrect_for_cooper_tool"));
 ```
 
-And then, we populate our tag. For example, let's make copper able to mine gold ores, gold blocks and redstone ore, but not diamonds or emeralds. (Redstone blocks are already mineable by stone tools.) The tag file is located at `src/main/resources/data/mod_id/tags/block/needs_copper_tool.json` (where `mod_id` is your mod id):
+然后，我们填充标签。例如，让铜能够挖掘金矿石、金块和红石矿石，但不能挖掘钻石或绿宝石。（红石块已经可以由石制工具挖掘。）标签文件位于 `src/main/resources/data/mod_id/tags/block/needs_copper_tool.json`（其中 `mod_id` 是你的模组 id）：
 
 ```json5
 {
@@ -104,7 +140,7 @@ And then, we populate our tag. For example, let's make copper able to mine gold 
 }
 ```
 
-Then, for our tag to pass into the tier, we can provide a negative constraint for any tools that are incorrect for stone tools but within our copper tools tag. The tag file is located at `src/main/resources/data/mod_id/tags/block/incorrect_for_cooper_tool.json`:
+然后，对于要传入材料的标签，我们可以为所有不适合石制工具但位于铜工具标签内的工具提供一个负约束。标签文件位于 `src/main/resources/data/mod_id/tags/block/incorrect_for_cooper_tool.json`：
 
 ```json5
 {
@@ -117,124 +153,53 @@ Then, for our tag to pass into the tier, we can provide a negative constraint fo
 }
 ```
 
-Finally, we can pass our tag into our tier creation, as seen above.
+最后，可以像上面那样把我们的标签传入材料实例。
 
-If you want to check if a tool can make a block state drop its blocks, call `Tool#isCorrectForDrops`. The `Tool` can be obtained by calling `ItemStack#get` with `DataComponents#TOOL`.
+如果你想检查工具是否能让某个方块状态掉落其方块，请调用 `Tool#isCorrectForDrops`。可以通过用 `DataComponents#TOOL` 调用 `ItemStack#get` 来获取 `Tool`。
 
-## Custom Tools
+## 自定义工具 {#custom-tools}
 
-Custom tools can be created by adding a `Tool` [data component][datacomponents] (via `DataComponents#TOOL`) to the list of default components on your item via `Item.Properties#component`. `DiggerItem` is an implementation which takes in a `Tier`, as explained above, to construct the `Tool`. `DiggerItem` also provides a convenience method called `#createAttributes` to supply to `Item.Properties#attributes` for your tool, such as the modified attack damage and attack speed.
+可以通过 `Item.Properties#component` 向物品的默认组件列表添加 `Tool` [数据组件][datacomponents]（通过 `DataComponents#TOOL`），来创建自定义工具。
 
-A `Tool` contains a list of `Tool.Rule`s, the default mining speed when holding the tool (`1` by default), and the amount of damage the tool should take when mining a block (`1` by default). A `Tool.Rule` contains three pieces of information: a `HolderSet` of blocks to apply the rule to, an optional speed at which to mine the blocks in the set, and an optional boolean at which to determine whether these blocks can drop from this tool. If the optional are not set, then the other rules will be checked. The default behavior if all rules fail is the default mining speed and that the block cannot be dropped.
+`Tool` 包含一个 `Tool.Rule` 列表、持有工具时的默认挖掘速度（默认为 `1`），以及工具挖掘方块时应承受的损伤量（默认为 `1`）。`Tool.Rule` 包含三段信息：要应用规则的方块 `HolderSet`、一个可选挖掘速度，以及一个可选 boolean，用于确定这些方块是否能由该工具掉落。如果 optional 未设置，则会检查其他规则。如果所有规则都失败，默认行为是使用默认挖掘速度，并且方块不能掉落。
 
 :::note
-A `HolderSet` can be created from a `TagKey` via `Registry#getOrCreateTag`.
+`HolderSet` 可以通过 `Registry#getOrThrow` 从 `TagKey` 创建。
 :::
 
-Creating a multitool-like item (i.e. an item that combines two or more tools into one, e.g. an axe and a pickaxe as one item) or any tool-like does not need to extend any of the existing `TieredItem`s. It simply can be implemented using a combination of the following parts:
+创建任何工具或类似多功能工具的物品（即把两个或更多工具组合为一个的物品，例如斧镐合一）都可以不使用任何现有 `ToolMaterial` 引用。它可以通过以下部分组合实现：
 
-- Adding a `Tool` with your own rules by setting `DataComponents#TOOL` via `Item.Properties#component`.
-- Adding attributes to the item (e.g. attack damage, attack speed) via `Item.Properties#attributes`.
-- Overriding `IItemExtension#canPerformAction` to determine what [`ItemAbility`s][itemability] the item can perform.
-- Calling `IBlockExtension#getToolModifiedState` if you want your item to modify the block state on right click based on the `ItemAbility`s.
-- Adding your tool to some of the `minecraft:enchantable/*` tags so that your item can have certain enchantments applied to it.
+- 通过 `Item.Properties#component` 设置 `DataComponents#TOOL`，添加带有你自己规则的 `Tool`。
+- 通过 `Item.Properties#attributes` 向物品添加[属性修饰符][attributemodifier]（例如攻击伤害、攻击速度）。
+- 通过 `Item.Properties#durability` 添加物品耐久。
+- 通过 `Item.Properties#repariable` 允许物品被修复。
+- 通过 `Item.Properties#enchantable` 允许物品被附魔。
+- 通过 `Item.Properties#component` 设置 `DataComponents#WEAPON`，允许物品作为武器使用，并可能禁用阻挡物。
+- 重写 `IItemExtension#canPerformAction`，确定物品可以执行哪些 [`ItemAbility`][itemability]。
+- 如果你希望物品根据 `ItemAbility` 在右键点击时修改方块状态，调用 `IBlockExtension#getToolModifiedState`。
+- 把工具添加到一些 `minecraft:enchantable/*` `ItemTags`，以便该物品可以应用某些附魔。
+- 把工具添加到一些 `minecraft:*_preferred_weapons` 标签，让生物倾向于捡起并使用你的武器。
 
-## `ItemAbility`s
+对于盾牌，可以为副手应用 [`DataComponents#EQUIPPABLE`][equippable] 数据组件，并应用 `DataComponents#BLOCKS_ATTACKS`，以在激活时减少持有实体受到的伤害。
 
-`ItemAbility`s are an abstraction over what an item can and cannot do. This includes both left-click and right-click behavior. NeoForge provides default `ItemAbility`s in the `ItemAbilities` class:
+## `ItemAbility` {#itemabilitys}
 
-- Digging abilities. These exist for all four `DiggerItem` types as mentioned above, as well as sword and shears digging.
-- Axe right-click abilities for stripping (logs), scraping (oxidized copper) and unwaxing (waxed copper).
-- Shear abilities for harvesting (honeycombs), carving (pumpkins) and disarming (tripwires).
-- Abilities for shovel flattening (dirt paths), sword sweeping, hoe tilling, shield blocking, and fishing rod casting.
+`ItemAbility` 是对物品能做什么和不能做什么的抽象。这包括左键和右键行为。NeoForge 在 `ItemAbilities` 类中提供默认 `ItemAbility`：
 
-To create your own `ItemAbility`s, use `ItemAbility#get` - it will create a new `ItemAbility` if needed. Then, in a custom tool type, override `IItemExtension#canPerformAction` as needed.
+- 斧的右键能力：去皮（原木）、刮除（氧化铜）和除蜡（涂蜡铜）。
+- 锹的右键能力：平整（土径）和熄灭（营火）。
+- 剪刀能力：挖掘（破坏方块）、采收（蜜脾）、移除护甲（带护甲的狼）、雕刻（南瓜）、解除（绊线）和修剪（阻止植物生长）。
+- 剑的横扫、锄的耕作、钓鱼竿抛竿、三叉戟投掷、刷子刷扫、点火器点燃以及望远镜观察等能力。
 
-To query if an `ItemStack` can perform a certain `ItemAbility`, call `IItemStackExtension#canPerformAction`. Note that this works on any `Item`, not just tools.
+要创建你自己的 `ItemAbility`，使用 `ItemAbility#get`；如果需要，它会创建新的 `ItemAbility`。然后，在自定义工具类型中按需重写 `IItemExtension#canPerformAction`。
 
-## Armor
-
-Similar to tools, armor uses a tier system (although a different one). What is called `Tier` for tools is called `ArmorMaterial` for armors. Like above, this example shows how to add copper armor; this can be adapted as needed. However, unlike `Tier`s, `ArmorMaterial`s need to be [registered]. For the vanilla values, see the `ArmorMaterials` class.
-
-```java
-// ARMOR_MATERIALS is a DeferredRegister<ArmorMaterial>
-
-// We place copper somewhere between chainmail and iron.
-public static final Holder<ArmorMaterial> COPPER_ARMOR_MATERIAL =
-    ARMOR_MATERIALS.register("copper", () -> new ArmorMaterial(
-        // Determines the defense value of this armor material, depending on what armor piece it is.
-        Util.make(new EnumMap<>(ArmorItem.Type.class), map -> {
-            map.put(ArmorItem.Type.BOOTS, 2);
-            map.put(ArmorItem.Type.LEGGINGS, 4);
-            map.put(ArmorItem.Type.CHESTPLATE, 6);
-            map.put(ArmorItem.Type.HELMET, 2);
-            map.put(ArmorItem.Type.BODY, 4);
-        }),
-        // Determines the enchantability of the tier. This represents how good the enchantments on this armor will be.
-        // Gold uses 25, we put copper slightly below that.
-        20,
-        // Determines the sound played when equipping this armor.
-        // This is wrapped with a Holder.
-        SoundEvents.ARMOR_EQUIP_GENERIC,
-        // Determines the repair item for this armor.
-        () -> Ingredient.of(Tags.Items.INGOTS_COPPER),
-        // Determines the texture locations of the armor to apply when rendering
-        // This can also be specified by overriding 'IItemExtension#getArmorTexture' on your item if the armor texture needs to be more dynamic
-        List.of(
-            // Creates a new armor texture that will be located at:
-            // - 'assets/mod_id/textures/models/armor/copper_layer_1.png' for the outer texture
-            // - 'assets/mod_id/textures/models/armor/copper_layer_2.png' for the inner texture (only legs)
-            new ArmorMaterial.Layer(
-                ResourceLocation.fromNamespaceAndPath(MOD_ID, "copper")
-            ),
-            // Creates a new armor texture that will be rendered on top of the previous at:
-            // - 'assets/mod_id/textures/models/armor/copper_layer_1_overlay.png' for the outer texture
-            // - 'assets/mod_id/textures/models/armor/copper_layer_2_overlay.png' for the inner texture (only legs)
-            // 'true' means that the armor material is dyeable; however, the item must also be added to the 'minecraft:dyeable' tag
-            new ArmorMaterial.Layer(
-                ResourceLocation.fromNamespaceAndPath(MOD_ID, "copper"), "_overlay", true
-            )
-        ),
-        // Returns the toughness value of the armor. The toughness value is an additional value included in
-        // damage calculation, for more information, refer to the Minecraft Wiki's article on armor mechanics:
-        // https://minecraft.wiki/w/Armor#Armor_toughness
-        // Only diamond and netherite have values greater than 0 here, so we just return 0.
-        0,
-        // Returns the knockback resistance value of the armor. While wearing this armor, the player is
-        // immune to knockback to some degree. If the player has a total knockback resistance value of 1 or greater
-        // from all armor pieces combined, they will not take any knockback at all.
-        // Only netherite has values greater than 0 here, so we just return 0.
-        0
-    ));
-```
-
-And then, we use that armor material in item registration.
-
-```java
-//ITEMS is a DeferredRegister<Item>
-public static final Supplier<ArmorItem> COPPER_HELMET = ITEMS.register("copper_helmet", () -> new ArmorItem(
-        // The armor material to use.
-        COPPER_ARMOR_MATERIAL,
-        // The armor type to use.
-        ArmorItem.Type.HELMET,
-        // The item properties where we set the durability.
-        // ArmorItem.Type is an enum of five values: HELMET, CHESTPLATE, LEGGINGS, BOOTS, and BODY.
-        // BODY is used for non-player entities like wolves or horses.
-        // Vanilla armor materials determine this by using a base value and multiplying it with a type-specific constant.
-        // The constants are 13 for BOOTS, 15 for LEGGINGS, 16 for CHESTPLATE, 11 for HELMET, and 16 for BODY.
-        // If we don't want to use these ratios, we can set the durability normally.
-        new Item.Properties().durability(ArmorItem.Type.HELMET.getDurability(15))
-));
-public static final Supplier<ArmorItem> COPPER_CHESTPLATE = ITEMS.register("copper_chestplate", () -> new ArmorItem(...));
-public static final Supplier<ArmorItem> COPPER_LEGGINGS = ITEMS.register("copper_leggings", () -> new ArmorItem(...));
-public static final Supplier<ArmorItem> COPPER_BOOTS = ITEMS.register("copper_boots", () -> new ArmorItem(...));
-```
-
-When creating your armor texture, it is a good idea to work on top of the vanilla armor texture to see which part goes where.
+要查询某个 `ItemStack` 是否能执行特定 `ItemAbility`，请调用 `IItemStackExtension#canPerformAction`。注意，这适用于任何 `Item`，不仅仅是工具。
 
 [block]: ../blocks/index.md
-[datacomponents]: ./datacomponents.md
+[datacomponents]: datacomponents.md
+[enchantment]: ../resources/server/enchantments/index.md#enchantment-costs-and-levels
+[equippable]: pathname:///docs/items/armor#equippable
 [item]: index.md
 [itemability]: #itemabilitys
+[registering]: ../concepts/registries.md#methods-for-registering
 [tags]: ../resources/server/tags.md
-[registered]: ../concepts/registries.md#methods-for-registering

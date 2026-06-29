@@ -1,86 +1,86 @@
-# Screens
+# 屏幕 {#screens}
 
-Screens are typically the base of all Graphical User Interfaces (GUIs) in Minecraft: taking in user input, verifying it on the server, and syncing the resulting action back to the client. They can be combined with [menus] to create an communication network for inventory-like views, or they can be standalone which modders can handle through their own [network] implementations.
+屏幕通常是 Minecraft 中所有图形用户界面（GUI）的基础：接收用户输入，在服务端验证输入，并把产生的动作同步回客户端。它们可以与[菜单][menus]结合，为类似物品栏的视图创建通信网络；也可以独立存在，由模组作者通过自己的[网络][network]实现来处理。
 
-Screens are made up of numerous parts, making it difficult to fully understand what a 'screen' actually is in Minecraft. As such, this document will go over each of the screen's components and how it is applied before discussing the screen itself.
+屏幕由许多部分组成，因此很难完整理解 Minecraft 中的“屏幕”到底是什么。因此，本文会先逐一介绍屏幕的各个组件以及它们如何应用，然后再讨论屏幕本身。
 
-## Relative Coordinates
+## 相对坐标 {#relative-coordinates}
 
-Whenever anything is rendered, there needs to be some identifier which specifies where it will appear. With numerous abstractions, most of Minecraft's rendering calls take x, y, and z values in a coordinate plane. X values increase from left to right, y from top to bottom, and z from far to near. However, the coordinates are not fixed to a specified range. Their range can change depending on the size of the screen and the “GUI scale” specified within the game’s options. As such, extra care must be taken to ensure the coordinates values passed to rendering calls scale properly—are relativized correctly—to the changeable screen size.
+每当渲染任何内容时，都需要某种标识来指定它会出现在哪里。在大量抽象之下，Minecraft 的大多数渲染调用都会在一个坐标平面中接收 x、y 和 z 值。X 值从左到右增加，y 值从上到下增加，z 值从远到近增加。不过，坐标并不固定在某个指定范围内。它们的范围会根据屏幕大小和游戏选项中指定的“GUI scale”而变化。因此，必须格外小心，确保传给渲染调用的坐标值能正确缩放，也就是正确相对化，以适配可变化的屏幕大小。
 
-Information on how to relativize your coordinates is in the [screen] section.
+关于如何相对化坐标的信息见[屏幕][screen]一节。
 
 :::caution
-If you choose to use fixed coordinates or incorrectly scale the screen, the rendered objects may look strange or misplaced. An easy way to check if you relativized your coordinates correctly is to click the 'Gui Scale' button in your video settings. This value is used as the divisor to the width and height of your display when determining the scale at which a GUI should render.
+如果选择使用固定坐标，或错误地缩放屏幕，渲染对象可能看起来很奇怪或位置不对。检查坐标是否正确相对化的一个简单方法，是点击视频设置中的“Gui Scale”按钮。该值会作为显示器宽度和高度的除数，用于确定 GUI 应以什么比例渲染。
 :::
 
-## Gui Graphics
+## GuiGraphics {#gui-graphics}
 
-Any GUI rendered by Minecraft is typically done using `GuiGraphics`. `GuiGraphics` is the first parameter to almost all rendering methods; it contains basic methods to render commonly used objects. These fall into five categories: colored rectangles, strings, textures, items, and tooltips. There is also an additional method for rendering a snippet of a component (`#enableScissor` / `#disableScissor`). `GuiGraphics` also exposes the `PoseStack` which applies the transformations necessary to properly render where the component should be rendered. Additionally, colors are in the [ARGB][argb] format.
+Minecraft 渲染的任何 GUI 通常都使用 `GuiGraphics` 完成。`GuiGraphics` 是几乎所有渲染方法的第一个参数；它包含用于渲染常用对象的基础方法。这些方法分为五类：彩色矩形、字符串、纹理、物品和 tooltip。它还有用于渲染组件片段的额外方法（`#enableScissor` / `#disableScissor`）。`GuiGraphics` 还暴露 `PoseStack`，用于应用必要变换，使组件正确渲染在目标位置。此外，颜色使用 [ARGB][argb] 格式。
 
-### Colored Rectangles
+### 彩色矩形 {#colored-rectangles}
 
-Colored rectangles are drawn through a position color shader. All fill methods can take in an optional `RenderType` to specify how the rectangle should be rendered. There are three types of colored rectangles that can be drawn.
+彩色矩形通过位置颜色着色器绘制。所有 fill 方法都可以接收可选的 `RenderType`，用于指定矩形应如何渲染。可以绘制三种类型的彩色矩形。
 
-First, there is a colored horizontal and vertical one-pixel wide line, `#hLine` and `#vLine` respectively. `#hLine` takes in two x coordinates defining the left and right (inclusively), the top y coordinate, and the color. `#vLine` takes in the left x coordinate, two y coordinates defining the top and bottom (inclusively), and the color.
+首先，有彩色的水平和垂直单像素宽线，分别是 `#hLine` 和 `#vLine`。`#hLine` 接收两个定义左和右（包含）的 x 坐标、顶部 y 坐标以及颜色。`#vLine` 接收左 x 坐标、两个定义顶部和底部（包含）的 y 坐标以及颜色。
 
-Second, there is the `#fill` method, which draws a rectangle to the screen. The line methods internally call this method. This takes in the left x coordinate, the top y coordinate, the right x coordinate, the bottom y coordinate, and the color. `#fillRenderType` also does the same; however, it draws the vertices without correcting the coordinate locations.
+其次，是 `#fill` 方法，它会把矩形绘制到屏幕上。线条方法内部会调用此方法。它接收左 x 坐标、顶部 y 坐标、右 x 坐标、底部 y 坐标以及颜色。`#fillRenderType` 也做同样的事；不过，它会在不校正坐标位置的情况下绘制顶点。
 
-Finally, there is the `#fillGradient` method, which draws a rectangle with a vertical gradient. This takes in the right x coordinate, the bottom y coordinate, the left x coordinate, the top y coordinate, the z coordinate, and the bottom and top colors.
+最后，是 `#fillGradient` 方法，它绘制一个带垂直渐变的矩形。它接收右 x 坐标、底部 y 坐标、左 x 坐标、顶部 y 坐标、z 坐标，以及底部和顶部颜色。
 
-### Strings
+### 字符串 {#strings}
 
-Strings are drawn through its `Font`, typically consisting of their own shaders for normal, see through, and offset mode. There are two alignment of strings that can be rendered, each with a back shadow: a left-aligned string (`#drawString`) and a center-aligned string (`#drawCenteredString`). These both take in the font the string will be rendered in, the string to draw, the x coordinate representing the left or center of the string respectively, the top y coordinate, and the color.
+字符串通过其 `Font` 绘制，通常由各自用于普通、透视和偏移模式的着色器组成。可以渲染两种对齐方式的字符串，并且都带有背景阴影：左对齐字符串（`#drawString`）和居中字符串（`#drawCenteredString`）。二者都接收要用于渲染字符串的字体、要绘制的字符串、分别表示字符串左侧或中心的 x 坐标、顶部 y 坐标以及颜色。
 
-If the text should be wrapped within a given bounds, then `#drawWordWrap` can be used instead. This renders a left-aligned string by default.
+如果文本应在给定边界内换行，可以改用 `#drawWordWrap`。它默认会渲染左对齐字符串。
 
 :::note
-Strings should typically be passed in as [`Component`s][component] as they handle a variety of usecases, including the two other overloads of the method.
+字符串通常应作为 [`Component`][component] 传入，因为它们可以处理各种用例，包括该方法的另外两个重载。
 :::
 
-### Textures
+### 纹理 {#textures}
 
-Textures are drawn through blitting, hence the method name `#blit`, which, for this purpose, copies the bits of an image and draws them directly to the screen. These are drawn through a position texture shader.
+纹理通过 blitting 绘制，因此方法名为 `#blit`；在此用途下，它会复制图片的位并将其直接绘制到屏幕上。这些纹理通过位置纹理着色器绘制。
 
-Each `#blit` method takes in a `ResourceLocation`, which represents the absolute location of the texture:
+每个 `#blit` 方法都接收一个 `ResourceLocation`，表示纹理的绝对位置：
 
 ```java
-// Points to 'assets/examplemod/textures/gui/container/example_container.png'
+// 指向 'assets/examplemod/textures/gui/container/example_container.png'
 private static final ResourceLocation TEXTURE = new ResourceLocation("examplemod", "textures/gui/container/example_container.png");
 ```
 
-While there are many different `#blit` overloads, we will only discuss two of them.
+虽然有许多不同的 `#blit` 重载，但我们只讨论其中两个。
 
-The first `#blit` takes in six integers and assumes the texture being rendered is on a 256 x 256 PNG file. It takes in the left x and top y screen coordinate, the left x and top y coordinate within the PNG, and the width and height of the image to render.
+第一个 `#blit` 接收六个整数，并假定要渲染的纹理位于 256 x 256 的 PNG 文件中。它接收屏幕上的左 x 和顶部 y 坐标、PNG 内部的左 x 和顶部 y 坐标，以及要渲染图片的宽度和高度。
 
 :::tip
-The size of the PNG file must be specified so that the coordinates can be normalized to obtain the associated UV values.
+必须指定 PNG 文件大小，这样坐标才能被归一化，以获得对应的 UV 值。
 :::
 
-The second `#blit` which the first calls expands this to seven integers and two floats for the PNG coordinates, only assuming the image is on a PNG file. It takes in the left x and top y screen coordinate, the z coordinate (referred to as the blit offset), the left x and top y coordinate within the PNG, the width and height of the image to render, and the width and height of the PNG file.
+第一个 `#blit` 所调用的第二个 `#blit` 会把参数扩展为七个整数和两个用于 PNG 坐标的浮点数，并且只假定图片位于 PNG 文件中。它接收屏幕上的左 x 和顶部 y 坐标、z 坐标（称为 blit offset）、PNG 内部的左 x 和顶部 y 坐标、要渲染图片的宽度和高度，以及 PNG 文件的宽度和高度。
 
 #### `blitSprite`
 
-`#blitSprite` is a special implementation of `#blit` where the texture is written to the GUI texture atlas. Most textures that overlay the background, such as the 'burn progress' overlay in furnace GUIs, are sprites. All sprite textures are relative to `textures/gui/sprites` and do not need to specify the file extension.
+`#blitSprite` 是 `#blit` 的特殊实现，其中纹理会写入 GUI 纹理图集。大多数叠加在背景上的纹理，例如熔炉 GUI 中的“燃烧进度”叠加层，都是 sprite。所有 sprite 纹理都相对于 `textures/gui/sprites`，且不需要指定文件扩展名。
 
 ```java
-// Points to 'assets/examplemod/textures/gui/sprites/container/example_container/example_sprite.png'
+// 指向 'assets/examplemod/textures/gui/sprites/container/example_container/example_sprite.png'
 private static final ResourceLocation SPRITE = new ResourceLocation("examplemod", "container/example_container/example_sprite");
 ```
 
-One set of `#blitSprite` methods have the same parameters as `#blit`, except for the x and y coordinate within the sprite.
+一组 `#blitSprite` 方法与 `#blit` 具有相同参数，但不包括 sprite 内部的 x 和 y 坐标。
 
-The other `#blitSprite` methods take in more texture information to allow for rendering part of the sprite. These methods take in the texture width and height, the x and y coordinate in the sprite, the left x and top y screen coordinate, the z coordinate (referred to as the blit offset), and the width and height of the image to render.
+另一组 `#blitSprite` 方法接收更多纹理信息，以允许渲染 sprite 的一部分。这些方法接收纹理宽度和高度、sprite 中的 x 和 y 坐标、屏幕上的左 x 和顶部 y 坐标、z 坐标（称为 blit offset），以及要渲染图片的宽度和高度。
 
-If the sprite size does not match the texture size, then the sprite can be scaled in one of three ways: `stretch`, `tile`, and `nine_slice`. `stretch` stretches the image from the texture size to the screen size. `tile` renders the texture over and over again until it reaches the screen size. `nine_slice` divides the texture into one center, four edges, and four corners to tile the texture to the required screen size.
+如果 sprite 大小与纹理大小不匹配，则可以用三种方式之一缩放 sprite：`stretch`、`tile` 和 `nine_slice`。`stretch` 会把图片从纹理大小拉伸到屏幕大小。`tile` 会反复渲染纹理，直到达到屏幕大小。`nine_slice` 会把纹理分成一个中心、四条边和四个角，以便将纹理平铺到所需的屏幕大小。
 
-This is set by adding the `gui.scaling` JSON object in an mcmeta file with the same name of the texture file.
+这是通过在与纹理文件同名的 mcmeta 文件中添加 `gui.scaling` JSON 对象设置的。
 
 ```json5
-// For some texture file example_sprite.png
-// In example_sprite.png.mcmeta
+// 对于某个纹理文件 example_sprite.png
+// 在 example_sprite.png.mcmeta 中
 
-// Stretch example
+// stretch 示例
 {
     "gui": {
         "scaling": {
@@ -89,30 +89,30 @@ This is set by adding the `gui.scaling` JSON object in an mcmeta file with the s
     }
 }
 
-// Tile example
+// tile 示例
 {
     "gui": {
         "scaling": {
             "type": "tile",
-            // The size to begin tiling at
-            // This is usually the size of the texture
+            // 开始平铺时的大小
+            // 这通常是纹理大小
             "width": 40,
             "height": 40
         }
     }
 }
 
-// Nine slice example
+// 九切片示例
 {
     "gui": {
         "scaling": {
             "type": "nine_slice",
-            // The size to begin tiling at
-            // This is usually the size of the texture
+            // 开始平铺时的大小
+            // 这通常是纹理大小
             "width": 40,
             "height": 40,
             "border": {
-                // The padding of the texture that will be sliced into the border texture
+                // 会被切分为边框纹理的纹理内边距
                 "left": 1,
                 "right": 1,
                 "top": 1,
@@ -123,186 +123,186 @@ This is set by adding the `gui.scaling` JSON object in an mcmeta file with the s
 }
 ```
 
-#### Blit Offset
+#### Blit 偏移 {#blit-offset}
 
-The z coordinate when rendering a texture is typically set to the blit offset. The offset is responsible for properly layering renders when viewing a screen. Renders with a smaller z coordinate are rendered in the background and vice versa where renders with a larger z coordinate are rendered in the foreground. The z offset can be set directly on the `PoseStack` itself via `#translate`. Some basic offset logic is applied internally in some methods of `GuiGraphics` (e.g. item rendering).
+渲染纹理时，z 坐标通常会设置为 blit offset。该偏移负责在查看屏幕时正确分层渲染。z 坐标较小的渲染会位于背景中，反之，z 坐标较大的渲染会位于前景中。可以通过 `#translate` 直接在 `PoseStack` 本身上设置 z 偏移。`GuiGraphics` 的某些方法内部会应用一些基础偏移逻辑（例如物品渲染）。
 
 :::caution
-When setting the blit offset, you must reset it after rendering your object. Otherwise, other objects within the screen may be rendered in an incorrect layer causing graphical issues. It is recommended to push the current pose before translating and then popping after all rendering at the offset is completed.
+设置 blit offset 时，必须在渲染对象后重置它。否则，屏幕中的其他对象可能会渲染在错误层级中，导致图形问题。建议在平移前 push 当前 pose，并在该偏移下完成所有渲染后 pop。
 :::
 
 ## Renderable
 
-`Renderable`s are essentially objects that are rendered. These include screens, buttons, chat boxes, lists, etc. `Renderable`s only have one method: `#render`. This takes in the `GuiGraphics` used to render things to the screen, the x and y positions of the mouse scaled to the relative screen size, and the tick delta (how many ticks have passed since the last frame).
+`Renderable` 本质上是会被渲染的对象。这包括屏幕、按钮、聊天框、列表等。`Renderable` 只有一个方法：`#render`。它接收用于把内容渲染到屏幕上的 `GuiGraphics`、缩放到相对屏幕大小后的鼠标 x 和 y 位置，以及 tick delta（自上一帧以来经过了多少 tick）。
 
-Some common renderables are screens and 'widgets': interactable elements which typically render on the screen such as `Button`, its subtype `ImageButton`, and `EditBox` which is used to input text on the screen.
+一些常见的 renderable 包括屏幕和“widget”：通常渲染在屏幕上的可交互元素，例如 `Button`、它的子类型 `ImageButton`，以及用于在屏幕上输入文本的 `EditBox`。
 
 ## GuiEventListener
 
-Any screen rendered in Minecraft implements `GuiEventListener`. `GuiEventListener`s are responsible for handling user interaction with the screen. These include inputs from the mouse (movement, clicked, released, dragged, scrolled, mouseover) and keyboard (pressed, released, typed). Each method returns whether the associated action affected the screen successfully. Widgets like buttons, chat boxes, lists, etc. also implement this interface.
+Minecraft 中渲染的任何屏幕都实现 `GuiEventListener`。`GuiEventListener` 负责处理用户与屏幕的交互。这包括鼠标输入（移动、点击、释放、拖拽、滚动、悬停）和键盘输入（按下、释放、键入）。每个方法都会返回相关操作是否成功影响了屏幕。按钮、聊天框、列表等 widget 也实现此接口。
 
 ### ContainerEventHandler
 
-Almost synonymous with `GuiEventListener`s are their subtype: `ContainerEventHandler`s. These are responsible for handling user interaction on screens which contain widgets, managing which is currently focused and how the associated interactions are applied. `ContainerEventHandler`s add three additional features: interactable children, dragging, and focusing.
+与 `GuiEventListener` 几乎同义的是它们的子类型：`ContainerEventHandler`。它们负责处理包含 widget 的屏幕上的用户交互，管理当前聚焦的是哪个元素以及如何应用相关交互。`ContainerEventHandler` 添加了三个额外功能：可交互子元素、拖拽和聚焦。
 
-Event handlers hold children which are used to determine the interaction order of elements. During the mouse event handlers (excluding dragging), the first child in the list that the mouse hovers over has their logic executed.
+事件处理器持有子元素，用于确定元素的交互顺序。在鼠标事件处理器中（拖拽除外），列表中第一个被鼠标悬停的子元素会执行其逻辑。
 
-Dragging an element with the mouse, implemented via `#mouseClicked` and `#mouseReleased`, provides more precisely executed logic.
+用鼠标拖拽元素通过 `#mouseClicked` 和 `#mouseReleased` 实现，可提供更精确执行的逻辑。
 
-Focusing allows for a specific child to be checked first and handled during an event's execution, such as during keyboard events or dragging the mouse. Focus is typically set through `#setFocused`. In addition, interactable children can be cycled using `#nextFocusPath`, selecting the child based upon the `FocusNavigationEvent` passed in.
+聚焦允许在事件执行期间优先检查并处理某个特定子元素，例如键盘事件或鼠标拖拽期间。焦点通常通过 `#setFocused` 设置。此外，可以使用 `#nextFocusPath` 循环切换可交互子元素，并根据传入的 `FocusNavigationEvent` 选择子元素。
 
 :::note
-Screens implement `ContainerEventHandler` through `AbstractContainerEventHandler`, which adds in the setter and getter logic for dragging and focusing children.
+屏幕通过 `AbstractContainerEventHandler` 实现 `ContainerEventHandler`，后者添加了用于拖拽和聚焦子元素的 setter 与 getter 逻辑。
 :::
 
 ## NarratableEntry
 
-`NarratableEntry`s are elements which can be spoken about through Minecraft's accessibility narration feature. Each element can provide different narration depending on what is hovered or selected, prioritized typically by focus, hovering, and then all other cases.
+`NarratableEntry` 是可以通过 Minecraft 无障碍旁白功能朗读的元素。每个元素都可以根据是否悬停或选中提供不同旁白，优先级通常依次为聚焦、悬停，然后是所有其他情况。
 
-`NarratableEntry`s have three methods: one which determines the priority of the element (`#narrationPriority`), one which determines whether to speak the narration (`#isActive`), and finally one which supplies the narration to its associated output, spoken or read (`#updateNarration`). 
+`NarratableEntry` 有三个方法：一个用于确定元素的优先级（`#narrationPriority`），一个用于确定是否朗读旁白（`#isActive`），最后一个用于向其相关输出提供要朗读或读取的旁白（`#updateNarration`）。
 
 :::note
-All widgets from Minecraft are `NarratableEntry`s, so it typically does not need to be manually implemented if using an available subtype.
+Minecraft 的所有 widget 都是 `NarratableEntry`，因此如果使用可用的子类型，通常不需要手动实现它。
 :::
 
-## The Screen Subtype
+## Screen 子类型 {#the-screen-subtype}
 
-With all of the above knowledge, a basic screen can be constructed. To make it easier to understand, the components of a screen will be mentioned in the order they are typically encountered.
+有了以上所有知识，就可以构造一个基础屏幕了。为了更容易理解，下面会按照通常遇到的顺序介绍屏幕的各个组件。
 
-First, all screens take in a `Component` which represents the title of the screen. This component is typically drawn to the screen by one of its subtypes. It is only used in the base screen for the narration message.
+首先，所有屏幕都接收一个 `Component`，表示屏幕标题。该组件通常由某个子类型绘制到屏幕上。它在基础屏幕中只用于旁白消息。
 
 ```java
-// In some Screen subclass
+// 在某个 Screen 子类中
 public MyScreen(Component title) {
     super(title);
 }
 ```
 
-### Initialization
+### 初始化 {#initialization}
 
-Once a screen has been initialized, the `#init` method is called. The `#init` method sets the initial settings inside the screen from the `Minecraft` instance to the relative width and height as scaled by the game. Any setup such as adding widgets or precomputing relative coordinates should be done in this method. If the game window is resized, the screen will be reinitialized by calling the `#init` method.
+屏幕初始化后，会调用 `#init` 方法。`#init` 方法会从 `Minecraft` 实例中设置屏幕内部的初始设置，以及由游戏缩放得到的相对宽度和高度。任何设置工作，例如添加 widget 或预计算相对坐标，都应在此方法中完成。如果游戏窗口大小发生变化，屏幕会通过调用 `#init` 方法重新初始化。
 
-There are three ways to add a widget to a screen, each serving a separate purpose:
+有三种方式可以向屏幕添加 widget，每种都有不同用途：
 
-Method                 | Description
-:---:                  | :---
-`#addWidget`           | Adds a widget that is interactable and narrated, but not rendered.
-`#addRenderableOnly`   | Adds a widget that will only be rendered; it is not interactable or narrated.
-`#addRenderableWidget` | Adds a widget that is interactable, narrated, and rendered.
+方法                  | 描述
+:---:                 | :---
+`#addWidget`           | 添加可交互且可旁白朗读、但不会渲染的 widget。
+`#addRenderableOnly`   | 添加只会渲染的 widget；它不可交互，也不会被旁白朗读。
+`#addRenderableWidget` | 添加可交互、可旁白朗读且会渲染的 widget。
 
-Typically, `#addRenderableWidget` will be used most often.
+通常最常使用的是 `#addRenderableWidget`。
 
 ```java
-// In some Screen subclass
+// 在某个 Screen 子类中
 @Override
 protected void init() {
     super.init();
 
-    // Add widgets and precomputed values
+    // 添加 widget 和预计算值
     this.addRenderableWidget(new EditBox(/* ... */));
 }
 ```
 
-### Ticking Screens
+### 屏幕 Tick {#ticking-screens}
 
-Screens also tick using the `#tick` method to perform some level of client side logic for rendering purposes. The most common example is the `EditBox` for the blinking cursor.
+屏幕也会使用 `#tick` 方法进行 tick，以执行某种程度的客户端渲染逻辑。最常见的例子是用于闪烁光标的 `EditBox`。
 
 ```java
-// In some Screen subclass
+// 在某个 Screen 子类中
 @Override
 public void tick() {
     super.tick();
 
-    // Add ticking logic for EditBox in editBox
+    // 为 editBox 中的 EditBox 添加 tick 逻辑
     this.editBox.tick();
 }
 ```
 
-### Input Handling
+### 输入处理 {#input-handling}
 
-Since screens are subtypes of `GuiEventListener`s, the input handlers can also be overridden, such as for handling logic on a specific [key press][keymapping].
+由于屏幕是 `GuiEventListener` 的子类型，因此也可以重写输入处理器，例如处理特定[按键][keymapping]上的逻辑。
 
-### Rendering the Screen
+### 渲染屏幕 {#rendering-the-screen}
 
-Finally, screens are rendered through the `#render` method provided by being a `Renderable` subtype. As mentioned, the `#render` method draws the everything the screen has to render every frame, such as the background, widgets, tooltips, etc. By default, the `#render` method only renders the widgets to the screen.
+最后，屏幕会通过作为 `Renderable` 子类型而提供的 `#render` 方法渲染。如前所述，`#render` 方法会每帧绘制屏幕需要渲染的所有内容，例如背景、widget、tooltip 等。默认情况下，`#render` 方法只会把 widget 渲染到屏幕上。
 
-The two most common things rendered within a screen that is typically not handled by a subtype is the background and the tooltips.
+在屏幕中渲染、且通常不由某个子类型处理的两个最常见内容，是背景和 tooltip。
 
-The background can be rendered using `#renderBackground`, with one method taking in a v Offset for the options background whenever a screen is rendered when the level behind it cannot be.
+背景可以使用 `#renderBackground` 渲染；其中一个方法接收 v offset，用于在背后关卡无法渲染时显示选项背景。
 
-Tooltips are rendered through `GuiGraphics#renderTooltip` or `GuiGraphics#renderComponentTooltip` which can take in the text components being rendered, an optional custom tooltip component, and the x / y relative coordinates on where the tooltip should be rendered on the screen.
+Tooltip 通过 `GuiGraphics#renderTooltip` 或 `GuiGraphics#renderComponentTooltip` 渲染，它们可以接收要渲染的文本组件、可选的自定义 tooltip 组件，以及 tooltip 应在屏幕上渲染位置的 x / y 相对坐标。
 
 ```java
-// In some Screen subclass
+// 在某个 Screen 子类中
 
-// mouseX and mouseY indicate the scaled coordinates of where the cursor is in on the screen
+// mouseX 和 mouseY 表示光标在屏幕上的缩放坐标
 @Override
 public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-    // Background is typically rendered first
+    // 背景通常最先渲染
     this.renderBackground(graphics);
 
-    // Render things here before widgets (background textures)
+    // 在 widget 之前渲染内容（背景纹理）
 
-    // Then the widgets if this is a direct child of the Screen
+    // 如果这是 Screen 的直接子类，则随后渲染 widget
     super.render(graphics, mouseX, mouseY, partialTick);
 
-    // Render things after widgets (tooltips)
+    // 在 widget 之后渲染内容（tooltip）
 }
 ```
 
-### Closing the Screen
+### 关闭屏幕 {#closing-the-screen}
 
-When a screen is closed, two methods handle the teardown: `#onClose` and `#removed`.
+屏幕关闭时，有两个方法负责清理：`#onClose` 和 `#removed`。
 
-`#onClose` is called whenever the user makes an input to close the current screen. This method is typically used as a callback to destroy and save any internal processes in the screen itself. This includes sending packets to the server.
+`#onClose` 会在用户输入导致当前屏幕关闭时调用。该方法通常用作回调，用于销毁并保存屏幕自身的任何内部流程。这包括向服务端发送数据包。
 
-`#removed` is called just before the screen changes and is released to the garbage collector. This handles anything that hasn't been reset back to its initial state before the screen was opened.
+`#removed` 会在屏幕即将切换并被交给垃圾回收器前调用。它会处理屏幕打开前的初始状态尚未被重置的任何内容。
 
 ```java
-// In some Screen subclass
+// 在某个 Screen 子类中
 
 @Override
 public void onClose() {
-    // Stop any handlers here
+    // 在这里停止任何处理器
 
-    // Call last in case it interferes with the override
+    // 最后调用，以免它干扰重写逻辑
     super.onClose();
 }
 
 @Override
 public void removed() {
-    // Reset initial states here
+    // 在这里重置初始状态
 
-    // Call last in case it interferes with the override
+    // 最后调用，以免它干扰重写逻辑
     super.removed()
 ;}
 ```
 
 ## `AbstractContainerScreen`
 
-If a screen is directly attached to a [menu][menus], then an `AbstractContainerScreen` should be subclassed instead. An `AbstractContainerScreen` acts as the renderer and input handler of a menu and contains logic for syncing and interacting with slots. As such, only two methods typically need to be overridden or implemented to have a working container screen. Once again, to make it easier to understand, the components of a container screen will be mentioned in the order they are typically encountered.
+如果某个屏幕直接附着到[菜单][menus]，则应改为继承 `AbstractContainerScreen`。`AbstractContainerScreen` 充当菜单的渲染器和输入处理器，并包含同步和交互槽位的逻辑。因此，通常只需要重写或实现两个方法，就能得到一个可工作的容器屏幕。再次说明，为了更容易理解，下面会按照通常遇到的顺序介绍容器屏幕的各个组件。
 
-An `AbstractContainerScreen` typically requires three parameters: the container menu being opened (represented by the generic `T`), the player inventory (only for the display name), and the title of the screen itself. Within here, a number of positioning fields can be set:
+`AbstractContainerScreen` 通常需要三个参数：正在打开的容器菜单（由泛型 `T` 表示）、玩家物品栏（仅用于显示名称），以及屏幕本身的标题。在这里可以设置若干定位字段：
 
-Field             | Description
+字段              | 描述
 :---:             | :---
-`imageWidth`      | The width of the texture used for the background. This is typically inside a PNG of 256 x 256 and defaults to 176.
-`imageHeight`     | The height of the texture used for the background. This is typically inside a PNG of 256 x 256 and defaults to 166.
-`titleLabelX`     | The relative x coordinate of where the screen title will be rendered.
-`titleLabelY`     | The relative y coordinate of where the screen title will be rendered.
-`inventoryLabelX` | The relative x coordinate of where the player inventory name will be rendered.
-`inventoryLabelY` | The relative y coordinate of where the player inventory name will be rendered.
+`imageWidth`      | 背景所用纹理的宽度。它通常位于 256 x 256 的 PNG 中，默认值为 176。
+`imageHeight`     | 背景所用纹理的高度。它通常位于 256 x 256 的 PNG 中，默认值为 166。
+`titleLabelX`     | 屏幕标题渲染位置的相对 x 坐标。
+`titleLabelY`     | 屏幕标题渲染位置的相对 y 坐标。
+`inventoryLabelX` | 玩家物品栏名称渲染位置的相对 x 坐标。
+`inventoryLabelY` | 玩家物品栏名称渲染位置的相对 y 坐标。
 
 :::caution
-In a previous section, it mentioned that precomputed relative coordinates should be set in the `#init` method. This still remains true, as the values mentioned here are not precomputed coordinates but static values and relativized coordinates.
+在前面一节中提到过，预计算的相对坐标应在 `#init` 方法中设置。这一点仍然成立，因为这里提到的值不是预计算坐标，而是静态值和相对化坐标。
 
-The image values are static and non changing as they represent the background texture size. To make things easier when rendering, two additional values (`leftPos` and `topPos`) are precomputed in the `#init` method which marks the top left corner of where the background will be rendered. The label coordinates are relative to these values.
+image 值是静态且不变化的，因为它们表示背景纹理大小。为了在渲染时更方便，两个额外值（`leftPos` 和 `topPos`）会在 `#init` 方法中预计算，标记背景将被渲染位置的左上角。标签坐标相对于这些值。
 
-The `leftPos` and `topPos` is also used as a convenient way to render the background as they already represent the position to pass into the `#blit` method.
+`leftPos` 和 `topPos` 也可作为渲染背景的便捷方式，因为它们已经表示了传给 `#blit` 方法的位置。
 :::
 
 ```java
-// In some AbstractContainerScreen subclass
+// 在某个 AbstractContainerScreen 子类中
 public MyContainerScreen(MyMenu menu, Inventory playerInventory, Component title) {
     super(menu, playerInventory, title);
 
@@ -310,96 +310,95 @@ public MyContainerScreen(MyMenu menu, Inventory playerInventory, Component title
     this.inventoryLabelX = 10;
 
     /*
-     * If the 'imageHeight' is changed, 'inventoryLabelY' must also be
-     * changed as the value depends on the 'imageHeight' value.
+     * 如果更改了 'imageHeight'，也必须更改 'inventoryLabelY'，
+     * 因为该值依赖 'imageHeight' 的值。
      */
 }
 ```
 
-### Menu Access
+### 菜单访问 {#menu-access}
 
-As the menu is passed into the screen, any values that were within the menu and synced (either through slots, data slots, or a custom system) can now be accessed through the `menu` field.
+由于菜单会传入屏幕，因此现在可以通过 `menu` 字段访问菜单中存在并已同步的任何值（无论是通过槽位、数据槽，还是自定义系统同步）。
 
-### Container Tick
+### 容器 Tick {#container-tick}
 
-Container screens tick within the `#tick` method when the player is alive and looking at the screen via `#containerTick`. This essentially takes the place of `#tick` within container screens, with its most common usage being to tick the recipe book.
+当玩家存活且正在查看屏幕时，容器屏幕会在 `#tick` 方法中通过 `#containerTick` 执行 tick。这本质上取代了容器屏幕中的 `#tick`，其最常见用途是 tick 配方书。
 
 ```java
-// In some AbstractContainerScreen subclass
+// 在某个 AbstractContainerScreen 子类中
 @Override
 protected void containerTick() {
     super.containerTick();
 
-    // Tick things here
+    // 在这里 tick 内容
 }
 ```
 
-### Rendering the Container Screen
+### 渲染容器屏幕 {#rendering-the-container-screen}
 
-The container screen is rendered across three methods: `#renderBg`, which renders the background textures, `#renderLabels`, which renders any text on top of the background, and `#render` which encompass the previous two methods in addition to providing a grayed out background and tooltips.
+容器屏幕会通过三个方法渲染：`#renderBg` 渲染背景纹理；`#renderLabels` 在背景上方渲染任何文本；`#render` 则包含前两个方法，并额外提供灰色背景和 tooltip。
 
-Starting with `#render`, the most common override (and typically the only case) adds the background, calls the super to render the container screen, and finally renders the tooltips on top of it.
+从 `#render` 开始，最常见的重写（通常也是唯一情况）会添加背景，调用 super 来渲染容器屏幕，最后在其上方渲染 tooltip。
 
 ```java
-// In some AbstractContainerScreen subclass
+// 在某个 AbstractContainerScreen 子类中
 @Override
 public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
     this.renderBackground(graphics);
     super.render(graphics, mouseX, mouseY, partialTick);
 
     /*
-     * This method is added by the container screen to render
-     * the tooltip of the hovered slot.
+     * 此方法由容器屏幕添加，用于渲染
+     * 被悬停槽位的 tooltip。
      */
     this.renderTooltip(graphics, mouseX, mouseY);
 }
 ```
 
-Within the super, `#renderBg` is called to render the background of the screen. The most standard representation uses three method calls: two for setup and one to draw the background texture.
+在 super 内部，`#renderBg` 会被调用以渲染屏幕背景。最标准的表示方式使用三个方法调用：两个用于设置，一个用于绘制背景纹理。
 
 ```java
-// In some AbstractContainerScreen subclass
+// 在某个 AbstractContainerScreen 子类中
 
-// The location of the background texture (assets/<namespace>/<path>)
+// 背景纹理的位置（assets/<namespace>/<path>）
 private static final ResourceLocation BACKGROUND_LOCATION = new ResourceLocation(MOD_ID, "textures/gui/container/my_container_screen.png");
 
 @Override
 protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
     /*
-     * Renders the background texture to the screen. 'leftPos' and
-     * 'topPos' should already represent the top left corner of where
-     * the texture should be rendered as it was precomputed from the
-     * 'imageWidth' and 'imageHeight'. The two zeros represent the
-     * integer u/v coordinates inside the 256 x 256 PNG file.
+     * 将背景纹理渲染到屏幕上。'leftPos' 和 'topPos'
+     * 应已表示纹理将被渲染位置的左上角，因为它们已经
+     * 根据 'imageWidth' 和 'imageHeight' 预计算。两个 0
+     * 表示 256 x 256 PNG 文件内部的整数 u/v 坐标。
      */
     graphics.blit(BACKGROUND_LOCATION, this.leftPos, this.topPos, 0, 0, this.imageWidth, this.imageHeight);
 }
 ```
 
-Finally, `#renderLabels` is called to render any text above the background, but below the tooltips. This simply calls uses the font to draw the associated components.
+最后，`#renderLabels` 会被调用，用于在背景上方、tooltip 下方渲染任何文本。它只是使用字体绘制相关组件。
 
 ```java
-// In some AbstractContainerScreen subclass
+// 在某个 AbstractContainerScreen 子类中
 @Override
 protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
     super.renderLabels(graphics, mouseX, mouseY);
 
-    // Assume we have some Component 'label'
-    // 'label' is drawn at 'labelX' and 'labelY'
+    // 假设我们有某个 Component 'label'
+    // 'label' 会绘制在 'labelX' 和 'labelY'
     graphics.drawString(this.font, this.label, this.labelX, this.labelY, 0x404040);
 }
 ```
 
 :::note
-When rendering the label, you do **not** need to specify the `leftPos` and `topPos` offset. Those have already been translated within the `PoseStack` so everything within this method is drawn relative to those coordinates.
+渲染标签时，**不**需要指定 `leftPos` 和 `topPos` 偏移。它们已经在 `PoseStack` 内被平移，因此此方法中的所有内容都会相对于这些坐标绘制。
 :::
 
-## Registering an AbstractContainerScreen
+## 注册 AbstractContainerScreen {#registering-an-abstractcontainerscreen}
 
-To use an `AbstractContainerScreen` with a menu, it needs to be registered. This can be done by calling `register` within the `RegisterMenuScreensEvent` on the [**mod event bus**][modbus].
+要将 `AbstractContainerScreen` 与菜单一起使用，需要注册它。这可以通过在[**模组事件总线**][modbus]上的 `RegisterMenuScreensEvent` 中调用 `register` 完成。
 
 ```java
-@SubscribeEvent // on the mod event bus only on the physical client
+@SubscribeEvent // 在模组事件总线上，仅限物理客户端
 public static void registerScreens(RegisterMenuScreensEvent event) {
     event.register(MY_MENU.get(), MyContainerScreen::new);
 }

@@ -1,133 +1,103 @@
-# BlockEntityRenderer
+# BlockEntityRenderer {#blockentityrenderer}
 
-A `BlockEntityRenderer`, often abbreviated as BER, is used to render [blocks][block] in a way that cannot be represented with a [static baked model][model] (JSON, OBJ, others). For example, this could be used to dynamically render container contents of a chest-like block. A block entity renderer requires the block to have a [`BlockEntity`][blockentity], even if the block does not store any data otherwise.
+`BlockEntityRenderer` 通常缩写为 BER，用于以无法通过[静态烘焙模型][model]（JSON、OBJ 等）表示的方式“渲染”[方块][block]。例如，它可用于动态渲染类似箱子的方块中的容器内容。方块实体渲染器要求该方块拥有 [`BlockEntity`][blockentity]，即使该方块除此之外不存储任何数据。
 
-To create a BER, create a class that inherits from `BlockEntityRenderer`. It takes a generic argument specifying the block's `BlockEntity` class, which is used as a parameter type in the BER's `render` method.
+BER 直接实现 `BlockEntityRenderer`，并提交其[特性][features]用于渲染：
 
 ```java
-// Assumes the existence of MyBlockEntity as a subclass of BlockEntity.
-public class MyBlockEntityRenderer implements BlockEntityRenderer<MyBlockEntity> {
-    // Add the constructor parameter for the lambda below. You may also use it to get some context
-    // to be stored in local fields, such as the entity renderer dispatcher, if needed.
+// 上级接口中的泛型类型应设置为你正在尝试渲染的方块实体，
+// 以及它提取出的渲染状态。下面会详细说明。
+public class MyBlockEntityRenderer implements BlockEntityRenderer<MyBlockEntity, MyBlockEntityRenderState> {
+
     public MyBlockEntityRenderer(BlockEntityRendererProvider.Context context) {
+        // 从 context 获取任何必要内容
     }
-    
-    // This method is called every frame in order to render the block entity. Parameters are:
-    // - blockEntity:   The block entity instance being rendered. Uses the generic type passed to the super interface.
-    // - partialTick:   The amount of time, in fractions of a tick (0.0 to 1.0), that has passed since the last tick.
-    // - poseStack:     The pose stack to render to.
-    // - bufferSource:  The buffer source to get vertex buffers from.
-    // - packedLight:   The light value of the block entity.
-    // - packedOverlay: The current overlay value of the block entity, usually OverlayTexture.NO_OVERLAY.
+
+    // 告诉渲染器如何创建新的渲染状态。
     @Override
-    public void render(MyBlockEntity blockEntity, float partialTick, PoseStack stack, MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
-        // Do the rendering here.
+    public MyBlockEntityRenderState createRenderState() {
+        return new MyBlockEntityRenderState();
+    }
+
+    // 通过从传入方块实体复制所需值到传入渲染状态，
+    // 来更新渲染状态。
+    // 方块实体和渲染状态是传给渲染器的泛型类型
+    @Override
+    public void extractRenderState(MyBlockEntity blockEntity, MyBlockEntityRenderState renderState, float partialTick, Vec3 cameraPos, @Nullable ModelFeatureRenderer.CrumblingOverlay crumblingOverlay) {
+        // 始终调用 super 或 `BlockEntityRenderState#extractBase`
+        super.extractRenderState(blockEntity, renderState, partialTick, cameraPos, crumblingOverlay);
+
+        // 在这里提取任何额外值并存储到状态中。
+        renderState.value = blockEntity.getValue();
+    }
+
+    // 实际提交方块实体的特性以进行渲染。
+    // 第一个参数匹配渲染状态的泛型类型。
+    @Override
+    public void submit(MyBlockEntityRenderState renderState, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState cameraState) {
+        // 在这里使用 collector 提交。
     }
 }
 ```
 
-Only one BER may exist for a given `BlockEntityType<?>`. Therefore, values that are specific to a single block entity instance should be stored in that block entity instance, rather than the BER itself.
-
-When you have created your BER, you must also register it to `EntityRenderersEvent.RegisterRenderers`, an [event] fired on the [mod event bus][eventbus]:
+现在有了 BER，还需要注册它，并将其连接到所属方块实体。这在 [`EntityRenderersEvent.RegisterRenderers`][event] 中完成，如下所示：
 
 ```java
-@SubscribeEvent // on the mod event bus only on the physical client
+@SubscribeEvent // 仅在物理客户端上的模组事件总线中
 public static void registerEntityRenderers(EntityRenderersEvent.RegisterRenderers event) {
     event.registerBlockEntityRenderer(
-            // The block entity type to register the renderer for.
+            // 要为其注册渲染器的方块实体类型。
             MyBlockEntities.MY_BLOCK_ENTITY.get(),
-            // A function of BlockEntityRendererProvider.Context to BlockEntityRenderer.
+            // 从 BlockEntityRendererProvider.Context 到 BlockEntityRenderer 的函数。
             MyBlockEntityRenderer::new
     );
 }
 ```
 
-In the event that you do not need the BER provider context in your BER, you can also remove the constructor:
+:::note
+
+如果你的 BER 不需要 provider context，也可以移除构造函数：
 
 ```java
-public class MyBlockEntityRenderer implements BlockEntityRenderer<MyBlockEntity> {
-    @Override
-    public void render( /* ... */ ) { /* ... */ }
+public class MyBlockEntityRenderer implements BlockEntityRenderer<MyBlockEntity, MyBlockEntityRenderState> {
+
+    // ...
 }
 
-// In some event handler class
-@SubscribeEvent // on the mod event bus only on the physical client
+// 位于某个事件处理器类中
+@SubscribeEvent // 仅在物理客户端上的模组事件总线中
 public static void registerEntityRenderers(EntityRenderersEvent.RegisterRenderers event) {
     event.registerBlockEntityRenderer(MyBlockEntities.MY_BLOCK_ENTITY.get(),
-            // Pass the context to an empty (default) constructor call
+            // 将 context 传递给空（默认）构造函数调用
             context -> new MyBlockEntityRenderer()
     );
 }
 ```
 
-## `BlockEntityWithoutLevelRenderer`
-
-`BlockEntityWithoutLevelRenderer`, colloquially known as BEWLR, is an adaptation of the regular `BlockEntityRenderer` for special [item] rendering (hence "without level", as items do not have level context). Its overall purpose is the same: do special rendering for cases where static models aren't enough.
-
-To add a BEWLR, create a class that extends `BlockEntityWithoutLevelRenderer` and overrides `#renderByItem`. It also requires some additional constructor setup:
-
-```java
-public class MyBlockEntityWithoutLevelRenderer extends BlockEntityWithoutLevelRenderer {
-    // We need some boilerplate in the constructor, telling the superclass where to find the central block entity and entity renderers.
-    public MyBlockEntityWithoutLevelRenderer() {
-        super(Minecraft.getInstance().getBlockEntityRenderDispatcher(), Minecraft.getInstance().getEntityModels());
-    }
-    
-    @Override
-    public void renderByItem(ItemStack stack, ItemDisplayContext transform, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
-        // Do the rendering here.
-    }
-}
-```
-
-Keep in mind that, like with BERs, there is only one instance of your BEWLR. Stack-specific properties should therefore be stored in the stack, not the BEWLR.
-
-Unlike BERs, we do not register BEWLRs directly. Instead, we register an instance of `IClientItemExtensions` to the `RegisterClientExtensionsEvent`. `IClientItemExtensions` is an interface that allows us to specify a number of rendering-related behaviors on items, such as (but not limited to) a BEWLR. As such, our implementation of that interface could look like so:
-
-```java
-public class MyClientItemExtensions implements IClientItemExtensions {
-    // Cache our BEWLR in a field.
-    private final MyBlockEntityWithoutLevelRenderer myBEWLR = new MyBlockEntityWithoutLevelRenderer();
-
-    // Return our BEWLR here.
-    @Override
-    public BlockEntityWithoutLevelRenderer getCustomRenderer() {
-        return myBEWLR;
-    }
-}
-```
-
-And then, we can register our `IClientItemExtensions` to the event:
-
-```java
-@SubscribeEvent // on the mod event bus only on the physical client
-public static void registerClientExtensions(RegisterClientExtensionsEvent event) {
-    event.registerItem(
-            // The only instance of our IClientItemExtensions, and as such, the only instance of our BEWLR.
-            new MyClientItemExtensions(),
-            // A vararg list of items that use this BEWLR.
-            MyItems.ITEM_1, MyItems.ITEM_2
-    );
-}
-```
-
-:::info
-`IClientItemExtensions` are generally expected to be treated as singletons. Do not construct them outside `RegisterClientExtensionsEvent`!
 :::
 
-Finally, the item has to know that it should use the BEWLR for its rendering. This is done by having the final [`BakedModel`][bakedmodel] return true for `#isCustomRenderer`. The easiest way to do this is to have the [item model JSON][model] with a `parent` of `minecraft:builtin/entity`:
+## 方块实体渲染状态 {#block-entity-render-states}
 
-```json5
-// In some item model file assets/<mod_id>/models/item/<registry_name>.json
-{
-    "parent": "minecraft: builtin/entity",
-    // ...
+如上例所述，方块实体渲染状态用于从实际方块实体的值中提取用于渲染的值。它们在功能上是从 `BlockEntityRenderState` 扩展出的可变数据存储对象：
+
+```java
+public class MyBlockEntityRenderState extends BlockEntityRenderState {
+    public boolean value;
 }
 ```
+
+随后，应在 `BlockEntityRenderer#extractRenderState` 中从 `BlockEntity` 子类填充这些值。
+
+## 物品方块渲染 {#item-block-rendering}
+
+由于并非所有带渲染器的方块实体都能用静态物品模型表示，可以创建一个特殊渲染器来更动态地控制该过程。这通过 [`SpecialModelRenderer`][special] 完成。在这些情况下，既需要创建一个特殊模型渲染器来提交所需[特性][features]，也需要注册对应的特殊方块模型渲染器，用于方块本身而不是物品变体被提交渲染的场景（例如末影人搬运方块）。
+
+更多信息请参阅[客户端物品文档][special]。
 
 [block]: ../blocks/index.md
 [blockentity]: index.md
 [event]: ../concepts/events.md#registering-an-event-handler
-[eventbus]: ../concepts/events.md#event-buses
+[features]: pathname:///docs/rendering/feature
 [item]: ../items/index.md
 [model]: ../resources/client/models/index.md
+[special]: pathname:///docs/resources/client/models/items#special-models

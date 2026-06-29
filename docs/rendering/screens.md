@@ -1,128 +1,128 @@
-# Screens
+# 屏幕
 
-Screens are typically the base of all Graphical User Interfaces (GUIs) in Minecraft: taking in user input, verifying it on the server, and syncing the resulting action back to the client. They can be combined with [menus] to create an communication network for inventory-like views, or they can be standalone which modders can handle through their own [network] implementations.
+屏幕通常是 Minecraft 中所有图形用户界面（GUI）的基础：接收用户输入，在服务端验证输入，并把产生的动作同步回客户端。它们可以与[菜单][menus]结合，为类似物品栏的视图创建通信网络；也可以独立存在，由模组作者通过自己的[网络][network]实现来处理。
 
-Screens are made up of numerous parts, making it difficult to fully understand what a 'screen' actually is in Minecraft. As such, this document will go over each of the screen's components and how it is applied before discussing the screen itself.
+屏幕由许多部分组成，因此很难完整理解 Minecraft 中的“屏幕”到底是什么。因此，本文会先逐一介绍屏幕的各个组件以及它们如何应用，然后再讨论屏幕本身。
 
-## Rendering a GUI
+## 渲染 GUI {#rendering-a-gui}
 
-Rendering a GUI takes place in two steps: the submission phase and the render phase.
+渲染 GUI 分为两个步骤：提交阶段和渲染阶段。
 
-The submission phase is responsible for collecting all elements (e.g. buttons, text, items) to render to the screen. Each submission will be stored in the `GuiRenderState` to be processed and then rendered during the render phase. There are four types of elements provided by vanilla: `GuiElementRenderState`, `GuiItemRenderState`, `GuiTextRenderState`, and `PictureInPictureRenderState`. Everything discussed in the below sections takes place during the submission phase by internally creating one of the above render states.
+提交阶段负责收集所有要渲染到屏幕上的元素（例如按钮、文本、物品）。每次提交都会存储在 `GuiRenderState` 中，等待处理并在渲染阶段渲染。原版提供四种元素类型：`GuiElementRenderState`、`GuiItemRenderState`、`GuiTextRenderState` 和 `PictureInPictureRenderState`。下面各节讨论的所有内容都发生在提交阶段，其内部会创建上述某种渲染状态。
 
-The render phase, as the name implies, renders the elements to the screen. First, `PictureInPictureRenderState`, `GuiItemRenderState`, and `GuiTextRenderState` are prepared and processed into `GuiElementRenderState`s. Then, the elements are sorted before being finally drawn to the screen. Finally, the `GuiRenderState` is reset and ready to be used for the next GUI or render tick.
+渲染阶段顾名思义，会把元素渲染到屏幕上。首先，`PictureInPictureRenderState`、`GuiItemRenderState` 和 `GuiTextRenderState` 会被准备并处理成 `GuiElementRenderState`。然后元素会被排序，最后绘制到屏幕上。最后，`GuiRenderState` 会被重置，准备供下一个 GUI 或渲染 tick 使用。
 
-### Relative Coordinates
+### 相对坐标 {#relative-coordinates}
 
-Whenever anything is submitted to the render state, there needs to be some coordinates which specifies where the element will be rendered. With numerous abstractions, most of Minecraft's rendering calls accept X and Y coordinates. X values increase from left to right, while Y values increase from top to bottom. However, the coordinates are not fixed to a specified range. Their range can change depending on the size of the screen and the GUI scale specified within the game’s options. As such, extra care must be taken to ensure the coordinates values passed to rendering calls scale properly - are relativized correctly - to the changeable screen size.
+每当向渲染状态提交任何内容时，都需要一些坐标来指定元素将渲染到哪里。在大量抽象之下，Minecraft 的大多数渲染调用都接收 X 和 Y 坐标。X 值从左到右增加，Y 值从上到下增加。不过，坐标并不固定在某个指定范围内。它们的范围会根据屏幕大小和游戏选项中指定的 GUI 缩放而变化。因此，必须格外小心，确保传给渲染调用的坐标值能正确缩放，也就是正确相对化，以适配可变化的屏幕大小。
 
-Information on how to relativize your coordinates is in the [screen] section.
+关于如何相对化坐标的信息见[屏幕][screen]一节。
 
 :::caution
-If you choose to use fixed coordinates or incorrectly scale the screen, the rendered objects may look strange or misplaced. An easy way to check if you relativized your coordinates correctly is to click the 'Gui Scale' button in your video settings. This value is used as the divisor to the width and height of your display when determining the scale at which a GUI should render.
+如果选择使用固定坐标，或错误地缩放屏幕，渲染对象可能看起来很奇怪或位置不对。检查坐标是否正确相对化的一个简单方法，是点击视频设置中的“Gui Scale”按钮。该值会作为显示器宽度和高度的除数，用于确定 GUI 应以什么比例渲染。
 :::
 
 ### GuiGraphicsExtractor
 
-Any element submitted to the `GuiRenderState` is typically handled via `GuiGraphicsExtractor`. `GuiGraphicsExtractor` is the first parameter to almost every method during the submission phase, containing methods for submitting commonly used objects to be rendered.
+提交到 `GuiRenderState` 的任何元素通常都通过 `GuiGraphicsExtractor` 处理。`GuiGraphicsExtractor` 是提交阶段几乎每个方法的第一个参数，包含用于提交常用渲染对象的方法。
 
-`GuiGraphicsExtractor` exposes the current pose as a `Matrix3x2fStack` to apply any XY transformations:
+`GuiGraphicsExtractor` 以 `Matrix3x2fStack` 暴露当前 pose，以便应用任何 XY 变换：
 
 ```java
-// For some GuiGraphicsExtractor graphics
+// 对于某个 GuiGraphicsExtractor graphics
 
-// Push a new matrix onto the stack
+// 向栈中压入一个新矩阵
 graphics.pose().pushMatrix();
 
-// Apply the transformations you want the element to render with
+// 应用你希望元素以其渲染的变换
 
-// Takes in some XY offset
+// 接收某个 XY 偏移
 graphics.pose().translate(10, 10);
-// Takes in some rotation angle in radians
+// 接收某个以弧度为单位的旋转角
 graphics.pose().rotate((float) Math.PI);
-// Takes in some XY scalar
+// 接收某个 XY 缩放因子
 graphics.pose().scale(2f, 2f);
 
-// Submit elements to the `GuiRenderState`
+// 向 `GuiRenderState` 提交元素
 graphics.blitSprite(...);
 
-// Pop the matrix to reset the transformations
+// 弹出矩阵以重置变换
 graphics.pose().popMatrix();
 ```
 
-Additionally, elements can be cropped to a specific area using `enableScissor` and `disableScissor`:
+此外，可以使用 `enableScissor` 和 `disableScissor` 把元素裁剪到特定区域：
 
 ```java
-// For some GuiGraphicsExtractor graphics
+// 对于某个 GuiGraphicsExtractor graphics
 
-// Enable the scissor with the bounds to render within
+// 启用 scissor，指定其内部的渲染边界
 graphics.enableScissor(
-    // The left X coordinate
+    // 左 X 坐标
     0,
-    // The top Y coordinate
+    // 顶部 Y 坐标
     0,
-    // The right X coordinate
+    // 右 X 坐标
     10,
-    // The bottom Y coordinate
+    // 底部 Y 坐标
     10
 );
 
-// Submit elements to the `GuiRenderState`
+// 向 `GuiRenderState` 提交元素
 graphics.blitSprite(...);
 
-// Disable the scissor to reset the rendering area
+// 禁用 scissor 以重置渲染区域
 graphics.disableScissor();
 ```
 
-### Node Trees and Strata
+### 节点树和层级带 {#node-trees-and-strata}
 
-When submitting an element to the `GuiRenderState`, it isn't just added to some list. If that were the case, some elements may be completely covered by other elements depending on the order of submission. To get around this hurdle, elements are initially sorted into node trees in some stratum. How an element is sorted is based upon its defined `ScreenArea#bounds`; otherwise, the element will not be submitted for rendering.
+向 `GuiRenderState` 提交元素时，它并不是简单地添加到某个列表中。如果是那样，某些元素可能会根据提交顺序被其他元素完全覆盖。为了解决这个障碍，元素最初会被排序到某个 stratum 中的节点树里。元素如何排序取决于它定义的 `ScreenArea#bounds`；否则，该元素不会被提交用于渲染。
 
-The `GuiRenderState` is made up of `GuiRenderState.Node`s as a single-linked list, using 'up' to hold a reference to the next element. Nodes are rendered from first element 'up'wards. Each node holds its own layer data containing the render states. When an element is initially submitted to `GuiRenderState`, it determines what node to use or create based upon its defined `ScreenArea#bounds`. The node chosen, or created, is one node above the highest node with intersecting elements.
+`GuiRenderState` 由作为单向链表的 `GuiRenderState.Node` 组成，使用 `up` 保存对下一个元素的引用。节点会从第一个元素向“上”渲染。每个节点都保存自己的层数据，其中包含渲染状态。当元素最初提交到 `GuiRenderState` 时，它会根据定义的 `ScreenArea#bounds` 决定使用或创建哪个节点。被选中或创建的节点，是所有与其相交元素中最高节点的上一层节点。
 
 :::warning
-Although `ScreenArea#bounds` is marked as nullable, a element being submitted to the render state will not be added if the bounds is not defined. The method is only nullable as elements submitted during the render phase are added to the current node rather than computing its node based on the bounds.
+虽然 `ScreenArea#bounds` 被标记为 nullable，但提交到渲染状态的元素如果未定义 bounds，就不会被添加。该方法之所以 nullable，只是因为渲染阶段提交的元素会被添加到当前节点，而不是根据 bounds 计算其节点。
 :::
 
-Each node list is known as a stratum within the render state. A render state can have multiple strata by calling `GuiGraphicsExtractor#nextStratum`, creating a new node list. The new stratum will render above all the previous stratum's elements (e.g., item tooltips). You cannot navigate back to the previous stratum once you call `nextStratum`.
+每个节点列表都称为渲染状态中的一个 stratum。渲染状态可以通过调用 `GuiGraphicsExtractor#nextStratum` 拥有多个 strata，该调用会创建新的节点列表。新 stratum 会渲染在所有先前 stratum 的元素之上（例如物品 tooltip）。调用 `nextStratum` 后，不能再返回之前的 stratum。
 
 ### `GuiElementRenderState`
 
-A `GuiElementRenderState` holds the metadata on how a GUI element is rendered to the screen. The element render state extends `ScreenArea` to define the `bounds` on the screen. The bounds should always encompass the entire element that is rendered so that it's sorted correctly in the node list. Bounds computation typically takes in some of the parameters below, including the position and pose.
+`GuiElementRenderState` 保存 GUI 元素如何渲染到屏幕上的元数据。元素渲染状态扩展 `ScreenArea`，以定义屏幕上的 `bounds`。bounds 应始终包含被渲染元素的完整范围，以便它在节点列表中正确排序。bounds 计算通常会接收下面的一些参数，包括位置和 pose。
 
-`scissorArea` crops the area where the element can render. If `scissorArea` is `null`, then the entire element is rendered to the screen. Similarly, if the `scissorArea` rectangle does not intersect with the `bounds`, then nothing will be rendered.
+`scissorArea` 会裁剪元素可渲染的区域。如果 `scissorArea` 为 `null`，则整个元素会渲染到屏幕上。类似地，如果 `scissorArea` 矩形不与 `bounds` 相交，则不会渲染任何内容。
 
-The remaining three methods handle the actual rendering of the element. `pipeline` defines the shaders and metadata used by the element. `textureSetup` can specify either `Sampler0`, `Sampler1`, `Sampler2`, or some combination in the fragment shader. Finally, `buildVertices` passes the vertices to upload to the buffer. It takes in the `VertexConsumer` to pass the vertices to.
+剩下三个方法处理元素的实际渲染。`pipeline` 定义元素使用的着色器和元数据。`textureSetup` 可以在片段着色器中指定 `Sampler0`、`Sampler1`、`Sampler2` 或某种组合。最后，`buildVertices` 传递要上传到缓冲区的顶点。它接收 `VertexConsumer`，用于把顶点传给它。
 
-NeoForge adds the method `GuiGraphicsExtractor#submitGuiElementRenderState` to submit a custom element render state if the available methods provided by `GuiGraphicsExtractor` is not enough.
+如果 `GuiGraphicsExtractor` 提供的可用方法不够，NeoForge 添加了 `GuiGraphicsExtractor#submitGuiElementRenderState` 方法，用于提交自定义元素渲染状态。
 
 ```java
-// For some GuiGraphicsExtractor graphics
+// 对于某个 GuiGraphicsExtractor graphics
 graphics.submitGuiElementRenderState(new GuiElementRenderState() {
 
-    // Store the current pose of the stack
+    // 存储当前栈 pose
     private final Matrix3x2f pose = new Matrix3x2f(graphics.pose());
-    // Store the current scissor area
+    // 存储当前 scissor 区域
     @Nullable
     private final ScreenRectangle scissorArea = graphics.peekScissorStack();
 
     @Override
     public ScreenRectangle bounds() {
-        // We will assume the bounds is 0, 0, 10, 10
+        // 假设 bounds 为 0, 0, 10, 10
         
-        // Compute the initial rectangle
+        // 计算初始矩形
         ScreenRectangle rectangle = new ScreenRectangle(
-            // The XY position
+            // XY 位置
             0, 0,
-            // The width and height of the element
+            // 元素宽度和高度
             10, 10
         );
 
-        // Transform the rectangle to its appropriate location using the pose
+        // 使用 pose 将矩形变换到合适位置
         rectangle = rectangle.transformMaxBounds(this.pose);
 
-        // If there is a scissor area defined, return the intersection of the two rectangles
-        // Otherwise, return the full bounds
+        // 如果定义了 scissor 区域，则返回两个矩形的交集
+        // 否则返回完整 bounds
         return this.scissorArea != null
             ? this.scissorArea.intersection(rectangle)
             : rectangle;
@@ -141,21 +141,21 @@ graphics.submitGuiElementRenderState(new GuiElementRenderState() {
 
     @Override
     public TextureSetup textureSetup() {
-        // Returns the textures to be used by the samplers in a fragment shader
-        // When used by the fragment shader:
-        // - Sampler0 typically contains the element texture
-        // - Sampler1 typically provides a second element texture, currently only used by the end portal pipeline
-        // - Sampler2 typically contains the game's lightmap texture
+        // 返回片段着色器中 sampler 要使用的纹理
+        // 被片段着色器使用时：
+        // - Sampler0 通常包含元素纹理
+        // - Sampler1 通常提供第二个元素纹理，目前只由末地传送门管线使用
+        // - Sampler2 通常包含游戏的 lightmap 纹理
 
-        // Should generally specify at least one texture in Sampler0
+        // 通常应至少在 Sampler0 中指定一个纹理
         return TextureSetup.noTexture();
     }
 
     @Override
     public void buildVertices(VertexConsumer consumer) {
-        // Build the vertices using the vertex format specified by the pipeline
-        // For GUI, uses quads with position and color
-        // Color must be in ARGB format
+        // 使用管线指定的顶点格式构建顶点
+        // 对 GUI 而言，使用带位置和颜色的 quad
+        // 颜色必须是 ARGB 格式
         consumer.addVertexWith2DPose(this.pose, 0,   0).setUv(0, 0).setColor(0xFFFFFFFF);
         consumer.addVertexWith2DPose(this.pose, 0,  10).setUv(0, 1).setColor(0xFFFFFFFF);
         consumer.addVertexWith2DPose(this.pose, 10, 10).setUv(1, 1).setColor(0xFFFFFFFF);
@@ -164,93 +164,93 @@ graphics.submitGuiElementRenderState(new GuiElementRenderState() {
 });
 ```
 
-### Element Ordering
+### 元素排序 {#element-ordering}
 
-So far, the elements shown above have only been operating on XY coordinates. The Z coordinate is ignored in GUI rendering, as all of the elements drawn to the screen use a `RenderPipeline` that disables the depth test. Even the 3D elements with their more advanced pipelines are drawn to a 2D texture using `RenderPipeline#GUI_TEXTURED_PREMULTIPLIED_ALPHA` by default, which does the same, preventing any Z-fighting in common use cases.
+到目前为止，上面展示的元素只在 XY 坐标上运作。Z 坐标在 GUI 渲染中会被忽略，因为所有绘制到屏幕上的元素都使用禁用深度测试的 `RenderPipeline`。即使是具有更高级管线的 3D 元素，默认情况下也会使用 `RenderPipeline#GUI_TEXTURED_PREMULTIPLIED_ALPHA` 绘制到 2D 纹理上，它同样会禁用深度测试，从而在常见用例中防止任何 Z-fighting。
 
-As such, during the render phase, each stratum is rendered in order, with the nodes in the node list rendered from the first element 'up'wards. But what about within a given node? This is handled via the `GuiRenderer#ELEMENT_SORT_COMPARATOR`, which sorts elements based on their `GuiElementRenderState#scissorArea`, `pipeline`, then `textureSetup`.
-
-:::warning
-Glyphs rendered for text are not sorted and will always render after all elements in the current node.
-:::
-
-Elements with no specified `scissorArea` will always be rendered first, followed by the top Y, the bottom Y, the left X, and finally the right X. If the `scissorArea` for two elements match, the sort key of the `pipeline` (via `RenderPipeline#getSortKey`) will be used. The sort key is based on the order that the `RenderPipeline`s are built in, which in vanilla is the classloading of static constants within `RenderPipelines`. If the sort keys match, then the `textureSetup` is used. Elements with no specified `textureSetup` are ordered first, followed by the sort key (via `TextureSetup#getSortKey`) of texture elements.
+因此，在渲染阶段，每个 stratum 会按顺序渲染，节点列表中的节点从第一个元素向“上”渲染。那么，在给定节点内部又如何排序呢？这由 `GuiRenderer#ELEMENT_SORT_COMPARATOR` 处理，它会根据元素的 `GuiElementRenderState#scissorArea`、`pipeline`，然后 `textureSetup` 对元素排序。
 
 :::warning
-On a technical level, element ordering is not deterministic due to the `RenderPipeline` and `TextureSetup`. This is because the goal of sorting is not determinism, but rather to render the elements with the least amount of pipeline and texture switches possible.
+为文本渲染的 glyph 不会被排序，并且始终会在当前节点中的所有元素之后渲染。
 :::
 
-## Methods in `GuiGraphicsExtractor`
+未指定 `scissorArea` 的元素始终最先渲染，随后按顶部 Y、底部 Y、左 X，最后右 X 排序。如果两个元素的 `scissorArea` 相同，则会使用 `pipeline` 的排序键（通过 `RenderPipeline#getSortKey`）。排序键基于 `RenderPipeline` 构建的顺序，在原版中也就是 `RenderPipelines` 中静态常量的类加载顺序。如果排序键相同，则使用 `textureSetup`。未指定 `textureSetup` 的元素排在前面，随后是纹理元素的排序键（通过 `TextureSetup#getSortKey`）。
 
-`GuiGraphicsExtractor` contains methods used to submit commonly used objects for rendering. These fall into six categories: colored rectangles, strings, textures, items, tooltips, and picture-in-pictures. Each of these methods submit an element, inheriting the current pose from `pose` and the scissor area from `peekScissorStack` based on `enableScissor` / `disableScissor`. Any colors provided to the methods must be in [ARGB][argb] format.
+:::warning
+从技术层面看，由于 `RenderPipeline` 和 `TextureSetup`，元素排序不是确定性的。这是因为排序目标不是确定性，而是尽可能以最少的管线和纹理切换渲染元素。
+:::
 
-### Colored Rectangles
+## `GuiGraphicsExtractor` 中的方法 {#methods-in-guigraphicsextractor}
 
-Colored rectangles are submitted using a `ColoredRectangleRenderState`. All fill methods can take in an optional `RenderPipeline` and `TextureSetup` to specify how the rectangle should be rendered. There are three types of colored rectangles that can be submitted.
+`GuiGraphicsExtractor` 包含用于提交常用对象进行渲染的方法。这些方法分为六类：彩色矩形、字符串、纹理、物品、tooltip 和画中画。每个方法都会提交一个元素，并根据 `enableScissor` / `disableScissor` 继承来自 `pose` 的当前 pose 和来自 `peekScissorStack` 的 scissor 区域。提供给这些方法的任何颜色都必须是 [ARGB][argb] 格式。
 
-First, there is a colored horizontal and vertical one-pixel wide line, `horizontalLine` and `verticalLine` respectively. `horizontalLine` takes in two X coordinates defining the left and right (inclusively), the top Y coordinate, and the color. `verticalLine` takes in the left X coordinate, two Y coordinates defining the top and bottom (inclusively), and the color.
+### 彩色矩形 {#colored-rectangles}
 
-Second, there is the `fill` method, which submits a rectangle to be drawn to the screen. The line methods internally call this method. This takes in the left X coordinate, the top Y coordinate, the right X coordinate, the bottom Y coordinate, and the color.
+彩色矩形使用 `ColoredRectangleRenderState` 提交。所有 fill 方法都可以接收可选的 `RenderPipeline` 和 `TextureSetup`，用于指定矩形应如何渲染。可以提交三种类型的彩色矩形。
 
-Third, there is the `outline` method, which submits four rectangles that are one-pixel wide to act as an outline. This takes in the left X coordinate, the top Y coordinate, the width of the outline, the height of the outline, and the color.
+首先，有彩色的水平和垂直单像素宽线，分别是 `horizontalLine` 和 `verticalLine`。`horizontalLine` 接收两个定义左和右（包含）的 X 坐标、顶部 Y 坐标以及颜色。`verticalLine` 接收左 X 坐标、两个定义顶部和底部（包含）的 Y 坐标以及颜色。
 
-Finally, there is the `fillGradient` method, which draws a rectangle with a vertical gradient. This takes in the left X coordinate, the top Y coordinate, the right X coordinate, the bottom Y coordinate, and the bottom and top colors.
+其次，是 `fill` 方法，它提交一个要绘制到屏幕上的矩形。线条方法内部会调用此方法。它接收左 X 坐标、顶部 Y 坐标、右 X 坐标、底部 Y 坐标以及颜色。
 
-### Strings
+第三，是 `outline` 方法，它提交四个一像素宽的矩形作为轮廓。它接收左 X 坐标、顶部 Y 坐标、轮廓宽度、轮廓高度以及颜色。
 
-Strings, [`Component`s][component], and `FormattedCharSequence`s are submitted using a `GuiTextRenderState`. Each string is drawn through the provided `Font`, which is used to create a `BakedGlyph.GlyphInstance` and optionally a `BakedGlyph.Effect`, using the specified `GlyphRenderTypes#guiPipeline`. The text render state is then transformed into `GlyphRenderState`s and potentially a `GlyphEffectRenderState` per character in the string during the render phase.
+最后，是 `fillGradient` 方法，它绘制一个带垂直渐变的矩形。它接收左 X 坐标、顶部 Y 坐标、右 X 坐标、底部 Y 坐标以及底部和顶部颜色。
 
-There are two alignments strings can be rendered with: a left-aligned string (`text`) and a center-aligned string (`centeredText`). These both take in the font the string will be rendered in, the string to draw, the X coordinate representing the left or center of the string respectively, the top Y coordinate, and the color. The left-aligned strings may also take in whether to draw a drop shadow for the text.
+### 字符串 {#strings}
 
-If the text should be wrapped within a given bounds, then `textWithWordWrap` can be used instead. If the text should have some sort of rectangle backdrop, then `textWithBackdrop` can be used. They both submit a left-aligned string by default.
+字符串、[`Component`][component] 和 `FormattedCharSequence` 使用 `GuiTextRenderState` 提交。每个字符串都会通过提供的 `Font` 绘制，该 `Font` 会使用指定的 `GlyphRenderTypes#guiPipeline` 创建 `BakedGlyph.GlyphInstance`，并可选创建 `BakedGlyph.Effect`。然后，文本渲染状态会在渲染阶段被转换为 `GlyphRenderState`，并且可能为字符串中的每个字符转换为 `GlyphEffectRenderState`。
 
-Strings can also be submitted using an `ActiveTextCollector`, which provides methods for rendering strings with specific metadata, such as alignment, opacity, and scrolling. Text collectors are created via `GuiGraphicsExtractor#textRenderer` or `textRendererForWidget`, or `ActiveTextCollector` itself can be subclassed, typically taking in a `$HoveredTextEffects` for some basic options on whether to render tooltips or cursor changes. From there, either `accept` or `acceptScrolling` can be used to render the text, taking in an X position relative to the alignment, a Y position, a set of parameters from the `GuiGraphicsExtractor`, the text itself, and optionally the text alignment. `acceptScrolling` also takes in the leftmost, rightmost, topmost, and bottommost position to represent the scrolling bounds.
+字符串可以用两种对齐方式渲染：左对齐字符串（`text`）和居中字符串（`centeredText`）。二者都接收要用于渲染字符串的字体、要绘制的字符串、分别表示字符串左侧或中心的 X 坐标、顶部 Y 坐标以及颜色。左对齐字符串还可以接收是否为文本绘制投影。
+
+如果文本应在给定边界内换行，可以改用 `textWithWordWrap`。如果文本应拥有某种矩形背景，则可以使用 `textWithBackdrop`。二者默认都会提交左对齐字符串。
+
+字符串也可以使用 `ActiveTextCollector` 提交，它提供用于以特定元数据渲染字符串的方法，例如对齐、不透明度和滚动。文本 collector 通过 `GuiGraphicsExtractor#textRenderer` 或 `textRendererForWidget` 创建，也可以继承 `ActiveTextCollector` 本身，通常接收 `$HoveredTextEffects`，用于一些基本选项，例如是否渲染 tooltip 或光标变化。之后，可以使用 `accept` 或 `acceptScrolling` 渲染文本，接收相对于对齐方式的 X 位置、Y 位置、一组来自 `GuiGraphicsExtractor` 的参数、文本本身，以及可选的文本对齐方式。`acceptScrolling` 还会接收最左、最右、最上和最下位置，以表示滚动边界。
 
 :::note
-Strings should typically be passed in as [`Component`s][component] as they handle a variety of use cases, including the two other overloads of the method.
+字符串通常应作为 [`Component`][component] 传入，因为它们可以处理各种用例，包括该方法的另外两个重载。
 :::
 
-### Textures
+### 纹理 {#textures}
 
-Textures are submitted through a `BlitRenderState`, hence the method name `blit`. The `BlitRenderState` copies the bits of an image and renders them to the screen through the `RenderPipeline` parameter. Each `blit` also takes in a `Identifier`, which represents the absolute location of the texture:
+纹理通过 `BlitRenderState` 提交，因此方法名为 `blit`。`BlitRenderState` 会复制图片的位，并通过 `RenderPipeline` 参数将其渲染到屏幕上。每个 `blit` 还接收一个 `Identifier`，表示纹理的绝对位置：
 
 ```java
-// Points to 'assets/examplemod/textures/gui/container/example_container.png'
+// 指向 'assets/examplemod/textures/gui/container/example_container.png'
 private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath("examplemod", "textures/gui/container/example_container.png");
 ```
 
-While there are many different `blit` overloads, we will only discuss two of them.
+虽然有许多不同的 `blit` 重载，这里只讨论其中两个。
 
-The first `blit` takes in two integers, then two floats, and finally four more integers, assuming the image is on a PNG file. It takes in the left X and top Y screen coordinate, the left X and top Y coordinate within the PNG, the width and height of the image to render, and the width and height of the PNG file.
+第一个 `blit` 接收两个整数、接着两个 float，最后再接收四个整数，假设图片位于 PNG 文件中。它接收屏幕上的左 X 和顶部 Y 坐标、PNG 内部的左 X 和顶部 Y 坐标、要渲染图片的宽度和高度，以及 PNG 文件的宽度和高度。
 
 :::tip
-The size of the PNG file must be specified so that the coordinates can be normalized to obtain the associated UV values.
+必须指定 PNG 文件的大小，才能归一化坐标并获得关联的 UV 值。
 :::
 
-The second `blit` adds an additional integer at the end which represents the tint color of the image to be drawn. If not specified, the tint color is `0xFFFFFFFF`.
+第二个 `blit` 会在末尾额外添加一个整数，表示要绘制图片的 tint 颜色。如果未指定，tint 颜色为 `0xFFFFFFFF`。
 
 #### `blitSprite`
 
-`blitSprite` is a special implementation of `blit` where the texture is obtained from the GUI texture atlas. Most textures that overlay the background, such as the 'burn progress' overlay in furnace GUIs, are sprites. All sprite textures are relative to `textures/gui/sprites` and do not need to specify the file extension.
+`blitSprite` 是 `blit` 的一种特殊实现，纹理会从 GUI 纹理图集中获取。大多数叠加在背景上的纹理都是 sprite，例如熔炉 GUI 中的“燃烧进度”叠加层。所有 sprite 纹理都相对于 `textures/gui/sprites`，并且不需要指定文件扩展名。
 
 ```java
-// Points to 'assets/examplemod/textures/gui/sprites/container/example_container/example_sprite.png'
+// 指向 'assets/examplemod/textures/gui/sprites/container/example_container/example_sprite.png'
 private static final Identifier SPRITE = Identifier.fromNamespaceAndPath("examplemod", "container/example_container/example_sprite");
 ```
 
-One set of `blitSprite` methods have the same parameters as `blit`, except for the the four integers dealing with the coordinates, width, and height of the PNG.
+一组 `blitSprite` 方法拥有与 `blit` 相同的参数，只是不包含用于处理 PNG 内坐标、宽度和高度的四个整数。
 
-The other `blitSprite` methods take in more texture information to allow for drawing a portion of the sprite. These methods take in the sprite width and height, the X and Y coordinate in the sprite, the left X and top Y screen coordinate, the tint color, and the width and height of the image to render.
+另一组 `blitSprite` 方法会接收更多纹理信息，以允许绘制 sprite 的一部分。这些方法接收 sprite 宽度和高度、sprite 中的 X 和 Y 坐标、屏幕左 X 和顶部 Y 坐标、tint 颜色，以及要渲染图片的宽度和高度。
 
-If the sprite size does not match the texture size, then the sprite can be scaled in one of three ways: `stretch`, `tile`, and `nine_slice`. `stretch` stretches the image from the texture size to the screen size. `tile` renders the texture over and over again until it reaches the screen size. `nine_slice` divides the texture into one center, four edges, and four corners to tile the texture to the required screen size.
+如果 sprite 大小与纹理大小不匹配，则 sprite 可以通过三种方式之一缩放：`stretch`、`tile` 和 `nine_slice`。`stretch` 会把图片从纹理大小拉伸到屏幕大小。`tile` 会反复渲染纹理，直到达到屏幕大小。`nine_slice` 会把纹理分成一个中心、四条边和四个角，以平铺纹理到所需屏幕大小。
 
-This is set by adding the `gui.scaling` JSON object in an mcmeta file with the same name of the texture file.
+这是通过在与纹理文件同名的 mcmeta 文件中添加 `gui.scaling` JSON 对象设置的。
 
 ```json5
-// For some texture file example_sprite.png
-// In example_sprite.png.mcmeta
+// 对于某个纹理文件 example_sprite.png
+// 位于 example_sprite.png.mcmeta
 
-// Stretch example
+// Stretch 示例
 {
     "gui": {
         "scaling": {
@@ -259,37 +259,37 @@ This is set by adding the `gui.scaling` JSON object in an mcmeta file with the s
     }
 }
 
-// Tile example
+// Tile 示例
 {
     "gui": {
         "scaling": {
             "type": "tile",
-            // The size to begin tiling at
-            // This is usually the size of the texture
+            // 开始平铺的大小
+            // 这通常是纹理大小
             "width": 40,
             "height": 40
         }
     }
 }
 
-// Nine slice example
+// 九切片示例
 {
     "gui": {
         "scaling": {
             "type": "nine_slice",
-            // The size to begin tiling at
-            // This is usually the size of the texture
+            // 开始平铺的大小
+            // 这通常是纹理大小
             "width": 40,
             "height": 40,
             "border": {
-                // The padding of the texture that will be sliced into the border texture
+                // 会切成边框纹理的纹理 padding
                 "left": 1,
                 "right": 1,
                 "top": 1,
                 "bottom": 1
             },
-            // When true the center part of the texture will be applied like
-            // the stretch type instead of a nine slice tiling.
+            // 为 true 时，纹理中心部分会像 stretch 类型一样应用，
+            // 而不是使用 nine slice 平铺。
             "stretch_inner": true
         }
     }
@@ -297,48 +297,48 @@ This is set by adding the `gui.scaling` JSON object in an mcmeta file with the s
 ```
 
 :::note
-`blitSprite` when using a texture with tiling or nice slice set will submit their elements using `TiledBlitRenderState`, which specifies the tile width and height in addition to the other parameters in `BlitRenderState`.
+当 `blitSprite` 使用设置了 tile 或 nine slice 的纹理时，会使用 `TiledBlitRenderState` 提交其元素；除了 `BlitRenderState` 中的其他参数外，它还会指定 tile 宽度和高度。
 :::
 
-### Items
+### 物品 {#items}
 
-Items are submitted using a `GuiItemRenderState`. The item render state is then transformed into a `BlitRenderState` or `OversizedItemRenderState`, depending on the item bounds and client item properties, during the render phase.
+物品使用 `GuiItemRenderState` 提交。随后，在渲染阶段，物品渲染状态会根据物品边界和客户端物品属性转换为 `BlitRenderState` 或 `OversizedItemRenderState`。
 
-`item` takes in an `ItemStack`, in addition to the left X and top Y coordinate on screen. It can optionally take in the holding `LivingEntity`, the current `Level` the stack is in, and a seeded value. There is also an alternative `fakeItem` which sets the `LivingEntity` to `null`.
+`item` 接收一个 `ItemStack`，以及屏幕上的左 X 和顶部 Y 坐标。它还可以可选接收持有它的 `LivingEntity`、堆叠所在的当前 `Level`，以及一个 seeded 值。还有一个替代方法 `fakeItem`，它会把 `LivingEntity` 设为 `null`。
 
-The item decorations - such as the durability bar, cooldown, and count - are handled through `itemDecorations`. It takes in the same parameters as the base `item`, in addition to the `Font` and a count text override.
+物品装饰，例如耐久条、冷却和数量，由 `itemDecorations` 处理。它接收与基础 `item` 相同的参数，此外还接收 `Font` 和一个数量文本覆盖值。
 
-### Tooltips
+### Tooltip {#tooltips}
 
-Tooltips are submitted through a variety of the above render states. The tooltip methods are broken into two categories: 'next frame' and 'immediate'. Both methods takes in the `Font` to render the text, some list of `Component`s, an optional `TooltipComponent` for special rendering, the left X and top Y, a `ClientTooltipPositioner` for adjusting the location, and the background and frame texture.
+Tooltip 通过上面各种渲染状态提交。tooltip 方法分为两类：“下一帧”和“立即”。两类方法都接收用于渲染文本的 `Font`、某个 `Component` 列表、可选的用于特殊渲染的 `TooltipComponent`、左 X 和顶部 Y、用于调整位置的 `ClientTooltipPositioner`，以及背景和边框纹理。
 
-Next frame tooltips don't actually submit the tooltip on the next frame, but instead defer the tooltip submission until after `Screen#render` is called. The tooltip is added to a new stratum, meaning it will render on top of all elements in the screen. Next frame methods are in the form of `set*Tooltip*ForNextFrame`. They also can take in an additional boolean indicating whether to override the currently deferred tooltip if present, and an `ItemStack` that the rendered tooltip should use.
+下一帧 tooltip 实际上并不是在下一帧提交 tooltip，而是把 tooltip 提交延迟到 `Screen#render` 调用之后。tooltip 会添加到新的 stratum，这意味着它会渲染在屏幕中的所有元素之上。下一帧方法形如 `set*Tooltip*ForNextFrame`。它们还可以接收额外 boolean，表示如果当前已有延迟 tooltip，是否覆盖它；以及一个渲染 tooltip 应使用的 `ItemStack`。
 
-Immediate tooltips, on the other hand, are submitted immediately when the method is called. Immediate methods are in the form of `tooltip`. They also take in the `ItemStack` that the tooltip is hovering over.
+另一方面，立即 tooltip 会在调用方法时立即提交。立即方法形如 `tooltip`。它们还接收 tooltip 正悬停其上的 `ItemStack`。
 
-### Picture-in-Picture
+### 画中画 {#picture-in-picture}
 
-Picture-in-Picture (PiP) allows for arbitrary objects to be drawn to the screen. Instead of drawing directly to the output, PiP draws the object to an intermediary texture, or a 'picture', that is then submitted to the `GuiRenderState` as a `BlitRenderState` during the render phase (by default). `GuiGraphicsExtractor` provides methods for maps (`map`), entities (`entity`), player skins (`skin`), book models (`book`), banner pattern (`bannerPattern`), signs (`sign`), and the profiler chart (`profilerChart`).
+画中画（Picture-in-Picture，PiP）允许把任意对象绘制到屏幕上。PiP 不会直接绘制到输出，而是把对象绘制到一个中间纹理，或称“picture”，然后在渲染阶段（默认情况下）作为 `BlitRenderState` 提交到 `GuiRenderState`。`GuiGraphicsExtractor` 提供了用于地图（`map`）、实体（`entity`）、玩家皮肤（`skin`）、书模型（`book`）、旗帜图案（`bannerPattern`）、告示牌（`sign`）和分析器图表（`profilerChart`）的方法。
 
 :::note
-Items that exceed the default 16x16 bounds, when `ClientItem.Properties#oversizedInGui` is true, use the `OversizedItemRenderer` PiP as its rendering mechanism.
+当 `ClientItem.Properties#oversizedInGui` 为 true 时，超过默认 16x16 边界的物品会使用 `OversizedItemRenderer` PiP 作为其渲染机制。
 :::
 
-Each PiP submits a `PictureInPictureRenderState` to render an object to the screen. Similarly to `GuiElementRenderState`, `PictureInPictureRenderState` also extends `ScreenArea` to define its `bounds` and the scissor via `scissorArea`. `PictureInPictureRenderState` then defines the render location and size of the picture, specifying the left X (`x0`), the right X (`x1`), the top Y (`y0`), and the bottom Y (`y1`). The element within the picture can also be `scale`d by some float value. Finally, an additional `pose` can be used to transform the XY coordinates of the picture. By default, this is the identity pose as generally, the rendered object is already transformed within the picture itself. For ease of implementation, the `bounds` can be computed using `PictureInPictureRenderState#getBounds`, though if the `pose` is modified, you will need to implement your own logic.
+每个 PiP 都会提交一个 `PictureInPictureRenderState`，用于把对象渲染到屏幕上。与 `GuiElementRenderState` 类似，`PictureInPictureRenderState` 也扩展 `ScreenArea`，通过 `bounds` 和 `scissorArea` 定义其边界和 scissor。随后，`PictureInPictureRenderState` 会定义 picture 的渲染位置和大小，指定左 X（`x0`）、右 X（`x1`）、顶部 Y（`y0`）和底部 Y（`y1`）。picture 中的元素还可以通过某个 float 值 `scale` 缩放。最后，可以使用额外的 `pose` 变换 picture 的 XY 坐标。默认情况下，这是 identity pose，因为通常被渲染对象已经在 picture 内部变换过了。为了便于实现，可以使用 `PictureInPictureRenderState#getBounds` 计算 `bounds`，不过如果修改了 `pose`，就需要实现自己的逻辑。
 
 ```java
-// Other parameters can be added, but this is the minimum required to implement all methods
+// 可以添加其他参数，但这是实现所有方法所需的最小集合
 public record ExampleRenderState(
-    int x0, // The left X
-    int x1, // The right X
-    int y0, // The top Y
-    int y1, // The bottom Y
-    float scale, // The scale factor when drawing to the picture
-    @Nullable ScreenRectangle scissorArea, // The rendering area
-    @Nullable ScreenRectangle bounds // The bounds of the element
+    int x0, // 左 X
+    int x1, // 右 X
+    int y0, // 顶部 Y
+    int y1, // 底部 Y
+    float scale, // 绘制到 picture 时的缩放因子
+    @Nullable ScreenRectangle scissorArea, // 渲染区域
+    @Nullable ScreenRectangle bounds // 元素边界
 ) implements PictureInPictureRenderState {
 
-    // Additional constructors
+    // 额外构造器
     public ExampleRenderState(int x, int y, int width, int height, @Nullable ScreenRectangle scissorArea) {
         this(
             x, // x0
@@ -353,298 +353,297 @@ public record ExampleRenderState(
 }
 ```
 
-To draw and submit the PiP render state to a picture, each PiP has its own `PictureInPictureRenderer<T>`, where `T` is the implemented `PictureInPictureRenderState`. There are numerous methods that can be overridden, allowing the user almost full control of the entire pipeline, but there are three that must be implemented.
+为了把 PiP 渲染状态绘制并提交到 picture，每个 PiP 都有自己的 `PictureInPictureRenderer<T>`，其中 `T` 是已实现的 `PictureInPictureRenderState`。有许多可以重写的方法，允许用户几乎完全控制整个管线，但有三个方法必须实现。
 
-First is `getRenderStateClass`, which simply returns the class of the `PictureInPictureRenderState`. In vanilla, this method was used to register what render state the renderer was used for. NeoForge still uses the render state class, but provides registration through an event to map to a dynamic pool of renderers instead of calling `getRenderStateClass`.
+首先是 `getRenderStateClass`，它只是返回 `PictureInPictureRenderState` 的类。在原版中，该方法用于注册渲染器使用的渲染状态。NeoForge 仍使用渲染状态类，但通过事件提供注册，将其映射到动态渲染器池，而不是调用 `getRenderStateClass`。
 
-Then, there is `getTextureLabel`, which provides a unique debug label for the picture being written to. Finally, there is `renderToTexture`, which actually draws the object to the picture, similar to other render methods.
+然后是 `getTextureLabel`，它为正在写入的 picture 提供唯一调试标签。最后是 `renderToTexture`，它真正把对象绘制到 picture，类似于其他渲染方法。
 
 ```java
 public class ExampleRenderer extends PictureInPictureRenderer<ExampleRenderState> {
 
-    // Takes in the buffers used to write the object to the picture
+    // 接收用于把对象写入 picture 的缓冲区
     public ExampleRenderer(MultiBufferSource.BufferSource bufferSource) {
         super(bufferSource);
     }
 
     @Override
     public Class<ExampleRenderState> getRenderStateClass() {
-        // Returns the render state class
+        // 返回渲染状态类
         return ExampleRenderState.class;
     }
 
     @Override
     protected String getTextureLabel() {
-        // Can be any string, but should be unique
-        // Prefix with mod id for greater clarity
+        // 可以是任何字符串，但应唯一
+        // 为了更清楚，建议加上模组 id 前缀
         return "examplemod: example pip";
     }
 
     @Override
     protected void renderToTexture(ExampleRenderState renderState, PoseStack pose) {
-        // Modify pose if desired
-        // Can push/pop if wanted, but a new `PoseStack` is created for writing to the picture
+        // 如果需要，修改 pose
+        // 如果想要，可以 push/pop，但写入 picture 时会创建新的 `PoseStack`
         pose.translate(...);
 
-        // Render the object to the screen
+        // 把对象渲染到屏幕上
         VertexConsumer consumer = this.bufferSource.getBuffer(RenderType.lines());
         consumer.addVertex(...).setColor(...).setNormal(...);
         consumer.addVertex(...).setColor(...).setNormal(...);
     }
 
-    // Additional methods
+    // 额外方法
 
     @Override
     protected void blitTexture(ExampleRenderState renderState, GuiRenderState guiState) {
-        // Submits the picture to the gui render state as a `BlitRenderState` by default
-        // Override this if you want to modify the `BlitRenderState`
-        // Should call `GuiRenderState#submitBlitToCurrentLayer`
-        // Bounds can be `null`
+        // 默认把 picture 作为 `BlitRenderState` 提交到 gui 渲染状态
+        // 如果你想修改 `BlitRenderState`，请重写此方法
+        // 应调用 `GuiRenderState#submitBlitToCurrentLayer`
+        // Bounds 可以为 `null`
         super.blitTexture(renderState, guiState);
     }
 
     @Override
     protected boolean textureIsReadyToBlit(ExampleRenderState renderState) {
-        // When true, this reuses the already written-to picture instead of
-        // constructing a new picture and writing to it using `renderToTexture`.
-        // This should only be true if it is guaranteed that two elements will
-        // be rendered *exactly* the same.
+        // 为 true 时，会复用已经写入过的 picture，而不是
+        // 构造新的 picture 并使用 `renderToTexture` 写入。
+        // 只有在能保证两个元素会被渲染得*完全*相同时，
+        // 才应为 true。
         return super.textureIsReadyToBlit(renderState);
     }
 
     @Override
     protected float getTranslateY(int scaledHeight, int guiScale) {
-        // Sets the initial offset the `PoseStack` is translated by in the Y direction.
-        // Common implementations use `scaledHeight / 2f` to center the Y coordinate similar to X.
+        // 设置 `PoseStack` 在 Y 方向上平移的初始偏移。
+        // 常见实现使用 `scaledHeight / 2f`，让 Y 坐标像 X 一样居中。
         return scaledHeight;
     }
 
     @Override
     public boolean canBeReusedFor(ExampleRenderState state, int textureWidth, int textureHeight) {
-        // A NeoForge-added method used to check if this renderer can be reused on a subsequent frame.
-        // When true, this will reuse the constructed state and renderer from the previous frame.
-        // When false, a new renderer will be created.
+        // NeoForge 添加的方法，用于检查该渲染器是否可在后续帧复用。
+        // 为 true 时，会复用上一帧构造的状态和渲染器。
+        // 为 false 时，会创建新渲染器。
         return super.canBeReusedFor(state, textureWidth, textureHeight);
     }
 }
 ```
 
-To use the PiP, the renderer must be registered to `RegisterPictureInPictureRenderersEvent` on the [mod event bus][modbus].
+要使用 PiP，必须在[模组事件总线][modbus]上的 `RegisterPictureInPictureRenderersEvent` 中注册渲染器。
 
 ```java
-@SubscribeEvent // on the mod event bus
+@SubscribeEvent // 在模组事件总线上
 public static void registerPip(RegisterPictureInPictureRenderersEvent event) {
     event.register(
-        // The PiP render state class
+        // PiP 渲染状态类
         ExampleRenderState.class,
-        // A factory that takes in the `MultiBufferSource.BufferSource` and returns the PiP renderer
+        // 一个 factory，接收 `MultiBufferSource.BufferSource` 并返回 PiP 渲染器
         ExampleRenderer::new
     );
 }
 ```
 
-The PiP render state can then be submitted using the NeoForge-added `GuiGraphicsExtractor#submitPictureInPictureRenderState`:
+然后可以使用 NeoForge 添加的 `GuiGraphicsExtractor#submitPictureInPictureRenderState` 提交 PiP 渲染状态：
 
 ```java
-// For some GuiGraphicsExtractor graphics
+// 对于某个 GuiGraphicsExtractor graphics
 graphics.submitPictureInPictureRenderState(new ExampleRenderState(
     0, 0,
     10, 10,
-    // Get the scissor area from the stack
+    // 从栈获取 scissor 区域
     graphics.peekScissorStack()
 ));
 ```
 
 :::note
-NeoForge fixes a bug that prevents multiple instances of a PiP render state to be submitted for any given frame.
+NeoForge 修复了一个会阻止任意给定帧提交多个 PiP 渲染状态实例的 bug。
 :::
 
 ## Renderable
 
-`Renderable`s are essentially objects that are rendered. These include screens, buttons, chat boxes, lists, etc. `Renderable`s only have one method: `#extractRenderState`. This takes in the `GuiGraphicsExtractor` used to submit elements to the screen, the x and y positions of the mouse scaled to the relative screen size, and the tick delta (how many ticks have passed since the last frame).
+`Renderable` 本质上是被渲染的对象。这包括屏幕、按钮、聊天框、列表等。`Renderable` 只有一个方法：`#extractRenderState`。它接收用于向屏幕提交元素的 `GuiGraphicsExtractor`、缩放到相对屏幕大小后的鼠标 x 和 y 位置，以及 tick delta（自上一帧以来经过了多少 tick）。
 
-Some common renderables are screens and 'widgets': interactable elements such as `Button`, its subtype `ImageButton`, and `EditBox` which is used to input text on the screen.
+一些常见 renderable 是屏幕和“widget”：可交互元素，例如 `Button`、其子类型 `ImageButton`，以及用于在屏幕上输入文本的 `EditBox`。
 
 ## GuiEventListener
 
-Any screen in Minecraft implements `GuiEventListener`. `GuiEventListener`s are responsible for handling user interaction with the screen. These include inputs from the mouse (movement, clicked, released, dragged, scrolled, mouseover) and keyboard (pressed, released, typed). Each method returns whether the associated action affected the screen successfully. Widgets like buttons, chat boxes, lists, etc. also implement this interface.
+Minecraft 中的任何屏幕都实现 `GuiEventListener`。`GuiEventListener` 负责处理用户与屏幕的交互。这包括来自鼠标的输入（移动、点击、释放、拖拽、滚动、鼠标悬停）和键盘输入（按下、释放、键入）。每个方法都会返回关联动作是否成功影响了屏幕。按钮、聊天框、列表等 widget 也会实现该接口。
 
 ### ContainerEventHandler
 
-Almost synonymous with `GuiEventListener`s are their subtype: `ContainerEventHandler`s. These are responsible for handling user interaction on screens which contain widgets, managing which is currently focused and how the associated interactions are applied. `ContainerEventHandler`s add three additional features: interactable children, dragging, and focusing.
+几乎与 `GuiEventListener` 同义的是它们的子类型：`ContainerEventHandler`。它们负责处理包含 widget 的屏幕上的用户交互，管理当前哪个元素获得焦点，以及关联交互如何应用。`ContainerEventHandler` 添加了三个额外功能：可交互子元素、拖拽和聚焦。
 
-Event handlers hold children which are used to determine the interaction order of elements. During the mouse event handlers (excluding dragging), the first child in the list that the mouse hovers over has their logic executed.
+事件处理器持有子元素，用于确定元素的交互顺序。在鼠标事件处理器期间（不包括拖拽），列表中第一个被鼠标悬停的子元素会执行其逻辑。
 
-Dragging an element with the mouse, implemented via `#mouseClicked` and `#mouseReleased`, provides more precisely executed logic.
+用鼠标拖拽元素（通过 `#mouseClicked` 和 `#mouseReleased` 实现）会提供更精确执行的逻辑。
 
-Focusing allows for a specific child to be checked first and handled during an event's execution, such as during keyboard events or dragging the mouse. Focus is typically set through `#setFocused`. In addition, interactable children can be cycled using `#nextFocusPath`, selecting the child based upon the `FocusNavigationEvent` passed in.
+聚焦允许在事件执行期间优先检查并处理某个特定子元素，例如键盘事件或拖拽鼠标期间。焦点通常通过 `#setFocused` 设置。此外，可以使用 `#nextFocusPath` 循环可交互子元素，并根据传入的 `FocusNavigationEvent` 选择子元素。
 
 :::note
-Screens implement `ContainerEventHandler` through `AbstractContainerEventHandler`, which adds in the setter and getter logic for dragging and focusing children.
+屏幕通过 `AbstractContainerEventHandler` 实现 `ContainerEventHandler`，后者添加了用于拖拽和聚焦子元素的 setter 和 getter 逻辑。
 :::
 
 ## NarratableEntry
 
-`NarratableEntry`s are elements which can be spoken about through Minecraft's accessibility narration feature. Each element can provide different narration depending on what is hovered or selected, prioritized typically by focus, hovering, and then all other cases.
+`NarratableEntry` 是可以通过 Minecraft 辅助功能朗读功能读出的元素。每个元素都可以根据悬停或选中情况提供不同朗读内容，优先级通常为焦点、悬停，然后是其他所有情况。
 
-`NarratableEntry`s have four methods: two which determine the priority of the element when being read (`#narrationPriority` and `#getTabOrderGroup`), one which determines whether to speak the narration (`#isActive`), and finally one which supplies the narration to its associated output, spoken or read (`#updateNarration`). 
+`NarratableEntry` 有四个方法：两个用于确定元素被读取时的优先级（`#narrationPriority` 和 `#getTabOrderGroup`），一个用于确定是否朗读（`#isActive`），最后一个向其关联输出提供朗读内容，供朗读或读取（`#updateNarration`）。
 
 :::note
-All widgets from Minecraft are `NarratableEntry`s, so it typically does not need to be manually implemented if using an available subtype.
+Minecraft 中的所有 widget 都是 `NarratableEntry`，因此如果使用可用子类型，通常不需要手动实现它。
 :::
 
-## The Screen Subtype
+## 屏幕子类型 {#the-screen-subtype}
 
-With all of the above knowledge, a basic screen can be constructed. To make it easier to understand, the components of a screen will be mentioned in the order they are typically encountered.
+有了上面的所有知识，就可以构造一个基础屏幕。为了更容易理解，下面会按通常遇到的顺序介绍屏幕组件。
 
-First, all screens take in a `Component` which represents the title of the screen. This component is typically drawn to the screen by one of its subtypes. It is only used in the base screen for the narration message. The screen can also take in the `Minecraft` instance and the `Font` to use when rendering text; if not specified, the default instance and font are used.
+首先，所有屏幕都接收一个 `Component`，表示屏幕标题。该 component 通常由某个子类型绘制到屏幕上。它在基础屏幕中只用于朗读消息。屏幕也可以接收 `Minecraft` 实例和用于渲染文本的 `Font`；如果未指定，则使用默认实例和字体。
 
 ```java
-// In some Screen subclass
+// 在某个 Screen 子类中
 public MyScreen(Component title) {
     super(Minecraft.getInstance(), Minecraft.getInstance().font, title);
 }
 ```
 
-### Initialization
+### 初始化 {#initialization}
 
-Once a screen has been initialized, the `#init` method is called. The `init` method sets the initial settings inside the screen from the `Minecraft` instance to the relative width and height as scaled by the game. Any setup such as adding widgets or precomputing relative coordinates should be done in this method. If the game window is resized, the screen will be reinitialized by calling the `init` method.
+屏幕初始化后，会调用 `#init` 方法。`init` 方法会根据 `Minecraft` 实例以及游戏缩放后的相对宽度和高度，设置屏幕内部的初始设置。任何设置工作，例如添加 widget 或预计算相对坐标，都应在此方法中完成。如果游戏窗口调整大小，屏幕会通过调用 `init` 方法重新初始化。
 
-There are three ways to add a widget to a screen, each serving a separate purpose:
+向屏幕添加 widget 有三种方式，每种方式服务于不同目的：
 
-| Method               | Description                                                                   |
-|:--------------------:|:------------------------------------------------------------------------------|
-|`addWidget`           | Adds a widget that is interactable and narrated, but not rendered.            |
-|`addRenderableOnly`   | Adds a widget that will only be rendered; it is not interactable or narrated. |
-|`addRenderableWidget` | Adds a widget that is interactable, narrated, and rendered.                   |
+| 方法 | 描述 |
+|:----:|:-----|
+|`addWidget` | 添加可交互且可朗读，但不渲染的 widget。 |
+|`addRenderableOnly` | 添加只会被渲染的 widget；它不可交互，也不可朗读。 |
+|`addRenderableWidget` | 添加可交互、可朗读且会渲染的 widget。 |
 
-Typically, `addRenderableWidget` will be used most often.
+通常最常使用 `addRenderableWidget`。
 
 ```java
-// In some Screen subclass
+// 在某个 Screen 子类中
 @Override
 protected void init() {
     super.init();
 
-    // Add widgets and precomputed values
+    // 添加 widget 和预计算值
     this.addRenderableWidget(new EditBox(/* ... */));
 }
 ```
 
-### Ticking Screens
+### 屏幕 Tick {#ticking-screens}
 
-Screens also tick using the `#tick` method to perform some level of client side logic for rendering purposes.
+屏幕也会使用 `#tick` 方法进行 tick，以执行某种程度的客户端逻辑用于渲染目的。
 
 ```java
-// In some Screen subclass
+// 在某个 Screen 子类中
 @Override
 public void tick() {
     super.tick();
 
-    // Execute some logic every frame
+    // 每帧执行一些逻辑
 }
 ```
 
-### Input Handling
+### 输入处理 {#input-handling}
 
-Since screens are subtypes of `GuiEventListener`s, the input handlers can also be overridden, such as for handling logic on a specific [key press][keymapping].
+由于屏幕是 `GuiEventListener` 的子类型，也可以重写输入处理器，例如用于处理特定[按键按下][keymapping]时的逻辑。
 
-### Rendering the Screen
+### 渲染屏幕 {#rendering-the-screen}
 
-Screens submit their elements for rendering through `#extractRenderStateWithTooltipAndSubtitles` in three different strata: the background stratum, the element stratum, and the optional hoverable strata.
+屏幕通过 `#extractRenderStateWithTooltipAndSubtitles` 在三个不同 strata 中提交其元素：背景 stratum、元素 stratum，以及可选的可悬停 strata。
 
-The background stratum elements are submitted first via `#extractBackground`, generally containing any blurring or background textures.
+背景 stratum 的元素首先通过 `#extractBackground` 提交，通常包含任何模糊或背景纹理。
 
 :::warning
-Blurring, as handled through `GuiGraphicsExtractor#blurBeforeThisStratum`, can only be called once on any given frame. Attempting to submit a second blur will cause an exception to be thrown.
+由 `GuiGraphicsExtractor#blurBeforeThisStratum` 处理的模糊，在任意给定帧上只能调用一次。尝试提交第二次模糊会导致抛出异常。
 :::
 
-The element stratum elements are submitted next via the `#extractRenderState` method, provided by being a `Renderable` subtype. This mainly submits widgets and labels, along with setting the hoverables to submit.
+元素 stratum 的元素随后通过 `#extractRenderState` 方法提交，该方法来自 `Renderable` 子类型。这主要会提交 widget 和标签，并设置要提交的可悬停元素。
 
-Finally, the hoverable strata submit elements that hover over the previous elements, such as tooltips.
+最后，可悬停 strata 会提交悬浮在先前元素上方的元素，例如 tooltip。
 
 ```java
-// In some Screen subclass
+// 在某个 Screen 子类中
 
-// mouseX and mouseY indicate the scaled coordinates of where the cursor is in on the screen
+// mouseX 和 mouseY 表示光标在屏幕上的缩放坐标
 @Override
 public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-    // Submit things on the background stratum
+    // 在背景 stratum 上提交内容
     this.extractTransparentBackground(graphics);
 }
 
 @Override
 public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-    // Submit things before widgets
+    // 在 widget 前提交内容
 
-    // Then the widgets if this is a direct child of the Screen
+    // 如果这是 Screen 的直接子元素，则随后提交 widget
     super.extractRenderState(graphics, mouseX, mouseY, partialTick);
 
-    // Submit things after widgets
+    // 在 widget 后提交内容
 
-    // Set the tooltip to be added above everything in this method
+    // 设置 tooltip，使其添加到此方法中所有内容之上
     graphics.setTooltipForNextFrame(...);
 }
 ```
 
-### Closing the Screen
+### 关闭屏幕 {#closing-the-screen}
 
-When a screen is closed, two methods handle the teardown: `#onClose` and `#removed`.
+屏幕关闭时，有两个方法处理拆除：`#onClose` 和 `#removed`。
 
-`onClose` is called whenever the user makes an input to close the current screen. This method is typically used as a callback to destroy and save any internal processes in the screen itself. This includes sending packets to the server.
+`onClose` 会在用户进行关闭当前屏幕的输入时调用。该方法通常用作回调，用于销毁和保存屏幕自身中的任何内部过程。这包括向服务端发送数据包。
 
-`removed` is called just before the screen changes and is released to the garbage collector. This handles anything that hasn't been reset back to its initial state before the screen was opened.
+`removed` 会在屏幕切换并被释放给垃圾回收器之前调用。它处理屏幕打开前尚未重置回初始状态的任何内容。
 
 ```java
-// In some Screen subclass
+// 在某个 Screen 子类中
 
 @Override
 public void onClose() {
-    // Stop any handlers here
+    // 在这里停止任何 handler
 
-    // Call last in case it interferes with the override
+    // 最后调用，以防它干扰 override
     super.onClose();
 }
 
 @Override
 public void removed() {
-    // Reset initial states here
+    // 在这里重置初始状态
 
-    // Call last in case it interferes with the override
+    // 最后调用，以防它干扰 override
     super.removed()
 ;}
 ```
 
 ## `AbstractContainerScreen`
 
-If a screen is directly attached to a [menu][menus], then an `AbstractContainerScreen` should be subclassed instead. An `AbstractContainerScreen` acts as the screen and input handler of a menu and contains logic for syncing and interacting with slots. As such, only two methods typically need to be overridden or implemented to have a working container screen. Once again, to make it easier to understand, the components of a container screen will be mentioned in the order they are typically encountered.
+如果屏幕直接附加到[菜单][menus]，则应改为继承 `AbstractContainerScreen`。`AbstractContainerScreen` 充当菜单的屏幕和输入处理器，并包含用于同步和交互槽位的逻辑。因此，通常只需要重写或实现两个方法，就可以拥有可工作的容器屏幕。再次，为了更容易理解，下面会按通常遇到的顺序介绍容器屏幕组件。
 
-An `AbstractContainerScreen` typically requires five parameters: the container menu being opened (represented by the generic `T`), the player inventory (only for the display name), the title of the screen itself, and the width and height of the background texture.
+`AbstractContainerScreen` 通常需要五个参数：正在打开的容器菜单（由泛型 `T` 表示）、玩家物品栏（仅用于显示名称）、屏幕本身的标题，以及背景纹理的宽度和高度。
 
 :::note
-The background texture width and height can be omitted from the super constructor if is 176 x 166. This does not refer to the image size, which is typically a PNG of 256 x 256, but the specific texture bounds within.
+如果背景纹理宽度和高度是 176 x 166，可以从 super 构造器中省略它们。这并不是指图片大小（通常是 256 x 256 的 PNG），而是其中的具体纹理边界。
 :::
 
+这里可以设置若干定位字段：
 
-Within here, a number of positioning fields can be set:
-
-Field             | Description
-:---:             | :---
-`titleLabelX`     | The relative x coordinate of where the screen title will be rendered.
-`titleLabelY`     | The relative y coordinate of where the screen title will be rendered.
-`inventoryLabelX` | The relative x coordinate of where the player inventory name will be rendered.
-`inventoryLabelY` | The relative y coordinate of where the player inventory name will be rendered.
+| 字段 | 描述 |
+|:----:|:-----|
+| `titleLabelX` | 屏幕标题将渲染到的相对 x 坐标。 |
+| `titleLabelY` | 屏幕标题将渲染到的相对 y 坐标。 |
+| `inventoryLabelX` | 玩家物品栏名称将渲染到的相对 x 坐标。 |
+| `inventoryLabelY` | 玩家物品栏名称将渲染到的相对 y 坐标。 |
 
 :::caution
-In a previous section, it was mentioned that precomputed relative coordinates should be set in the `#init` method. This still remains true, as the values mentioned here are not precomputed coordinates but static values and relativized coordinates.
+在前一节中提到，预计算相对坐标应在 `#init` 方法中设置。这一点仍然成立，因为这里提到的值不是预计算坐标，而是静态值和已相对化坐标。
 
-The image values are static and non-changing, as they represent the background texture size. To make things easier when rendering, two additional values (`leftPos` and `topPos`) are precomputed in the `init` method, marking the top left corner of where the background will be rendered. The label coordinates are relative to these values.
+图片值是静态且不变化的，因为它们表示背景纹理大小。为了让渲染更容易，两个额外值（`leftPos` 和 `topPos`）会在 `init` 方法中预计算，标记背景将渲染位置的左上角。标签坐标相对于这些值。
 
-The `leftPos` and `topPos` is also used as a convenient way to render the background as they already represent the position to pass into `GuiGraphicsExtractor#blit`.
+`leftPos` 和 `topPos` 也会作为渲染背景的便捷方式使用，因为它们已经表示要传入 `GuiGraphicsExtractor#blit` 的位置。
 :::
 
 ```java
-// In some AbstractContainerScreen subclass
+// 在某个 AbstractContainerScreen 子类中
 public MyContainerScreen(MyMenu menu, Inventory playerInventory, Component title) {
     super(menu, playerInventory, title, 176, 166);
 
@@ -653,46 +652,44 @@ public MyContainerScreen(MyMenu menu, Inventory playerInventory, Component title
 }
 ```
 
-### Menu Access
+### 菜单访问 {#menu-access}
 
-As the menu is passed into the screen, any values that were within the menu and synced (either through slots, data slots, or a custom system) can now be accessed through the `menu` field.
+由于菜单会传入屏幕，因此菜单中任何已同步的值（无论通过槽位、数据槽还是自定义系统）现在都可以通过 `menu` 字段访问。
 
-### Container Tick
+### 容器 Tick {#container-tick}
 
-Container screens tick within the `#tick` method when the player is alive and looking at the screen via `#containerTick`. This essentially takes the place of `tick` within container screens, with its most common usage being to tick the recipe book.
+当玩家存活并正在查看屏幕时，容器屏幕会在 `#tick` 方法中通过 `#containerTick` 进行 tick。它本质上取代了容器屏幕中的 `tick`，最常见用途是 tick 配方书。
 
 ```java
-// In some AbstractContainerScreen subclass
+// 在某个 AbstractContainerScreen 子类中
 @Override
 protected void containerTick() {
     super.containerTick();
 
-    // Tick things here
+    // 在这里 tick 内容
 }
 ```
 
-### Rendering the Container Screen
+### 渲染容器屏幕 {#rendering-the-container-screen}
 
-The container screen uses all three strata to submit its elements. First, the background stratum submits the background texture by overriding `#extractBackground`. Then, the element stratum submits the widgets like before within `#extractContents`, followed by labels in `#extractLabels`. Finally, `AbstractContainerScreen` sets up the tooltip to be submitted during the hoverable strata via `extractTooltip`.
+容器屏幕使用全部三个 strata 来提交其元素。首先，背景 stratum 通过重写 `#extractBackground` 提交背景纹理。然后，元素 stratum 像之前一样在 `#extractContents` 中提交 widget，随后在 `#extractLabels` 中提交标签。最后，`AbstractContainerScreen` 通过 `extractTooltip` 设置要在可悬停 strata 期间提交的 tooltip。
 
-Starting with the background, `extractBackground` is called to submit the background elements of the screen to the background stratum.
+从背景开始，`extractBackground` 会被调用，以向背景 stratum 提交屏幕背景元素。
 
 ```java
-// In some AbstractContainerScreen subclass
+// 在某个 AbstractContainerScreen 子类中
 
-// The location of the background texture (assets/<namespace>/<path>)
+// 背景纹理位置（assets/<namespace>/<path>）
 private static final Identifier BACKGROUND_LOCATION = Identifier.fromNamespaceAndPath(MOD_ID, "textures/gui/container/my_container_screen.png");
 
 @Override
 protected void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
     super.extractBackground(graphics, mouseX, mouseY, a);
 
-    // Submits the background texture. 'leftPos' and 'topPos' should
-    // already represent the top left corner of where the texture
-    // should be rendered as it was precomputed from the 'imageWidth'
-    // and 'imageHeight'. The two zeros represent the integer u/v
-    // coordinates inside the PNG file, whose size is represented by
-    // the last two integers (typically 256 x 256).
+    // 提交背景纹理。'leftPos' 和 'topPos' 应已经表示
+    // 纹理应渲染位置的左上角，因为它们是从 'imageWidth'
+    // 和 'imageHeight' 预计算得出的。两个零表示 PNG 文件中的整数 u/v
+    // 坐标，其大小由最后两个整数表示（通常为 256 x 256）。
     graphics.blit(
         RenderPipelines.GUI_TEXTURED,
         BACKGROUND_LOCATION,
@@ -704,32 +701,32 @@ protected void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int 
 }
 ```
 
-`extractLabels` is called to submit any text after the widgets in the render stratum. This calls `text` with the screen font to submit the associated components.
+`extractLabels` 会被调用，以在渲染 stratum 中 widget 之后提交任何文本。它会使用屏幕字体调用 `text` 来提交关联 component。
 
 ```java
-// In some AbstractContainerScreen subclass
+// 在某个 AbstractContainerScreen 子类中
 @Override
 protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
     super.extractLabels(graphics, mouseX, mouseY);
 
-    // Assume we have some Component 'label'
-    // 'label' is drawn at 'labelX' and 'labelY'
-    // The color is an ARGB value
-    // The final boolean renders the drop shadow when true
+    // 假设我们有某个 Component 'label'
+    // 'label' 绘制在 'labelX' 和 'labelY'
+    // 颜色是 ARGB 值
+    // 最后的 boolean 为 true 时渲染投影
     graphics.text(this.font, this.label, this.labelX, this.labelY, 0xFF404040, false);
 }
 ```
 
 :::note
-When submitting the label, you do **not** need to specify the `leftPos` and `topPos` offset. Those have already been translated within the `Matrix3x2fStack` so everything within this method is submitted relative to those coordinates.
+提交标签时，你**不**需要指定 `leftPos` 和 `topPos` 偏移。它们已经在 `Matrix3x2fStack` 中被平移过，因此此方法内的所有内容都会相对于这些坐标提交。
 :::
 
-## Registering an AbstractContainerScreen
+## 注册 AbstractContainerScreen {#registering-an-abstractcontainerscreen}
 
-To use an `AbstractContainerScreen` with a menu, it needs to be registered. This can be done by calling `register` within the `RegisterMenuScreensEvent` on the [**mod event bus**][modbus].
+要将 `AbstractContainerScreen` 与菜单一起使用，需要注册它。这可以通过在 [**模组事件总线**][modbus]上的 `RegisterMenuScreensEvent` 中调用 `register` 完成。
 
 ```java
-@SubscribeEvent // on the mod event bus only on the physical client
+@SubscribeEvent // 在模组事件总线上，且仅在物理客户端
 public static void registerScreens(RegisterMenuScreensEvent event) {
     event.register(MY_MENU.get(), MyContainerScreen::new);
 }

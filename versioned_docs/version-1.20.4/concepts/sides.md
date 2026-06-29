@@ -1,60 +1,60 @@
-# Sides
+# 侧 {#sides}
 
-Like many other programs, Minecraft follows a client-server concept, where the client is responsible for displaying the data, while the server is responsible for updating them. When using these terms, we have a fairly intuitive understanding of what we mean... right?
+和许多其他程序一样，Minecraft 遵循客户端-服务器概念：客户端负责显示数据，服务器负责更新数据。使用这些术语时，我们通常会很直观地理解它们的含义……对吧？
 
-Turns out, not so much. A lot of the confusion stems from Minecraft having two different concepts of sides, depending on the context: the physical and the logical side.
+事实证明，并没有那么简单。许多困惑源于 Minecraft 根据上下文拥有两种不同的“侧”概念：物理侧和逻辑侧。
 
-## Logical vs. Physical Side
+## 逻辑侧与物理侧 {#logical-vs-physical-side}
 
-### The Physical Side
+### 物理侧 {#the-physical-side}
 
-When you open your Minecraft launcher, select a Minecraft installation and press play, you boot up a **physical client**. The word "physical" is used here in the sense of "this is a client program". This especially means that client-side functionality, such as all the rendering stuff, is available here and can be used as needed. In contrast, the **physical server**, also known as dedicated server, is what opens when you launch a Minecraft server JAR. While the Minecraft server comes with a rudimentary GUI, it is missing all client-only functionality. Most notably, this means that various client classes are missing from the server JAR. Calling these classes on the physical server will lead to missing class errors, i.e. crashes, so we need to safeguard against this.
+当你打开 Minecraft 启动器，选择一个 Minecraft 安装并点击游玩时，你启动的是一个**物理客户端**。这里的“物理”指的是“这是一个客户端程序”。这尤其意味着客户端侧功能，例如所有渲染相关内容，在这里可用，并可按需使用。相比之下，**物理服务器**，也称专用服务器，是启动 Minecraft 服务器 JAR 时打开的东西。虽然 Minecraft 服务器带有一个基础 GUI，但它缺少所有仅客户端功能。最明显的是，服务器 JAR 中缺少各种客户端类。在物理服务器上调用这些类会导致类缺失错误，也就是崩溃，因此我们需要对此进行防护。
 
-### The Logical Side
+### 逻辑侧 {#the-logical-side}
 
-The logical side is mainly focused on the internal program structure of Minecraft. The **logical server** is where the game logic runs. Things like time and weather changing, entity ticking, entity spawning, etc. all run on the server. All kinds of data, such as inventory contents, are the server's responsibility as well. The **logical client**, on the other hand, is responsible for displaying everything there is to display. Minecraft keeps all the client code in an isolated `net.minecraft.client` package, and runs it in a separate thread called the Render Thread, while everything else is considered common (i.e. client and server) code.
+逻辑侧主要关注 Minecraft 的内部程序结构。**逻辑服务器**是运行游戏逻辑的地方。时间和天气变化、实体 tick、实体生成等都在服务器上运行。各种数据，例如物品栏内容，也都是服务器的职责。另一方面，**逻辑客户端**负责显示所有需要显示的内容。Minecraft 将所有客户端代码隔离在 `net.minecraft.client` 包中，并在名为 Render Thread 的独立线程中运行它，而其他所有代码都被视为通用（即客户端和服务器共用）代码。
 
-### What's the Difference?
+### 区别是什么？ {#whats-the-difference}
 
-The difference between physical and logical sides is best exemplified by two scenarios:
+物理侧和逻辑侧之间的区别最适合通过两个场景来说明：
 
-- The player joins a **multiplayer** world. This is fairly straightforward: The player's physical (and logical) client connects to a physical (and logical) server somewhere else - the player does not care where; so long as they can connect, that's all the client knows of, and all the client needs to know.
-- The player joins a **singleplayer** world. This is where things get interesting. The player's physical client spins up a logical server and then, now in the role of the logical client, connects to that logical server on the same machine. If you are familiar with networking, you can think of it as a connection to `localhost` (only conceptually; there are no actual sockets or similar involved).
+- 玩家加入一个**多人游戏**世界。这相当直接：玩家的物理（也是逻辑）客户端连接到别处的物理（也是逻辑）服务器；玩家不关心服务器在哪里，只要能够连接，这就是客户端知道且需要知道的一切。
+- 玩家加入一个**单人游戏**世界。这时事情就变得有趣了。玩家的物理客户端会启动一个逻辑服务器，然后以逻辑客户端的身份连接到同一台机器上的该逻辑服务器。如果你熟悉网络，可以把它理解为连接到 `localhost`（只是概念上如此；实际并不涉及 socket 或类似机制）。
 
-These two scenarios also show the main problem with this: If a logical server can work with your code, that alone doesn't guarantee that a physical server will be able to work with as well. This is why you should always test with dedicated servers to check for unexpected behavior. `NoClassDefFoundError`s and `ClassNotFoundException`s due to incorrect client and server separation are among the most common errors there are in modding. Another common mistake is working with static fields and accessing them from both logical sides; this is particularly tricky because there's usually no indication that something is wrong.
+这两个场景也展示了其中的主要问题：如果逻辑服务器可以与你的代码协作，仅凭这一点并不能保证物理服务器也能正常协作。这就是为什么你应始终使用专用服务器进行测试，以检查意外行为。由于客户端和服务器分离不正确而导致的 `NoClassDefFoundError` 和 `ClassNotFoundException` 是模组开发中最常见的错误之一。另一个常见错误是使用 static 字段并从两个逻辑侧访问它们；这尤其棘手，因为通常没有迹象表明出了问题。
 
 :::tip
-If you need to transfer data from one side to another, you must [send a packet][networking].
+如果你需要将数据从一侧传输到另一侧，必须[发送数据包][networking]。
 :::
 
-In the NeoForge codebase, the physical side is represented by an enum called `Dist`, while the logical side is represented by an enum called `LogicalSide`.
+在 NeoForge 代码库中，物理侧由名为 `Dist` 的枚举表示，逻辑侧由名为 `LogicalSide` 的枚举表示。
 
 :::info
-Historically, server JARs have had classes the client did not. This is not the case anymore in modern versions; physical servers are a subset of physical clients, if you will.
+历史上，服务器 JAR 中曾包含客户端没有的类。在现代版本中已经不是这样了；如果你愿意这样理解，物理服务器是物理客户端的一个子集。
 :::
 
-## Performing Side-Specific Operations
+## 执行特定侧操作 {#performing-side-specific-operations}
 
-### `Level#isClientSide()`
+### `Level#isClientSide()` {#levelisclientside}
 
-This boolean check will be your most used way to check sides. Querying this field on a `Level` object establishes the  **logical** side the level belongs to: If this field is `true`, the level is running on the logical client. If the field is `false`, the level is running on the logical server. It follows that the physical server will always contain `false` in this field, but we cannot assume that `false` implies a physical server, since this field can also be `false` for the logical server inside a physical client (i.e. a singleplayer world).
+这个布尔检查将是你最常用的侧检查方式。在 `Level` 对象上查询此字段可以确定该 level 所属的**逻辑**侧：如果该字段为 `true`，则该 level 运行在逻辑客户端上。如果该字段为 `false`，则该 level 运行在逻辑服务器上。因此，物理服务器中的这个字段始终为 `false`，但我们不能假设 `false` 就意味着物理服务器，因为物理客户端内部的逻辑服务器（即单人世界）中该字段也可以为 `false`。
 
-Use this check whenever you need to determine if game logic and other mechanics should be run. For example, if you want to damage the player every time they click your block, or have your machine process dirt into diamonds, you should only do so after ensuring `#isClientSide` is `false`. Applying game logic to the logical client can cause desynchronization (ghost entities, desynchronized stats, etc.) in the best case, and crashes in the worst case.
+当你需要确定是否应运行游戏逻辑和其他机制时，请使用此检查。例如，如果你想让玩家每次点击你的方块时受到伤害，或让你的机器把泥土处理成钻石，那么你只应在确认 `#isClientSide` 为 `false` 后才这样做。将游戏逻辑应用到逻辑客户端，最好情况下会导致不同步（幽灵实体、不同步的统计信息等），最坏情况下会导致崩溃。
 
 :::tip
-This check should be used as your go-to default. Whenever you have a `Level` available, use this check.
+这个检查应作为你的默认首选。只要你有可用的 `Level`，就使用这个检查。
 :::
 
 ### `FMLEnvironment.dist`
 
-`FMLEnvironment.dist` is the **physical** counterpart to a `Level#isClientSide()` check. If this field is `Dist.CLIENT`, you are on a physical client. If the field is `Dist.SERVER`, you are on a physical server.
+`FMLEnvironment.dist` 是 `Level#isClientSide()` 检查的**物理**侧对应项。如果该字段为 `Dist.CLIENT`，你就在物理客户端上。如果该字段为 `Dist.SERVER`，你就在物理服务器上。
 
-Checking the physical environment is important when dealing with client-only classes. All calls to client-only code should always be encased in a check for `Dist.CLIENT`, and then call to a separate class to prevent accidental classloading:
+处理仅客户端类时，检查物理环境很重要。所有对仅客户端代码的调用都应始终包裹在 `Dist.CLIENT` 检查中，然后调用单独的类，以防止意外类加载：
 
 ```java
 public class SomeCommonClass {
     public void someCommonMethod() {
-        //SomeClientClass will be loaded if and only if you are on a physical client
+        // SomeClientClass 只会在物理客户端上被加载
         if (FMLEnvironment.dist == Dist.CLIENT) {
             SomeClientClass.someClientMethod();
         }
@@ -69,7 +69,7 @@ public class SomeClientClass {
 ```
 
 :::tip
-Mods are generally expected to work on either side. This especially means that if you are developing a client-only mod, you should verify that the mod actually runs on a physical client, and no-op in the event that it does not.
+通常期望模组能在任一侧运行。这尤其意味着，如果你正在开发仅客户端模组，应验证该模组确实运行在物理客户端上；如果不是，则不执行任何操作。
 :::
 
 [networking]: ../networking/index.md

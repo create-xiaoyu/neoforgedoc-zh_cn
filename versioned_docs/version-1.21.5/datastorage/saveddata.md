@@ -1,23 +1,23 @@
 ---
-sidebar_position: 4
+sidebar_position: 5
 ---
-# Saved Data
+# 已保存数据 {#saved-data}
 
-The Saved Data (SD) system can be used to save additional data on levels.
+Saved Data（SD）系统可用于在 level 上保存额外数据。
 
-_If the data is specific to some block entities, chunks, or entities, consider using a [data attachment](attachments) instead._
+_如果数据专属于某些方块实体、区块或实体，请考虑改用[数据附件](attachments)。_
 
 ## `SavedData`
 
-Each SD implementation must subtype the `SavedData` class. This can be implemented like any other object, with your own fields and methods, but if you want to store the data or change to disk, then you must call `setDirty`. `setDirty` notifies the game that there are changes that need to be written. If not called, then the data will only persist as long as the current level (or world in case of the Overworld level) is loaded.
+每个 SD 实现都必须是 `SavedData` 类的子类型。它可以像任何其他对象一样实现，包含你自己的字段和方法；但如果你想将数据或更改存储到磁盘，就必须调用 `setDirty`。`setDirty` 会通知游戏存在需要写入的更改。如果不调用它，则数据只会在当前 level（或对于 `MinecraftServer` 来说是当前世界）加载期间持续存在。
 
 ```java
-// For some saved data implementation
+// 对于某个 saved data 实现
 public class ExampleSavedData extends SavedData {
 
     public void foo() {
-        // Change data in saved data
-        // Call set dirty if data changes
+        // 更改 saved data 中的数据
+        // 如果数据发生变化，调用 set dirty
         this.setDirty();
     }
 }
@@ -25,94 +25,99 @@ public class ExampleSavedData extends SavedData {
 
 ## `SavedDataType`
 
-As the `SavedData` is simply an object, there needs to be some sort of associated identifier. Additionally, we also need to read and write the data to disk. This is where the `SavedDataType` comes in. It takes in the identifier of the saved data, a default constructor for when no data is present, and a [codec] used to encode and decode the data. The identifier is treated as the path location within the associated world folder and level dimension like so: `./<world_folder>/<level_name>/data/<identifier>.dat`. Any missing directories will be created, including those used as part of the identifier.
+由于 `SavedData` 本身只是一个对象，因此需要某种关联标识符。此外，我们还需要从磁盘读取数据并写入数据。这就是 `SavedDataType` 发挥作用的地方。它接收 saved data 的标识符、没有数据时使用的默认构造函数，以及用于编码和解码数据的 [codec][codec]。标识符会被视为关联世界文件夹和任何 level 维度内的路径位置，如下所示：
+
+- `./<world_folder>/data/<identifier_namespace>/<identifier_path>.dat` 用于服务器数据
+- `./<world_folder>/dimensions/<level_namespace>/<level_path>/data/<identifier_namespace>/<identifier_path>.dat` 用于单独 level 数据
+
+任何缺失目录都会被创建，包括作为标识符一部分使用的目录。
 
 :::note
-There is an additional fourth parameter for the `DataFixTypes`, but as NeoForge does not support data fixers, all vanilla use cases have been patched to allow null values.
+`DataFixTypes` 还有一个额外的第四参数，但由于 NeoForge 不支持 data fixer，所有原版用例都已被 patch，允许 null 值。
 :::
 
-There are two variations of the `SavedDataType` constructor. The first takes in a simple `Supplier` for the constructor and a regular `Codec` for the disk handling. However, if you want to store the current `ServerLevel` or world seed, there is an overload that takes in a `Function` for both, supplying a `SavedData.Context`.
+`SavedDataType` 构造函数有两个变体。第一个接收一个简单 `Supplier` 作为构造函数，以及一个常规 `Codec` 用于磁盘处理。不过，如果你想存储当前 `ServerLevel` 或世界种子，NeoForge 添加了一个重载，它为两者接收 `SavedDataType.Factory`，并提供 `ServerLevel`。
 
 ```java
-// For some saved data implementation
+// 对于某个 saved data 实现
 public class NoContextExampleSavedData extends SavedData {
 
     public static final SavedDataType<NoContextExampleSavedData> ID = new SavedDataType<>(
-        // The identifier of the saved data
-        // Used as the path within the level's `data` folder
-        "example",
-        // The initial constructor
+        // saved data 的标识符
+        // 用作 `data` 文件夹内的路径
+        Identifier.fromNamespaceAndPath("examplemod", "example"),
+        // 初始构造函数
         NoContextExampleSavedData::new,
-        // The codec used to serialize the data
+        // 用于序列化数据的 codec
         RecordCodecBuilder.create(instance -> instance.group(
             Codec.INT.fieldOf("val1").forGetter(sd -> sd.val1),
             BuiltInRegistries.BLOCK.byNameCodec().fieldOf("val2").forGetter(sd -> sd.val2)
         ).apply(instance, NoContextExampleSavedData::new))
     );
 
-    // Initial constructor
+    // 初始构造函数
     public NoContextExampleSavedData() {
         // ...
     }
 
-    // Data constructor
+    // 数据构造函数
     public NoContextExampleSavedData(int val1, Block val2) {
         // ...
     }
 
     public void foo() {
-        // Change data in saved data
-        // Call set dirty if data changes
+        // 更改 saved data 中的数据
+        // 如果数据发生变化，调用 set dirty
         this.setDirty();
     }
 }
 
-// For some saved data implementation
+// 对于某个 saved data 实现
 public class ContextExampleSavedData extends SavedData {
 
     public static final SavedDataType<ContextExampleSavedData> ID = new SavedDataType<>(
-        // The identifier of the saved data
-        // Used as the path within the level's `data` folder
-        "example",
-        // The initial constructor
+        // saved data 的标识符
+        // 用作 `data` 文件夹内的路径
+        Identifier.fromNamespaceAndPath("examplemod", "example"),
+        // 初始构造函数
         ContextExampleSavedData::new,
-        // The codec used to serialize the data
-        ctx -> RecordCodecBuilder.create(instance -> instance.group(
-            RecordCodecBuilder.point(ctx),
+        // 用于序列化数据的 codec
+        level -> RecordCodecBuilder.create(instance -> instance.group(
+            RecordCodecBuilder.point(level),
             Codec.INT.fieldOf("val1").forGetter(sd -> sd.val1),
             BuiltInRegistries.BLOCK.byNameCodec().fieldOf("val2").forGetter(sd -> sd.val2)
         ).apply(instance, ContextExampleSavedData::new))
     );
 
-    // Initial constructor
-    public ContextExampleSavedData(SavedData.Context ctx) {
+    // 初始构造函数
+    public ContextExampleSavedData(ServerLevel level) {
         // ...
     }
 
-    // Data constructor
-    public ContextExampleSavedData(SavedData.Context ctx, int val1, Block val2) {
+    // 数据构造函数
+    public ContextExampleSavedData(ServerLevel level, int val1, Block val2) {
         // ...
     }
 
     public void foo() {
-        // Change data in saved data
-        // Call set dirty if data changes
+        // 更改 saved data 中的数据
+        // 如果数据发生变化，调用 set dirty
         this.setDirty();
     }
 }
 ```
 
-## Attaching to a Level
+## 附加到 Level {#attaching-to-a-level}
 
-Any `SavedData` is loaded and/or attached to a level dynamically. As such, if one is never created on a level, then it will not exist.
+任何 `SavedData` 都会动态加载和/或附加到 level 或服务器。因此，如果某个 SD 从未在 level 或服务器上创建，它就不会存在。
 
-`SavedData`s are created and loaded from the `DimensionDataStorage`, which can be accessed by calling either `ServerChunkCache#getDataStorage` or `ServerLevel#getDataStorage`. From there, you can get or create an instance of your SD by calling `DimensionDataStorage#computeIfAbsent`, passing in the `SavedDataType`. This will attempt to get the current instance of the SD if present or create a new one and load all available data.
+`SavedData` 由 `SavedDataStorage` 创建并加载，后者可以通过调用 `ServerChunkCache#getDataStorage` 或 `ServerLevel#getDataStorage` 访问。之后，你可以调用 `SavedDataStorage#computeIfAbsent` 并传入 `SavedDataType`，从而获取或创建你的 SD 实例。它会尝试获取当前 SD 实例（如果存在），或创建新实例并加载所有可用数据。
 
 ```java
-// In some method with access to the DimensionDataStorage
+// 位于某个可以访问 SavedDataStorage 的方法中
 netherDataStorage.computeIfAbsent(ContextExampleSavedData.ID);
 ```
 
-If a SD is not specific to a level, the SD should be attached to the Overworld, which can be obtained from `MinecraftServer#overworld`. The Overworld is the only dimension that is never fully unloaded and as such makes it perfect to store multi-level data on.
+如果某个 SD 不专属于某个 level，则应通过 `MinecraftServer#getDataStorage` 将该 SD 附加到 `MinecraftServer`。
 
 [codec]: codecs.md

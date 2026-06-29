@@ -1,184 +1,184 @@
-# Recipe Generation
+# 配方生成 {#recipe-generation}
 
-Recipes can be generated for a mod by subclassing `RecipeProvider` and implementing `#buildRecipes`. A recipe is supplied for data generation once a `Recipe` object is provided to the `RecipeOutput`. `Recipe`s can either be created and supplied manually or, for convenience, created using a `RecipeBuilder`.
+模组可以通过继承 `RecipeProvider` 并实现 `#buildRecipes` 来生成配方。当一个 `Recipe` 对象被提供给 `RecipeOutput` 时，该配方就会被供应给数据生成。`Recipe` 既可以手动创建并供应，也可以为了方便而用 `RecipeBuilder` 创建。
 
-After implementation, the provider must be [added][datagen] to the `DataGenerator`.
+实现后，provider 必须被[添加][datagen]到 `DataGenerator`。
 
 ```java
-@SubscribeEvent // on the mod event bus
+@SubscribeEvent // 在模组事件总线上
 public static void gatherData(GatherDataEvent event) {
     event.getGenerator().addProvider(
-        // Tell generator to run only when server data are generating
+        // 告诉生成器仅在生成服务器数据时运行
         event.includeServer(),
         output -> new MyRecipeProvider(output, event.getLookupProvider())
     );
 }
 ```
 
-## `RecipeBuilder`
+## `RecipeBuilder` {#recipebuilder}
 
-`RecipeBuilder` is an interface meant to be implemented to create `Recipe`s for generation. It provides basic definitions for unlocking, grouping, saving, and getting the result of a recipe. This is done through `#unlockedBy`, `#group`, `#save`, and `#getResult` respectively.
+`RecipeBuilder` 是一个接口，用于被实现来创建要生成的 `Recipe`。它分别通过 `#unlockedBy`、`#group`、`#save` 和 `#getResult` 提供解锁、分组、保存以及获取配方结果的基础定义。
 
 :::note
-Although [`ItemStack` outputs][stack] in recipes are not supported within vanilla recipe builders, the `#save` methods can be implemented to do so. The only purpose of `#getResult` is to determine the name of the recipe when none is provided.
+虽然原版配方构建器不支持配方中的 [`ItemStack` 输出][stack]，但可以实现 `#save` 方法来做到这一点。`#getResult` 的唯一用途是在未提供名称时确定配方名称。
 :::
 
 :::warning
-For vanilla `RecipeBuilder`s, the item results being generated must have a valid `RecipeCategory` specified; otherwise, a `NullPointerException` will be thrown depending on its usage.
+对于原版 `RecipeBuilder`，正在生成的物品结果必须指定有效的 `RecipeCategory`；否则，根据其用法可能会抛出 `NullPointerException`。
 :::
 
-All recipe builders except for [`SpecialRecipeBuilder`] require an advancement criteria to be specified. All recipes generate a criteria unlocking the recipe if the player has used the recipe previously. However, an additional criteria must be specified that allows the player to obtain the recipe without any prior knowledge. If any of the criteria specified is true, then the played will obtain the recipe for the recipe book.
+除了 [`SpecialRecipeBuilder`][special] 之外，所有配方构建器都需要指定一个进度条件。所有配方都会生成一个条件：如果玩家之前使用过该配方，就解锁该配方。不过，还必须指定一个额外条件，允许玩家在没有任何先验知识的情况下获得该配方。如果指定的任一条件为 true，则玩家会在配方书中获得该配方。
 
 :::tip
-Recipe criteria commonly use `InventoryChangeTrigger` to unlock their recipe when certain items are present in the user's inventory.
+配方条件通常使用 `InventoryChangeTrigger`，在用户物品栏中存在某些物品时解锁配方。
 :::
 
 ### ShapedRecipeBuilder
 
-`ShapedRecipeBuilder` is used to generate shaped recipes. The builder can be initialized via `#shaped`. The recipe group, input symbol pattern, symbol definition of ingredients, and the recipe unlock criteria can be specified before saving.
+`ShapedRecipeBuilder` 用于生成有序配方。构建器可以通过 `#shaped` 初始化。保存之前，可以指定配方分组、输入符号图案、符号对应的材料定义以及配方解锁条件。
 
 ```java
-// In RecipeProvider#buildRecipes(output)
+// 在 RecipeProvider#buildRecipes(output) 中
 ShapedRecipeBuilder.shaped(RecipeCategory.MISC, result)
-    .pattern("a a") // Create recipe pattern
-    .define('a', item) // Define what the symbol represents
-    .unlockedBy("criteria", criteria) // How the recipe is unlocked
-    .save(output); // Add data to builder
+    .pattern("a a") // 创建配方图案
+    .define('a', item) // 定义该符号代表什么
+    .unlockedBy("criteria", criteria) // 配方如何解锁
+    .save(output); // 向构建器添加数据
 ```
 
-#### Additional Validation Checks
+#### 额外校验 {#additional-validation-checks}
 
-Shaped recipes have some additional validation checks performed before building:
+有序配方在构建前会执行一些额外校验：
 
-- A pattern must be defined and take in more than one item.
-- All pattern rows must be the same width.
-- A symbol cannot be defined more than once.
-- The space character (`' '`) is reserved for representing no item in a slot and, as such, cannot be defined.
-- A pattern must use all symbols defined by the user.
+- 必须定义图案，并且包含超过一个物品。
+- 所有图案行必须宽度相同。
+- 同一个符号不能被定义超过一次。
+- 空格字符（`' '`）保留用于表示槽位中没有物品，因此不能被定义。
+- 图案必须使用用户定义的所有符号。
 
 ### ShapelessRecipeBuilder
 
-`ShapelessRecipeBuilder` is used to generate shapeless recipes. The builder can be initialized via `#shapeless`. The recipe group, input ingredients, and the recipe unlock criteria can be specified before saving.
+`ShapelessRecipeBuilder` 用于生成无序配方。构建器可以通过 `#shapeless` 初始化。保存之前，可以指定配方分组、输入材料以及配方解锁条件。
 
 ```java
-// In RecipeProvider#buildRecipes(output)
+// 在 RecipeProvider#buildRecipes(output) 中
 ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, result)
-    .requires(item) // Add item to the recipe
-    .unlockedBy("criteria", criteria) // How the recipe is unlocked
-    .save(output); // Add data to builder
+    .requires(item) // 向配方添加物品
+    .unlockedBy("criteria", criteria) // 配方如何解锁
+    .save(output); // 向构建器添加数据
 ```
 
 ### SimpleCookingRecipeBuilder
 
-`SimpleCookingRecipeBuilder` is used to generate smelting, blasting, smoking, and campfire cooking recipes. Additionally, custom cooking recipes using the `SimpleCookingSerializer` can also be data generated using this builder. The builder can be initialized via `#smelting`, `#blasting`, `#smoking`, `#campfireCooking`, or `#generic` respectively. The recipe group and the recipe unlock criteria can be specified before saving.
+`SimpleCookingRecipeBuilder` 用于生成熔炼、高炉、烟熏和营火烹饪配方。此外，使用 `SimpleCookingSerializer` 的自定义烹饪配方也可以用该构建器进行数据生成。构建器可分别通过 `#smelting`、`#blasting`、`#smoking`、`#campfireCooking` 或 `#generic` 初始化。保存之前，可以指定配方分组和配方解锁条件。
 
 ```java
-// In RecipeProvider#buildRecipes(output)
+// 在 RecipeProvider#buildRecipes(output) 中
 SimpleCookingRecipeBuilder.smelting(input, RecipeCategory.MISC, result, experience, cookingTime)
-    .unlockedBy("criteria", criteria) // How the recipe is unlocked 
-    .save(output); // Add data to builder
+    .unlockedBy("criteria", criteria) // 配方如何解锁
+    .save(output); // 向构建器添加数据
 ```
 
 ### SingleItemRecipeBuilder
 
-`SingleItemRecipeBuilder` is used to generate stonecutting recipes. Additionally, custom single item recipes using a serializer like SingleItemRecipe.Serializer can also be data generated using this builder. The builder can be initialized via `#stonecutting` or through the constructor respectively. The recipe group and the recipe unlock criteria can be specified before saving.
+`SingleItemRecipeBuilder` 用于生成切石机配方。此外，使用类似 `SingleItemRecipe.Serializer` 的 serializer 的自定义单物品配方也可以用该构建器进行数据生成。构建器可分别通过 `#stonecutting` 或构造器初始化。保存之前，可以指定配方分组和配方解锁条件。
 
 ```java
-// In RecipeProvider#buildRecipes(output)
+// 在 RecipeProvider#buildRecipes(output) 中
 SingleItemRecipeBuilder.stonecutting(input, RecipeCategory.MISC, result)
-    .unlockedBy("criteria", criteria) // How the recipe is unlocked
-    .save(output); // Add data to builder
+    .unlockedBy("criteria", criteria) // 配方如何解锁
+    .save(output); // 向构建器添加数据
 ```
 
-## Non-`RecipeBuilder` Builders
+## 非 `RecipeBuilder` 构建器 {#non-recipebuilder-builders}
 
-Some recipe builders do not implement `RecipeBuilder` due to lacking features used by all previously mentioned recipes.
+有些配方构建器并不实现 `RecipeBuilder`，因为它们缺少所有前述配方共用的功能。
 
 ### SmithingTransformRecipeBuilder
 
-`SmithingTransformRecipeBuilder` is used to generate smithing recipes which transform an item. Additionally, custom recipes using a serializer like SmithingTransformRecipe.Serializer can also be data generated using this builder. The builder can be initialized via `#smithing` or through the constructor respectively. The recipe unlock criteria can be specified before saving.
+`SmithingTransformRecipeBuilder` 用于生成会转换物品的锻造配方。此外，使用类似 `SmithingTransformRecipe.Serializer` 的 serializer 的自定义配方也可以用该构建器进行数据生成。构建器可分别通过 `#smithing` 或构造器初始化。保存之前，可以指定配方解锁条件。
 
 ```java
-// In RecipeProvider#buildRecipes(output)
+// 在 RecipeProvider#buildRecipes(output) 中
 SmithingTransformRecipeBuilder.smithing(template, base, addition, RecipeCategory.MISC, result)
-    .unlocks("criteria", criteria) // How the recipe is unlocked
-    .save(output, name); // Add data to builder
+    .unlocks("criteria", criteria) // 配方如何解锁
+    .save(output, name); // 向构建器添加数据
 ```
 
 ### SmithingTrimRecipeBuilder
 
-`SmithingTrimRecipeBuilder` is used to generate smithing recipes for armor trims. Additionally, custom upgrade recipes using a serializer like SmithingTrimRecipe.Serializer can also be data generated using this builder. The builder can be initialized via `#smithingTrim` or through the constructor respectively. The recipe unlock criteria can be specified before saving.
+`SmithingTrimRecipeBuilder` 用于生成护甲纹饰的锻造配方。此外，使用类似 `SmithingTrimRecipe.Serializer` 的 serializer 的自定义升级配方也可以用该构建器进行数据生成。构建器可分别通过 `#smithingTrim` 或构造器初始化。保存之前，可以指定配方解锁条件。
 
 ```java
-// In RecipeProvider#buildRecipes(output)
+// 在 RecipeProvider#buildRecipes(output) 中
 SmithingTrimRecipe.smithingTrim(template, base, addition, RecipeCategory.MISC)
-    .unlocks("criteria", criteria) // How the recipe is unlocked
-    .save(output, name); // Add data to builder
+    .unlocks("criteria", criteria) // 配方如何解锁
+    .save(output, name); // 向构建器添加数据
 ```
 
 ### SpecialRecipeBuilder
 
-`SpecialRecipeBuilder` is used to generate empty JSONs for dynamic recipes that cannot easily be constrained to the recipe JSON format (dying armor, firework, etc.). The builder can be initialized via `#special`.
+`SpecialRecipeBuilder` 用于为无法轻易约束到配方 JSON 格式中的动态配方（染色护甲、烟花等）生成空 JSON。构建器可以通过 `#special` 初始化。
 
 ```java
-// In RecipeProvider#buildRecipes(output)
+// 在 RecipeProvider#buildRecipes(output) 中
 SpecialRecipeBuilder.special(category -> new MyDynamicRecipe(category))
-    .save(output, name); // Add data to builder
+    .save(output, name); // 向构建器添加数据
 ```
 
-## Conditional Recipes
+## 条件配方 {#conditional-recipes}
 
-[Conditional recipes][conditional] can also be data generated by either using the `#accept` overload that takes in `ICondition`s or by passing in the `RecipeOutput` after calling `#withConditions` to specify the `ICondition`s.
+[条件配方][conditional]也可以进行数据生成，方式是使用接收 `ICondition` 的 `#accept` 重载，或在调用 `#withConditions` 指定 `ICondition` 后传入 `RecipeOutput`。
 
 ```java
-// In RecipeProvider#buildRecipes(output)
+// 在 RecipeProvider#buildRecipes(output) 中
 ShapedRecipeBuilder.shaped(RecipeCategory.MISC, result)
-    .pattern("a a") // Create recipe pattern
-    .define('a', item) // Define what the symbol represents
-    .unlockedBy("criteria", criteria) // How the recipe is unlocked
+    .pattern("a a") // 创建配方图案
+    .define('a', item) // 定义该符号代表什么
+    .unlockedBy("criteria", criteria) // 配方如何解锁
     .save(output.withConditions(
-        // The conditions that loads this recipe
+        // 加载该配方的条件
         new ItemExistsCondition("other_mod", "other_mod_item")
     )
-); // Add data to builder
+); // 向构建器添加数据
 
 output.accept(
-    name, // The name of the receipe
-    recipeObj, // The recipe instance
-    advancementHolder, // A holder containing the name of the advancement and the advancement instance
-    // The conditions that loads this recipe
+    name, // 配方名称
+    recipeObj, // 配方实例
+    advancementHolder, // 包含进度名称和进度实例的 holder
+    // 加载该配方的条件
     new ItemExistsCondition("other_mod", "other_mod_item")
 );
 ```
 
 ### IConditionBuilder
 
-To simplify adding conditions to conditional recipes without having to construct the instances of each condition instance manually, the extended `RecipeProvider` can implement `IConditionBuilder`. The interface adds methods to easily construct condition instances.
+为了简化向条件配方添加条件的过程，避免手动构造每个条件实例，扩展的 `RecipeProvider` 可以实现 `IConditionBuilder`。该接口会添加一些方法，方便构造条件实例。
 
 ```java
-// In RecipeProvider#buildRecipes(output)
+// 在 RecipeProvider#buildRecipes(output) 中
 ShapedRecipeBuilder.shaped(RecipeCategory.MISC, result)
-    .pattern("a a") // Create recipe pattern
-    .define('a', item) // Define what the symbol represents
-    .unlockedBy("criteria", criteria) // How the recipe is unlocked
+    .pattern("a a") // 创建配方图案
+    .define('a', item) // 定义该符号代表什么
+    .unlockedBy("criteria", criteria) // 配方如何解锁
     .save(output.withConditions(
-        // The conditions that loads this recipe
+        // 加载该配方的条件
         itemExists("other_mod", "other_mod_item")
     )
-); // Add data to builder
+); // 向构建器添加数据
 
 output.accept(
-    name, // The name of the receipe
-    recipeObj, // The recipe instance
-    advancementHolder, // A holder containing the name of the advancement and the advancement instance
-    // The conditions that loads this recipe
+    name, // 配方名称
+    recipeObj, // 配方实例
+    advancementHolder, // 包含进度名称和进度实例的 holder
+    // 加载该配方的条件
     itemExists("other_mod", "other_mod_item")
 );
 ```
 
-## Custom Recipe Serializers
+## 自定义配方序列化器 {#custom-recipe-serializers}
 
-Custom recipe serializers can be data generated by creating a builder that can construct a `Recipe`. The builder encodes the recipe and its unlocking advancement, when present, to JSON. Additionally, the name and serializer of the recipe is also specified to know where to write to and what can decode the object when loading. Once a `Recipe` is constructed, it simply needs to be passed to the `RecipeOutput` supplied by `RecipeProvider#buildRecipes`.
+自定义配方序列化器可以通过创建一个能够构造 `Recipe` 的构建器来进行数据生成。该构建器会把配方及其解锁进度（如果存在）编码为 JSON。此外，也会指定配方的名称和 serializer，以便知道写入位置以及加载时由什么来解码该对象。构造出 `Recipe` 后，只需要把它传给 `RecipeProvider#buildRecipes` 提供的 `RecipeOutput`。
 
 [datagen]: ../resources/index.md#data-generation
 [ingredients]: ../resources/server/recipes/ingredients.md#neoforge-types

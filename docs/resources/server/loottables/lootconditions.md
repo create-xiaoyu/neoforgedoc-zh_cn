@@ -1,117 +1,117 @@
-# Loot Conditions
+# 战利品条件
 
-Loot conditions can be used to check whether a [loot entry][entry] or [loot pool][pool] should be used in the current context. In both cases, a list of conditions is defined; the entry or pool is only used if all conditions pass. During datagen, they are added to a `LootPoolEntryContainer.Builder<?>` or `LootPool.Builder` by calling `#when` with an instance of the desired condition. This article will outline the available loot conditions. To create your own loot conditions, see [Custom Loot Conditions][custom].
+战利品条件可用于检查当前上下文中是否应使用某个[战利品条目][entry]或[战利品池][pool]。两种情况下都会定义条件列表；只有所有条件都通过时，才会使用该条目或池。在 datagen 期间，可通过使用所需条件实例调用 `#when`，把条件添加到 `LootPoolEntryContainer.Builder<?>` 或 `LootPool.Builder`。本文将概述可用的战利品条件。若要创建你自己的战利品条件，请参阅[自定义战利品条件][custom]。
 
 ## `minecraft:inverted`
 
-This condition accepts another condition and inverts its result. Requires whatever loot parameters the other condition requires.
+此条件接受另一个条件并反转其结果。需要另一个条件所需的任何战利品参数。
 
 ```json5
 {
     "condition": "minecraft:inverted",
     "term": {
-        // Some other loot condition.
+        // 某个其他战利品条件。
     }
 }
 ```
 
-During datagen, call `InvertedLootItemCondition#invert` with the condition to invert to construct a builder for this condition.
+在 datagen 期间，调用 `InvertedLootItemCondition#invert` 并传入要反转的条件，为此条件构造 builder。
 
 ## `minecraft:all_of`
 
-This condition accepts any number of other conditions and returns true if all sub conditions return true. If the list is empty, it returns false. Requires whatever loot parameters the other conditions require.
+此条件接受任意数量的其他条件，并在所有子条件都返回 true 时返回 true。如果列表为空，则返回 false。需要其他条件所需的任何战利品参数。
 
 ```json5
 {
     "condition": "minecraft:all_of",
     "terms": [
         {
-            // A loot condition.
+            // 一个战利品条件。
         },
         {
-            // Another loot condition.
+            // 另一个战利品条件。
         },
         {
-            // Yet another loot condition.
+            // 又一个战利品条件。
         }
     ]
 }
 ```
 
-During datagen, call `AllOfCondition#allOf` with the desired condition(s) to construct a builder for this condition.
+在 datagen 期间，调用 `AllOfCondition#allOf` 并传入所需条件，为此条件构造 builder。
 
 ## `minecraft:any_of`
 
-This condition accepts any number of other conditions and returns true if at least one sub condition returns true. If the list is empty, it returns false. Requires whatever loot parameters the other conditions require.
+此条件接受任意数量的其他条件，并在至少一个子条件返回 true 时返回 true。如果列表为空，则返回 false。需要其他条件所需的任何战利品参数。
 
 ```json5
 {
     "condition": "minecraft:any_of",
     "terms": [
         {
-            // A loot condition.
+            // 一个战利品条件。
         },
         {
-            // Another loot condition.
+            // 另一个战利品条件。
         },
         {
-            // Yet another loot condition.
+            // 又一个战利品条件。
         }
     ]
 }
 ```
 
-During datagen, call `AnyOfCondition#anyOf` with the desired condition(s) to construct a builder for this condition.
+在 datagen 期间，调用 `AnyOfCondition#anyOf` 并传入所需条件，为此条件构造 builder。
 
 ## `minecraft:random_chance`
 
-This condition accepts a [number provider][numberprovider] representing a chance between 0 and 1, and randomly returns true or false depending on that chance. The number provider should generally not return values outside the `[0, 1]` interval.
+此条件接受一个表示 0 到 1 之间概率的[数值提供器][numberprovider]，并根据该概率随机返回 true 或 false。数值提供器通常不应返回 `[0, 1]` 区间之外的值。
 
 ```json5
 {
     "condition": "minecraft:random_chance",
-    // A constant 50% chance for the condition to apply. 
+    // 条件应用的固定 50% 概率。
     "chance": 0.5
 }
 ```
 
-During datagen, call `LootItemRandomChanceCondition#randomChance` with the number provider or a (constant) float value to construct a builder for this condition.
+在 datagen 期间，调用 `LootItemRandomChanceCondition#randomChance` 并传入数值提供器或（常量）float 值，为此条件构造 builder。
 
 ## `minecraft:random_chance_with_enchanted_bonus`
 
-This condition accepts an enchantment id, a [`LevelBasedValue`][numberprovider] and a constant fallback float value. If the specified enchantment is present, the `LevelBasedValue` is queried for a value. If the specified enchantment is absent, or no value could be retrieved from the `LevelBasedValue`, the constant fallback value is used. The condition then randomly returns true or false, with the previously determined value denoting the chance that true is returned. Requires the `minecraft:attacking_entity` parameter, falling back to level 0 if absent.
+此条件接受附魔 id、[`LevelBasedValue`][numberprovider] 和常量 fallback float 值。如果指定附魔存在，会向 `LevelBasedValue` 查询值。如果指定附魔不存在，或无法从 `LevelBasedValue` 获取值，则使用常量 fallback 值。随后条件会随机返回 true 或 false，其中先前确定的值表示返回 true 的概率。需要 `minecraft:attacking_entity` 参数；如果缺失，则回退到等级 0。
 
 ```json5
 {
     "condition": "minecraft:random_chance_with_enchanted_bonus",
-    // Add a 20% chance per looting level to succeed.
+    // 每级抢夺添加 20% 成功概率。
     "enchantment": "minecraft:looting",
     "enchanted_chance": {
         "type": "linear",
         "base": 0.2,
         "per_level_above_first": 0.2
     },
-    // Always fail if the looting enchantment is not present.
+    // 如果抢夺附魔不存在，则始终失败。
     "unenchanted_chance": 0.0
 }
 ```
 
-During datagen, call `LootItemRandomChanceWithEnchantedBonusCondition#randomChanceAndLootingBoost` with the registry lookup (`HolderLookup.Provider`), the base value and the increase per level to construct a builder for this condition. Alternatively, call `new LootItemRandomChanceWithEnchantedBonusCondition` to further specify the values.
+在 datagen 期间，调用 `LootItemRandomChanceWithEnchantedBonusCondition#randomChanceAndLootingBoost` 并传入注册表查询（`HolderLookup.Provider`）、基础值和每级增量，为此条件构造 builder。或者，调用 `new LootItemRandomChanceWithEnchantedBonusCondition` 以进一步指定值。
 
 ## `minecraft:value_check`
 
-This condition accepts a [number provider][numberprovider] and an `IntRange`, returning true if the result of the number provided is within the range.
+此条件接受一个[数值提供器][numberprovider]和 `IntRange`，如果所提供数值的结果位于该范围内，则返回 true。
 
 ```json5
 {
     "condition": "minecraft:value_check",
-    // May be any number provider.
+    // 可以是任何数值提供器。
     "value": {
         "type": "minecraft:uniform",
         "min": 0.0,
         "max": 10.0
     },
-    // A range with min/max values.
+    // 带有 min/max 值的范围。
     "range": {
         "min": 2.0,
         "max": 5.0
@@ -119,23 +119,23 @@ This condition accepts a [number provider][numberprovider] and an `IntRange`, re
 }
 ```
 
-During datagen, call `ValueCheckCondition#hasValue` with the number provider and the range to construct a builder for this condition.
+在 datagen 期间，调用 `ValueCheckCondition#hasValue` 并传入数值提供器和范围，为此条件构造 builder。
 
 ## `minecraft:time_check`
 
-This condition checks if a given `WorldClock` is within an `IntRange`. Optionally, a `period` parameter can be provided to modulo the time with; this can be used to e.g. check the time of day for `minecraft:overworld` if `period` is 24000 (one in-game day/night cycle has 24000 ticks).
+此条件检查给定 `WorldClock` 是否在 `IntRange` 内。可选提供 `period` 参数，用于对时间取模；例如，如果 `period` 为 24000（一个游戏内昼夜循环有 24000 tick），它可用于检查 `minecraft:overworld` 的一天时间。
 
 ```json5
 {
     "condition": "minecraft:time_check",
-    // The clock instance to check the time of.
-    // Points to a registered clock at `data/<namespace>/world_clock/<path>.json`.
+    // 要检查时间的 clock 实例。
+    // 指向注册在 `data/<namespace>/world_clock/<path>.json` 的 clock。
     "clock": "minecraft:overworld",
-    // Optional, can be omitted. If omitted, no modulo operation will take place.
-    // We use 24000 here, which is the length of one in-game day/night cycle.
+    // 可选，可以省略。如果省略，不执行取模操作。
+    // 这里使用 24000，即一个游戏内昼夜循环的长度。
     "period": 24000,
-    // A range with min/max values. This example checks if the time is between 0 and 12000.
-    // Combined with the modulo operand of 24000 specified above, this example checks if it is currently daytime.
+    // 带有 min/max 值的范围。此示例检查时间是否在 0 到 12000 之间。
+    // 结合上面指定的 24000 取模操作，此示例检查当前是否为白天。
     "value": {
         "min": 0,
         "max": 12000
@@ -143,70 +143,70 @@ This condition checks if a given `WorldClock` is within an `IntRange`. Optionall
 }
 ```
 
-During datagen, call `TimeCheck#time` with the clock and desired range to construct a builder for this condition. The `period` value can then be set on the builder using `#setPeriod`.
+在 datagen 期间，调用 `TimeCheck#time` 并传入 clock 和所需范围，为此条件构造 builder。随后可使用 `#setPeriod` 在 builder 上设置 `period` 值。
 
 ## `minecraft:weather_check`
 
-This condition checks the current weather for raining and thundering.
+此条件检查当前天气是否正在下雨和打雷。
 
 ```json5
 {
     "condition": "minecraft:weather_check",
-    // Optional. If unspecified, the rain state will not be checked.
+    // 可选。如果未指定，不检查下雨状态。
     "raining": true,
-    // Optional. If unspecified, the thundering state will not be checked.
-    // Specifying "raining": true and "thundering": true is functionally equivalent to just specifying
-    // "thundering": true, since it is always raining when a thunderstorm occurs.
+    // 可选。如果未指定，不检查雷暴状态。
+    // 指定 "raining": true 和 "thundering": true 在功能上等价于只指定
+    // "thundering": true，因为雷暴发生时一定在下雨。
     "thundering": false
 }
 ```
 
-During datagen, call `WeatherCheck#weather` to construct a builder for this condition. The `raining` and `thundering` values can then be set on the builder using `#setRaining` and `#setThundering`, respectively.
+在 datagen 期间，调用 `WeatherCheck#weather` 为此条件构造 builder。随后可分别使用 `#setRaining` 和 `#setThundering` 在 builder 上设置 `raining` 和 `thundering` 值。
 
 ## `minecraft:location_check`
 
-This condition accepts a `LocationPredicate` and an optional offset value for each axis direction. `LocationPredicate`s allow checking conditions such as the position itself, the block or fluid state at that position, the dimension, biome or structure at that position, the light level, whether the sky is visible, etc. All possible values can be viewed in the `LocationPredicate` class definition. Requires the `minecraft:origin` loot parameter, always failing if that parameter is absent.
+此条件接受一个 `LocationPredicate`，以及每个轴方向上的可选偏移值。`LocationPredicate` 允许检查条件，例如位置本身、该位置的方块或流体状态、该位置所在的维度、生物群系或结构、光照等级、天空是否可见等。所有可能值可在 `LocationPredicate` 类定义中查看。需要 `minecraft:origin` 战利品参数；如果该参数缺失，则始终失败。
 
 ```json5
 {
     "condition": "minecraft:location_check",
     "predicate": {
-        // Succeed if our target is anywhere in the nether.
+        // 如果目标位于下界任意位置，则成功。
         "dimension": "the_nether"
     },
-    // Optional position offset values. Only relevant if you are checking the position in some way.
-    // Must either be provided all at once, or not at all.
+    // 可选位置偏移值。仅在你以某种方式检查位置时相关。
+    // 必须要么一次性全部提供，要么完全不提供。
     "offsetX": 10,
     "offsetY": 10,
     "offsetZ": 10
 }
 ```
 
-During datagen, call `LocationCheck#checkLocation` with the `LocationPredicate` and optionally a `BlockPos` to construct a builder for this condition.
+在 datagen 期间，调用 `LocationCheck#checkLocation` 并传入 `LocationPredicate` 以及可选 `BlockPos`，为此条件构造 builder。
 
 ## `minecraft:block_state_property`
 
-This condition checks for the specified block state properties to have the specified value in the broken block state. Requires the `minecraft:block_state` loot parameter, always failing if that parameter is absent.
+此条件检查被破坏方块状态是否具有指定值的指定方块状态属性。需要 `minecraft:block_state` 战利品参数；如果该参数缺失，则始终失败。
 
 ```json5
 {
     "condition": "minecraft:block_state_property",
-    // The expected block. If this does not match the block that is actually broken, the condition fails.
+    // 期望的方块。如果它与实际被破坏的方块不匹配，则条件失败。
     "block": "minecraft:oak_slab",
-    // The block state properties to match. Unspecified properties can have either value.
-    // In this example, we want to only succeed if a top slab - waterlogged or not - is broken.
-    // If this specifies properties not present on the block, a log warning will be printed.
+    // 要匹配的方块状态属性。未指定属性可以具有任意值。
+    // 在此示例中，我们只想在破坏上半台阶时成功，无论是否含水。
+    // 如果这里指定了方块上不存在的属性，会打印日志警告。
     "properties": {
         "type": "top"
     }
 }
 ```
 
-During datagen, call `LootItemBlockStatePropertyCondition#hasBlockStateProperties` with the block to construct a builder for this condition. The desired block state property values can then be set on the builder using `#setProperties`.
+在 datagen 期间，调用 `LootItemBlockStatePropertyCondition#hasBlockStateProperties` 并传入方块，为此条件构造 builder。随后可使用 `#setProperties` 在 builder 上设置所需方块状态属性值。
 
 ## `minecraft:survives_explosion`
 
-This condition randomly destroys the drops. The chance for drops to survive is 1 / `explosion_radius` loot parameter. This function is used by all block drops, with very few exceptions such as the beacon or the dragon egg. Requires the `minecraft:explosion_radius` loot parameter, always succeeding if that parameter is absent.
+此条件会随机销毁掉落物。掉落物幸存概率为 1 / `explosion_radius` 战利品参数。此函数由所有方块掉落使用，少数例外如信标或龙蛋。需要 `minecraft:explosion_radius` 战利品参数；如果该参数缺失，则始终成功。
 
 ```json5
 {
@@ -214,16 +214,16 @@ This condition randomly destroys the drops. The chance for drops to survive is 1
 }
 ```
 
-During datagen, call `ExplosionCondition#survivesExplosion` to construct a builder for this condition.
+在 datagen 期间，调用 `ExplosionCondition#survivesExplosion` 为此条件构造 builder。
 
 ## `minecraft:match_tool`
 
-This condition accepts an `ItemPredicate` that is checked against the `tool` loot parameter. An `ItemPredicate` can specify a list of valid item ids (`items`), a min/max range for the item count (`count`), a `DataComponentPredicate` (`components`) and a map of `ItemSubPredicate`s (`predicates`); all fields are optional. Requires the `minecraft:tool` loot parameter, always failing if that parameter is absent.
+此条件接受一个针对 `tool` 战利品参数检查的 `ItemPredicate`。`ItemPredicate` 可以指定有效物品 id 列表（`items`）、物品数量的 min/max 范围（`count`）、`DataComponentPredicate`（`components`）以及 `ItemSubPredicate` 映射（`predicates`）；所有字段都是可选的。需要 `minecraft:tool` 战利品参数；如果该参数缺失，则始终失败。
 
 ```json5
 {
     "condition": "minecraft:match_tool",
-    // Match a netherite pickaxe or axe.
+    // 匹配下界合金镐或斧。
     "predicate": {
         "items": [
             "minecraft:netherite_pickaxe",
@@ -233,69 +233,69 @@ This condition accepts an `ItemPredicate` that is checked against the `tool` loo
 }
 ```
 
-During datagen, call `MatchTool#toolMatches` with an `ItemPredicate.Builder` to invert to construct a builder for this condition.
+在 datagen 期间，调用 `MatchTool#toolMatches` 并传入 `ItemPredicate.Builder`，为此条件构造 builder。
 
 ## `minecraft:enchantment_active`
 
-This condition returns whether an enchantment is active or not. Requires the `minecraft:enchantment_active` loot parameter, always failing if that parameter is absent.
+此条件返回附魔是否激活。需要 `minecraft:enchantment_active` 战利品参数；如果该参数缺失，则始终失败。
 
 ```json5
 {
     "condition": "minecraft:enchantment_active",
-    // Whether the enchantment should be active (true) or not (false).
+    // 附魔是否应激活（true）或不激活（false）。
     "active": true
 }
 ```
 
-During datagen, call `EnchantmentActiveCheck#enchantmentActiveCheck` or `#enchantmentInactiveCheck` to construct a builder for this condition.
+在 datagen 期间，调用 `EnchantmentActiveCheck#enchantmentActiveCheck` 或 `#enchantmentInactiveCheck`，为此条件构造 builder。
 
 ## `minecraft:table_bonus`
 
-This condition is similar to `minecraft:random_chance_with_enchanted_bonus`, but with fixed values instead of randomized values. Requires the `minecraft:tool` loot parameter, always failing if that parameter is absent.
+此条件类似 `minecraft:random_chance_with_enchanted_bonus`，但使用固定值而非随机值。需要 `minecraft:tool` 战利品参数；如果该参数缺失，则始终失败。
 
 ```json5
 {
     "condition": "minecraft:table_bonus",
-    // Apply the bonus if the fortune enchantment is present.
+    // 如果时运附魔存在，则应用 bonus。
     "enchantment": "minecraft:fortune",
-    // The chances to use per level. This example has a 20% chance of succeeding if unenchanted,
-    // 30% if enchanted at level 1, and 60% if enchanted at level 2 or above.
+    // 每级使用的概率。此示例在未附魔时有 20% 成功概率，
+    // 1 级附魔时为 30%，2 级或以上时为 60%。
     "chances": [0.2, 0.3, 0.6]
 }
 ```
 
-During datagen, call `BonusLevelTableCondition#bonusLevelFlatChance` with the enchantment id and the chances to construct a builder for this condition.
+在 datagen 期间，调用 `BonusLevelTableCondition#bonusLevelFlatChance` 并传入附魔 id 和概率，为此条件构造 builder。
 
 ## `minecraft:entity_properties`
 
-This condition checks a given `EntityPredicate` against an [entity target][entitytarget]. The `EntityPredicate` can check the entity type, mob effects, nbt values, equipment, location, etc.
+此条件针对[实体目标][entitytarget]检查给定 `EntityPredicate`。`EntityPredicate` 可以检查实体类型、生物效果、nbt 值、装备、位置等。
 
 ```json5
 {
     "condition": "minecraft:entity_properties",
-    // The entity target to use. Valid values are "this", "attacker", "direct_attacker" or "attacking_player".
-    // These correspond to the "this_entity", "attacking_entity", "direct_attacking_entity" and
-    // "last_damage_player" loot parameters, respectively.
+    // 要使用的实体目标。有效值为 "this"、"attacker"、"direct_attacker" 或 "attacking_player"。
+    // 它们分别对应 "this_entity"、"attacking_entity"、"direct_attacking_entity" 和
+    // "last_damage_player" 战利品参数。
     "entity": "attacker",
-    // Only succeed if the target is a pig. The predicate may also be empty, this can be used
-    // to check whether the specified entity target is set at all.
+    // 仅在目标为猪时成功。predicate 也可以为空，可用于
+    // 检查指定实体目标是否被设置。
     "predicate": {
         "type": "minecraft:pig"
     }
 }
 ```
 
-During datagen, call `LootItemEntityPropertyCondition#entityPresent` with the entity target, or `LootItemEntityPropertyCondition#hasProperties` with the entity target and the `EntityPredicate`, to construct a builder for this condition.
+在 datagen 期间，调用 `LootItemEntityPropertyCondition#entityPresent` 并传入实体目标，或调用 `LootItemEntityPropertyCondition#hasProperties` 并传入实体目标和 `EntityPredicate`，为此条件构造 builder。
 
 ## `minecraft:damage_source_properties`
 
-This condition checks a given `DamageSourcePredicate` against the damage source loot parameter. Requires the `minecraft:origin` and `minecraft:damage_source` loot parameters, always failing if those parameter are absent.
+此条件针对 damage source 战利品参数检查给定 `DamageSourcePredicate`。需要 `minecraft:origin` 和 `minecraft:damage_source` 战利品参数；如果这些参数缺失，则始终失败。
 
 ```json5
 {
     "condition": "minecraft:damage_source_properties",
     "predicate": {
-        // Check whether the source entity is a zombie.
+        // 检查来源实体是否为僵尸。
         "source_entity": {
             "type": "zombie"
         }
@@ -303,11 +303,11 @@ This condition checks a given `DamageSourcePredicate` against the damage source 
 }
 ```
 
-During datagen, call `DamageSourceCondition#hasDamageSource` with a `DamageSourcePredicate.Builder` to construct a builder for this condition.
+在 datagen 期间，调用 `DamageSourceCondition#hasDamageSource` 并传入 `DamageSourcePredicate.Builder`，为此条件构造 builder。
 
 ## `minecraft:killed_by_player`
 
-This condition determines whether the kill was a player kill. Used by some entity drops, for example blaze rods dropped by blazes. Requires the `minecraft:last_player_damage` loot parameter, always failing if that parameter is absent.
+此条件判断击杀是否为玩家击杀。由某些实体掉落使用，例如烈焰人掉落烈焰棒。需要 `minecraft:last_player_damage` 战利品参数；如果该参数缺失，则始终失败。
 
 ```json5
 {
@@ -315,20 +315,20 @@ This condition determines whether the kill was a player kill. Used by some entit
 }
 ```
 
-During datagen, call `LootItemKilledByPlayerCondition#killedByPlayer` to construct a builder for this condition.
+在 datagen 期间，调用 `LootItemKilledByPlayerCondition#killedByPlayer` 为此条件构造 builder。
 
 ## `minecraft:entity_scores`
 
-This condition checks the [entity target][entitytarget]'s scoreboard. Requires the loot parameter corresponding to the specified entity target, always failing if that parameter is absent.
+此条件检查[实体目标][entitytarget]的计分板。需要对应指定实体目标的战利品参数；如果该参数缺失，则始终失败。
 
 ```json5
 {
     "condition": "minecraft:entity_scores"
-    // The entity target to use. Valid values are "this", "attacker", "direct_attacker" or "attacking_player".
-    // These correspond to the "this_entity", "attacking_entity", "direct_attacking_entity" and
-    // "last_damage_player" loot parameters, respectively.
+    // 要使用的实体目标。有效值为 "this"、"attacker"、"direct_attacker" 或 "attacking_player"。
+    // 它们分别对应 "this_entity"、"attacking_entity"、"direct_attacking_entity" 和
+    // "last_damage_player" 战利品参数。
     "entity": "attacker",
-    // A list of scoreboard values that must be in the given ranges.
+    // 必须位于给定范围内的一组计分板值。
     "scores": {
         "score1": {
             "min": 0,
@@ -342,69 +342,69 @@ This condition checks the [entity target][entitytarget]'s scoreboard. Requires t
 }
 ```
 
-During datagen, call `EntityHasScoreCondition#hasScores` with an entity target to construct a builder for this condition. Then, add required scores to the builder using `#withScore`.
+在 datagen 期间，调用 `EntityHasScoreCondition#hasScores` 并传入实体目标，为此条件构造 builder。然后，使用 `#withScore` 向 builder 添加所需分数。
 
 ## `minecraft:reference`
 
-This condition references a predicate file and returns its result. See [Item Predicates][predicate] for more information.
+此条件引用 predicate 文件并返回其结果。更多信息见[物品谓词][predicate]。
 
 ```json5
 {
     "condition": "minecraft:reference",
-    // Refers to the predicate file at data/examplemod/predicate/example_predicate.json.
+    // 指向 data/examplemod/predicate/example_predicate.json 处的 predicate 文件。
     "name": "examplemod:example_predicate"
 }
 ```
 
-During datagen, call `ConditionReference#conditionReference` with the id of the referenced predicate file to construct a builder for this condition.
+在 datagen 期间，调用 `ConditionReference#conditionReference` 并传入引用 predicate 文件的 id，为此条件构造 builder。
 
 ## `minecraft:environment_attribute_check`
 
-This condition checks whether an environment attribute in the context dimension matches the given value. If the environment attribute is positional (it can change depending on a player's position in a level), it requires the `minecraft:origin` loot parameter, always failing if that parameter is absent. If the attribute is not present in the dimension, the value will be checked against the default value.
+此条件检查上下文维度中的环境属性是否匹配给定值。如果环境属性是位置性的（它会根据玩家在 level 中的位置变化），它需要 `minecraft:origin` 战利品参数；如果该参数缺失，则始终失败。如果维度中不存在该属性，则会根据默认值检查该值。
 
 ```json5
 {
     "condition": "minecraft:environment_attribute_check",
-    // The environment attribute to check the value of.
+    // 要检查其值的环境属性。
     "attribute": "minecraft:gameplay/water_evaporates",
-    // The value the environment attribute must be.
+    // 环境属性必须为此值。
     "value": false
 }
 ```
 
-During datagen, call `EnvironmentAttributeCheck#environmentAttribute` registered `EnvironmentAttribute` and its value to construct a builder for this condition.
+在 datagen 期间，调用 `EnvironmentAttributeCheck#environmentAttribute` 并传入已注册的 `EnvironmentAttribute` 及其值，为此条件构造 builder。
 
 ## `neoforge:loot_table_id`
 
-This condition only returns true if the surrounding loot table id matches. This is typically used within [global loot modifiers][glm].
+此条件只在周围战利品表 id 匹配时返回 true。它通常在[全局战利品修改器][glm]中使用。
 
 ```json5
 {
     "condition": "neoforge:loot_table_id",
-    // Will only apply when the loot table is for dirt
+    // 只在战利品表用于泥土时应用
     "loot_table_id": "minecraft:blocks/dirt"
 }
 ```
 
-During datagen, call `LootTableIdCondition#builder` with the desired loot table id to construct a builder for this condition.
+在 datagen 期间，调用 `LootTableIdCondition#builder` 并传入所需战利品表 id，为此条件构造 builder。
 
 ## `neoforge:can_item_perform_ability`
 
-This condition only returns true if the item in the `tool` loot context parameter (`LootContextParams.TOOL`), usually the item used to break the block or kill the entity, can perform the specified [`ItemAbility`][itemability]. Requires the `minecraft:tool` loot parameter, always failing if that parameter is absent.
+此条件只在 `tool` 战利品上下文参数（`LootContextParams.TOOL`，通常是破坏方块或击杀实体所用物品）中的物品可以执行指定 [`ItemAbility`][itemability] 时返回 true。需要 `minecraft:tool` 战利品参数；如果该参数缺失，则始终失败。
 
 ```json5
 {
     "condition": "neoforge:can_item_perform_ability",
-    // Will only apply if the tool can strip a log like an axe
+    // 只在工具能像斧头一样剥原木时应用
     "ability": "axe_strip"
 }
 ```
 
-During datagen, call `CanItemPerformAbility#canItemPerformAbility` with the id of the desired item ability to construct a builder for this condition.
+在 datagen 期间，调用 `CanItemPerformAbility#canItemPerformAbility` 并传入所需物品能力的 id，为此条件构造 builder。
 
-## See Also
+## 另请参阅
 
-- [Item Predicates][predicatejson] on the [Minecraft Wiki][mcwiki]
+- [Minecraft Wiki][mcwiki] 上的 [Item Predicates][predicatejson]
 
 [custom]: custom.md#custom-loot-conditions
 [entitytarget]: index.md#entity-targets

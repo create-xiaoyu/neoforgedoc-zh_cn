@@ -1,251 +1,251 @@
 ---
 sidebar_position: 4
 ---
-# Attributes
+# 属性
 
-Attributes are special fields of [living entities][livingentity] that determine basic properties such as max health, speed or armor. All attributes are stored as double values and synced automatically. Vanilla offers a wide range of default attributes, and you can also add your own.
+属性是[生物实体][livingentity]的特殊字段，用来决定最大生命值、速度或护甲等基本属性。所有属性都以 double 值存储，并会自动同步。原版提供了大量默认属性，你也可以添加自己的属性。
 
-Due to legacy implementations, not all attributes work with all entities. For example, flying speed is ignored by ghasts, and jump strength only affects horses, not players.
+由于历史实现原因，并非所有属性都能作用于所有实体。例如，飞行速度会被恶魂忽略，跳跃力量只影响马而不影响玩家。
 
-## Built-In Attributes
+## 内置属性 {#built-in-attributes}
 
 ### Minecraft
 
-The following attributes are in the `minecraft` namespace, and their in-code values can be found in the `Attributes` class.
+以下属性位于 `minecraft` 命名空间中，它们在代码中的值可以在 `Attributes` 类中找到。
 
-| Name                             | In Code                          | Range          | Default Value | Usage                                                                                                                                                                 |
-|----------------------------------|----------------------------------|----------------|---------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `armor`                          | `ARMOR`                          | `[0,30]`       | 0             | The armor value of the entity. A value of 1 means half a chestplate icon above the hotbar.                                                                            |
-| `armor_toughness`                | `ARMOR_TOUGHNESS`                | `[0,20]`       | 0             | The armor toughness value of the entity. See [Armor Toughness][toughness] on the [Minecraft Wiki][wiki] for more information.                                         |
-| `attack_damage`                  | `ATTACK_DAMAGE`                  | `[0,2048]`     | 2             | The base attack damage done by the entity, without any weapon or similar item.                                                                                        |
-| `attack_knockback`               | `ATTACK_KNOCKBACK`               | `[0,5]`        | 0             | The extra knockback dealt by the entity. Knockback additionally has a base strength not represented by this attribute.                                                |
-| `attack_speed`                   | `ATTACK_SPEED`                   | `[0,1024]`     | 4             | The attack cooldown of the entity. Higher numbers mean more cooldown, setting this to 0 effectively re-enables pre-1.9 combat.                                        |
-| `block_break_speed`              | `BLOCK_BREAK_SPEED`              | `[0,1024]`     | 1             | How fast the entity can mine blocks, as a multiplicative modifier. See [Mining Speed][miningspeed] for more information.                                              |
-| `block_interaction_range`        | `BLOCK_INTERACTION_RANGE`        | `[0,64]`       | 4.5           | The interaction range in which the entity can interact with blocks, in blocks.                                                                                        |
-| `burning_time`                   | `BURNING_TIME`                   | `[0,1024]`     | 1             | A multiplier for how long the entity will burn when ignited.                                                                                                          |
-| `camera_distance`                | `CAMERA_DISTANCE`                | `[0,32]`       | 4             | The distance of the camera from the entity when in third person, including spectating or riding another entity.                                                        |
-| `explosion_knockback_resistance` | `EXPLOSION_KNOCKBACK_RESISTANCE` | `[0,1]`        | 0             | The explosion knockback resistance of the entity. This is a value in percent, i.e. 0 is no resistance, 0.5 is half resistance, and 1 is full resistance.              |
-| `entity_interaction_range`       | `ENTITY_INTERACTION_RANGE`       | `[0,64]`       | 3             | The interaction range in which the entity can interact with other entities, in blocks.                                                                                |
-| `fall_damage_multiplier`         | `FALL_DAMAGE_MULTIPLIER`         | `[0,100]`      | 1             | A multiplier for fall damage taken by the entity.                                                                                                                     |
-| `flying_speed`                   | `FLYING_SPEED`                   | `[0,1024]`     | 0.4           | A multiplier for flying speed. This is not actually used by all flying entities, and ignored by e.g. ghasts.                                                          |
-| `follow_range`                   | `FOLLOW_RANGE`                   | `[0,2048]`     | 32            | The distance in blocks that the entity will target/follow the player.                                                                                                 |
-| `gravity`                        | `GRAVITY`                        | `[1,1]`        | 0.08          | The gravity the entity is influenced by, in blocks per tick squared.                                                                                                  |
-| `jump_strength`                  | `JUMP_STRENGTH`                  | `[0,32]`       | 0.42          | The jump strength of the entity. Higher value means higher jumping.                                                                                                   |
-| `knockback_resistance`           | `KNOCKBACK_RESISTANCE`           | `[0,1]`        | 0             | The knockback resistance of the entity. This is a value in percent, i.e. 0 is no resistance, 0.5 is half resistance, and 1 is full resistance.                        |
-| `luck`                           | `LUCK`                           | `[-1024,1024]` | 0             | The luck value of the entity. This is used when rolling [loot tables][loottables] to give bonus rolls or otherwise modify the resulting items' quality.               |
-| `max_absorption`                 | `MAX_ABSORPTION`                 | `[0,2048]`     | 0             | The max absorption (yellow hearts) of the entity. A value of 1 means half a heart.                                                                                    |
-| `max_health`                     | `MAX_HEALTH`                     | `[1,1024]`     | 20            | The max health of the entity. A value of 1 means half a heart.                                                                                                        |
-| `mining_efficiency`              | `MINING_EFFICIENCY`              | `[0,1024]`     | 0             | How fast the entity can mine blocks, as an additive modifier, only if the used tool is correct. See [Mining Speed][miningspeed] for more information.                 |
-| `movement_efficiency`            | `MOVEMENT_EFFICIENCY`            | `[0,1]`        | 0             | A linearly-interpolated movement speed bonus applied to the entity when it is walking on blocks that have a slowdown, such as soul sand.                              |
-| `movement_speed`                 | `MOVEMENT_SPEED`                 | `[0,1024]`     | 0.7           | The movement speed of the entity. Higher value means faster.                                                                                                          |
-| `oxygen_bonus`                   | `OXYGEN_BONUS`                   | `[0,1024]`     | 0             | An oxygen bonus for the entity. The higher this is, the longer it takes for the entity to start drowning.                                                             |
-| `safe_fall_distance`             | `SAFE_FALL_DISTANCE`             | `[-1024,1024]` | 3             | The fall distance for the entity that is safe, i.e. the distance in which no fall damage is taken.                                                                    |
-| `scale`                          | `SCALE`                          | `[0.0625,16]`  | 1             | The scale at which the entity is rendered.                                                                                                                            |
-| `sneaking_speed`                 | `SNEAKING_SPEED`                 | `[0,1]`        | 0.3           | A movement speed multiplier applied to the entity when it is sneaking.                                                                                                |
-| `spawn_reinforcements`           | `SPAWN_REINFORCEMENTS_CHANCE`    | `[0,1]`        | 0             | The chance for zombies to spawn other zombies. This is only relevant on hard difficulty, as zombie reinforcements do not occur on normal difficulty or lower.         |
-| `step_height`                    | `STEP_HEIGHT`                    | `[0,10]`       | 0.6           | The step height of the entity, in blocks. If this is 1, the player can walk up 1-block ledges like they were slabs.                                                   |
-| `submerged_mining_speed`         | `SUBMERGED_MINING_SPEED`         | `[0,20]`       | 0.2           | How fast the entity can mine blocks, as a multiplicative modifier, only if the entity is underwater. See [Mining Speed][miningspeed] for more information.            |
-| `sweeping_damage_ratio`          | `SWEEPING_DAMAGE_RATIO`          | `[0,1]`        | 0             | The amount of damage done by sweep attacks, in percent of the main attack. This is a value in percent, i.e. 0 is no damage, 0.5 is half damage, and 1 is full damage. |
-| `tempt_range`                    | `TEMPT_RANGE`                    | `[0,2048]`     | 10            | The range at which the entity can be tempted using items. Mainly for passive animals, e.g. cows or pigs.                                                              |
-| `water_movement_efficiency`      | `WATER_MOVEMENT_EFFICIENCY`      | `[0,1]`        | 0             | A movement speed multiplier that is applied when the entity is underwater.                                                                                            |
-| `waypoint_transmit_range`        | `WAYPOINT_TRANSMIT_RANGE`        | `[0,60000000]` | 0             | The range at which an entity can transmit its location to some waypoint tracker. |
-| `waypoint_receive_range`         | `WAYPOINT_RECEIVE_RANGE`         | `[0,60000000]` | 0             | The range at which an entity can receive another transmitter.                    |
+| 名称 | 代码中 | 范围 | 默认值 | 用途 |
+|------|--------|------|--------|------|
+| `armor` | `ARMOR` | `[0,30]` | 0 | 实体的护甲值。值为 1 表示快捷栏上方半个胸甲图标。 |
+| `armor_toughness` | `ARMOR_TOUGHNESS` | `[0,20]` | 0 | 实体的护甲韧性值。更多信息请参阅 [Minecraft Wiki][wiki] 上的 [Armor Toughness][toughness]。 |
+| `attack_damage` | `ATTACK_DAMAGE` | `[0,2048]` | 2 | 实体造成的基础攻击伤害，不包含任何武器或类似物品。 |
+| `attack_knockback` | `ATTACK_KNOCKBACK` | `[0,5]` | 0 | 实体造成的额外击退。击退还另有一个不由该属性表示的基础强度。 |
+| `attack_speed` | `ATTACK_SPEED` | `[0,1024]` | 4 | 实体的攻击冷却。数值越高表示冷却越长；将其设为 0 会实际重新启用 1.9 之前的战斗方式。 |
+| `block_break_speed` | `BLOCK_BREAK_SPEED` | `[0,1024]` | 1 | 实体挖掘方块的速度，作为乘法修饰值。更多信息请参阅[挖掘速度][miningspeed]。 |
+| `block_interaction_range` | `BLOCK_INTERACTION_RANGE` | `[0,64]` | 4.5 | 实体能与方块交互的范围，以方块为单位。 |
+| `burning_time` | `BURNING_TIME` | `[0,1024]` | 1 | 实体被点燃后燃烧时长的乘数。 |
+| `camera_distance` | `CAMERA_DISTANCE` | `[0,32]` | 4 | 第三人称下摄像机与实体的距离，包括旁观或骑乘其他实体时。 |
+| `explosion_knockback_resistance` | `EXPLOSION_KNOCKBACK_RESISTANCE` | `[0,1]` | 0 | 实体的爆炸击退抗性。这是一个百分比值，即 0 表示无抗性，0.5 表示一半抗性，1 表示完全抗性。 |
+| `entity_interaction_range` | `ENTITY_INTERACTION_RANGE` | `[0,64]` | 3 | 实体能与其他实体交互的范围，以方块为单位。 |
+| `fall_damage_multiplier` | `FALL_DAMAGE_MULTIPLIER` | `[0,100]` | 1 | 实体受到摔落伤害的乘数。 |
+| `flying_speed` | `FLYING_SPEED` | `[0,1024]` | 0.4 | 飞行速度的乘数。它实际上并不会被所有飞行实体使用，例如会被恶魂忽略。 |
+| `follow_range` | `FOLLOW_RANGE` | `[0,2048]` | 32 | 实体会锁定/跟随玩家的距离，以方块为单位。 |
+| `gravity` | `GRAVITY` | `[1,1]` | 0.08 | 作用在实体上的重力，以每 tick 平方的方块数为单位。 |
+| `jump_strength` | `JUMP_STRENGTH` | `[0,32]` | 0.42 | 实体的跳跃力量。值越高，跳得越高。 |
+| `knockback_resistance` | `KNOCKBACK_RESISTANCE` | `[0,1]` | 0 | 实体的击退抗性。这是一个百分比值，即 0 表示无抗性，0.5 表示一半抗性，1 表示完全抗性。 |
+| `luck` | `LUCK` | `[-1024,1024]` | 0 | 实体的幸运值。它会在掷取[战利品表][loottables]时用于给予额外掷取次数，或以其他方式修改结果物品的品质。 |
+| `max_absorption` | `MAX_ABSORPTION` | `[0,2048]` | 0 | 实体的最大伤害吸收值（黄心）。值为 1 表示半颗心。 |
+| `max_health` | `MAX_HEALTH` | `[1,1024]` | 20 | 实体的最大生命值。值为 1 表示半颗心。 |
+| `mining_efficiency` | `MINING_EFFICIENCY` | `[0,1024]` | 0 | 实体挖掘方块的速度，作为加法修饰值，且仅在使用正确工具时生效。更多信息请参阅[挖掘速度][miningspeed]。 |
+| `movement_efficiency` | `MOVEMENT_EFFICIENCY` | `[0,1]` | 0 | 当实体在灵魂沙等带有减速效果的方块上行走时，应用到实体的线性插值移动速度加成。 |
+| `movement_speed` | `MOVEMENT_SPEED` | `[0,1024]` | 0.7 | 实体的移动速度。值越高越快。 |
+| `oxygen_bonus` | `OXYGEN_BONUS` | `[0,1024]` | 0 | 实体的氧气加成。值越高，实体开始溺水所需的时间越长。 |
+| `safe_fall_distance` | `SAFE_FALL_DISTANCE` | `[-1024,1024]` | 3 | 对实体而言安全的摔落距离，即不会受到摔落伤害的距离。 |
+| `scale` | `SCALE` | `[0.0625,16]` | 1 | 实体渲染时的缩放比例。 |
+| `sneaking_speed` | `SNEAKING_SPEED` | `[0,1]` | 0.3 | 实体潜行时应用的移动速度乘数。 |
+| `spawn_reinforcements` | `SPAWN_REINFORCEMENTS_CHANCE` | `[0,1]` | 0 | 僵尸生成其他僵尸的概率。这只与困难难度相关，因为普通或更低难度不会出现僵尸援军。 |
+| `step_height` | `STEP_HEIGHT` | `[0,10]` | 0.6 | 实体的步高，以方块为单位。如果它是 1，玩家就可以像走上台阶一样走上 1 格高的边缘。 |
+| `submerged_mining_speed` | `SUBMERGED_MINING_SPEED` | `[0,20]` | 0.2 | 实体挖掘方块的速度，作为乘法修饰值，且仅当实体在水下时生效。更多信息请参阅[挖掘速度][miningspeed]。 |
+| `sweeping_damage_ratio` | `SWEEPING_DAMAGE_RATIO` | `[0,1]` | 0 | 横扫攻击造成的伤害量，占主攻击的百分比。这是一个百分比值，即 0 表示无伤害，0.5 表示一半伤害，1 表示完整伤害。 |
+| `tempt_range` | `TEMPT_RANGE` | `[0,2048]` | 10 | 实体能被物品引诱的范围。主要用于牛、猪等被动动物。 |
+| `water_movement_efficiency` | `WATER_MOVEMENT_EFFICIENCY` | `[0,1]` | 0 | 实体在水下时应用的移动速度乘数。 |
+| `waypoint_transmit_range` | `WAYPOINT_TRANSMIT_RANGE` | `[0,60000000]` | 0 | 实体能向某个路径点追踪器发送自身位置的范围。 |
+| `waypoint_receive_range` | `WAYPOINT_RECEIVE_RANGE` | `[0,60000000]` | 0 | 实体能接收其他发送器的范围。 |
 
 :::warning
-Some attribute caps are set relatively arbitrarily by Mojang. This is especially notable for armor, which is capped at 30. NeoForge doesn't touch those caps, however there are mods to change them.
+有些属性上限是 Mojang 相对随意设置的。护甲尤其明显，它被限制为 30。NeoForge 不会改动这些上限，不过有一些模组会修改它们。
 :::
 
 ### NeoForge
 
-The following attributes are in the `neoforge` namespace, and their in-code values can be found in the `NeoForgeMod` class.
+以下属性位于 `neoforge` 命名空间中，它们在代码中的值可以在 `NeoForgeMod` 类中找到。
 
-| Name               | In Code            | Range      | Default Value | Usage                                                                                                                                                |
-|--------------------|--------------------|------------|---------------|------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `creative_flight`  | `CREATIVE_FLIGHT`  | `[0,1]`    | 0             | Determines whether creative flight for the entity is enabled (\> 0) or disabled (\<\= 0).                                                            |
-| `nametag_distance` | `NAMETAG_DISTANCE` | `[0,32]`   | 32            | How far the nametag of the entity will be visible, in blocks.                                                                                        |
-| `swim_speed`       | `SWIM_SPEED`       | `[0,1024]` | 1             | A movement speed multiplier that is applied when the entity is underwater. This is applied independently from `minecraft:water_movement_efficiency`. |
+| 名称 | 代码中 | 范围 | 默认值 | 用途 |
+|------|--------|------|--------|------|
+| `creative_flight` | `CREATIVE_FLIGHT` | `[0,1]` | 0 | 决定是否为实体启用（\> 0）或禁用（\<\= 0）创造模式飞行。 |
+| `nametag_distance` | `NAMETAG_DISTANCE` | `[0,32]` | 32 | 实体名称标签可见的距离，以方块为单位。 |
+| `swim_speed` | `SWIM_SPEED` | `[0,1024]` | 1 | 实体在水下时应用的移动速度乘数。它会独立于 `minecraft:water_movement_efficiency` 应用。 |
 
-## Default Attributes
+## 默认属性 {#default-attributes}
 
-When creating a `LivingEntity`, it is required to register a set of default attributes for them. When an entity is [spawned][spawning] in, its default attributes are set on it. Default attributes are registered in the [`EntityAttributeCreationEvent`][event] like so:
+创建 `LivingEntity` 时，必须为其注册一组默认属性。当实体被[生成][spawning]进世界时，它的默认属性会被设置到实体上。默认属性在 [`EntityAttributeCreationEvent`][event] 中注册，如下所示：
 
 ```java
-@SubscribeEvent // on the mod event bus
+@SubscribeEvent // 在模组事件总线上
 public static void createDefaultAttributes(EntityAttributeCreationEvent event) {
     event.put(
-        // Your entity type.
+        // 你的实体类型。
         MY_ENTITY.get(),
-        // An AttributeSupplier. This is typically created by calling LivingEntity#createLivingAttributes,
-        // setting your values on it, and calling #build. You can also create the AttributeSupplier from scratch
-        // if you want, see the source of LivingEntity#createLivingAttributes for an example.
+        // 一个 AttributeSupplier。它通常通过调用 LivingEntity#createLivingAttributes、
+        // 在其上设置你的值，然后调用 #build 来创建。你也可以从零创建 AttributeSupplier；
+        // 如需示例，请查看 LivingEntity#createLivingAttributes 的源码。
         LivingEntity.createLivingAttributes()
-            // Add an attribute with its default value.
+            // 添加一个使用默认值的属性。
             .add(Attributes.MAX_HEALTH)
-            // Add an attribute with a non-default value.
+            // 添加一个使用非默认值的属性。
             .add(Attributes.MAX_HEALTH, 50)
-            // Build the AttributeSupplier.
+            // 构建 AttributeSupplier。
             .build()
     );
 }
 ```
 
 :::tip
-Some classes have specialized versions of `LivingEntity#createLivingAttributes`. For example, the `Monster` class has a method named `Monster#createMonsterAttributes` that can be used instead.
+有些类提供了 `LivingEntity#createLivingAttributes` 的专用版本。例如，`Monster` 类有一个名为 `Monster#createMonsterAttributes` 的方法，可以改用它。
 :::
 
-In some situations, for example when making [your own attributes][custom], it is needed to add attributes to an existing entity's `AttributeSupplier`. This is done through the `EntityAttributeModificationEvent` like so:
+在某些情况下，例如创建[你自己的属性][custom]时，需要向现有实体的 `AttributeSupplier` 添加属性。这可以通过 `EntityAttributeModificationEvent` 完成，如下所示：
 
 ```java
-@SubscribeEvent // on the mod event bus
+@SubscribeEvent // 在模组事件总线上
 public static void modifyDefaultAttributes(EntityAttributeModificationEvent event) {
     event.add(
-        // The EntityType to add the attribute for.
+        // 要为其添加属性的 EntityType。
         EntityType.VILLAGER,
-        // The Holder<Attribute> to add to the EntityType. Can also be a custom attribute.
+        // 要添加到 EntityType 的 Holder<Attribute>。也可以是自定义属性。
         Attributes.ARMOR,
-        // The attribute value to add.
-        // Can be omitted, if so, the attribute's default value will be used instead.
+        // 要添加的属性值。
+        // 可以省略；如果省略，将改用该属性的默认值。
         10.0
     );
-    // We can also check if a given EntityType already has a given attribute.
-    // In this example, if villagers don't have the armor attribute already, we add it.
+    // 我们也可以检查某个 EntityType 是否已经拥有某个属性。
+    // 在这个示例中，如果村民还没有护甲属性，我们就添加它。
     if (!event.has(EntityType.VILLAGER, Attributes.ARMOR)) {
         event.add(...);
     }
 }
 ```
 
-Be aware that unlike some other registries, custom attributes existing do not block vanilla clients from connecting to a NeoForge server. If a vanilla client connects, it will only receive the attributes in the `minecraft` namespace.
+请注意，与某些其他注册表不同，自定义属性的存在不会阻止原版客户端连接到 NeoForge 服务器。如果原版客户端连接，它只会接收 `minecraft` 命名空间中的属性。
 
-## Querying Attributes
+## 查询属性 {#querying-attributes}
 
-Attribute values are stored on entities in an `AttributeMap`, which is basically a `Map<Attribute, AttributeInstance>`. Attribute instances are basically what item stacks are to items, i.e. whereas an attribute is a registered singleton, attribute instances are concrete attribute objects bound to a concrete entity.
+属性值存储在实体的 `AttributeMap` 中，它基本上就是一个 `Map<Attribute, AttributeInstance>`。属性实例和物品堆叠之于物品类似：属性是已注册的单例，而属性实例则是绑定到某个具体实体上的具体属性对象。
 
-The `AttributeMap` of an entity can be retrieved by calling `LivingEntity#getAttributes`. You can then query the map like so:
+可以通过调用 `LivingEntity#getAttributes` 获取实体的 `AttributeMap`。然后你可以像这样查询该映射：
 
 ```java
-// Get the attribute map.
+// 获取属性映射。
 AttributeMap attributes = livingEntity.getAttributes();
-// Get an attribute instance. This may be null if the entity does not have the attribute.
+// 获取属性实例。如果实体没有该属性，这可能为 null。
 AttributeInstance instance = attributes.getInstance(Attributes.ARMOR);
-// Get the value for an attribute. Will fallback to the default for the entity if needed.
+// 获取某个属性的值。必要时会回退到该实体的默认值。
 double value = attributes.getValue(Attributes.ARMOR);
-// Of course, we can also check if an attribute is present to begin with.
+// 当然，我们也可以先检查某个属性是否存在。
 if (attributes.hasAttribute(Attributes.ARMOR)) { ... }
 
-// Alternatively, LivingEntity also offers shortcuts:
+// 另外，LivingEntity 也提供了快捷方法：
 AttributeInstance instance = livingEntity.getAttribute(Attributes.ARMOR);
 double value = livingEntity.getAttributeValue(Attributes.ARMOR);
 ```
 
 :::info
-When handling attributes, you will almost exclusively use `Holder<Attribute>`s instead of `Attribute`s. This is also why with custom attributes (see below), we explicitly store the `Holder<Attribute>`.
+处理属性时，你几乎总是会使用 `Holder<Attribute>` 而不是 `Attribute`。这也是为什么在自定义属性（见下文）中，我们会显式存储 `Holder<Attribute>`。
 :::
 
-## Attribute Modifiers
+## 属性修饰符 {#attribute-modifiers}
 
-In contrast to querying, changing the attribute values is not as easy. This is mainly because there may be multiple changes required to an attribute at the same time.
+与查询相比，更改属性值并没有那么简单。这主要是因为同一个属性可能同时需要多个更改。
 
-Consider this: You are a player, who has an attack damage attribute of 1. You wield a diamond sword, which does 6 extra attack damage, so you have 7 total attack damage. Then you drink a strength potion, adding a damage multiplier. You then also have some sort of trinket equipped that adds yet another multiplier.
+考虑这种情况：你是一个玩家，攻击伤害属性为 1。你手持钻石剑，它提供 6 点额外攻击伤害，因此总攻击伤害为 7。然后你喝下一瓶力量药水，添加了一个伤害乘数。接着你还装备了某种饰品，它又添加了另一个乘数。
 
-To avoid miscalculations and to better communicate how the attribute values are modified, Minecraft introduces the attribute modifier system. In this system, every attribute has a **base value**, which is typically sourced from the default attributes we discussed earlier. We can then add any amount of **attribute modifiers** that can be individually removed again, without us having to worry about correctly applying operations.
+为了避免计算错误，并更清楚地表达属性值是如何被修改的，Minecraft 引入了属性修饰符系统。在这个系统中，每个属性都有一个**基础值**，它通常来自我们前面讨论过的默认属性。然后我们可以添加任意数量的**属性修饰符**，这些修饰符可以被单独移除，而无需担心操作是否被正确应用。
 
-To get started, let's create an attribute modifier:
+首先，让我们创建一个属性修饰符：
 
 ```java
-// The name of the modifier. This is later used to query the modifier from the attribute map
-// and as such must be (semantically) unique.
-ResourceLocation id = ResourceLocation.fromNamespaceAndPath("yourmodid", "my_modifier");
-// The modifier itself.
+// 修饰符的名称。稍后会用它从属性映射中查询修饰符，
+// 因此它必须在语义上唯一。
+Identifier id = Identifier.fromNamespaceAndPath("yourmodid", "my_modifier");
+// 修饰符本身。
 AttributeModifier modifier = new AttributeModifier(
-    // The name we defined earlier.
+    // 我们前面定义的名称。
     id,
-    // The amount by which we modify the attribute value.
+    // 我们修改属性值的数量。
     2.0,
-    // The operation used to apply the modifier. Possible values are:
-    // - AttributeModifier.Operation.ADD_VALUE: Adds the value to the total attribute value.
-    // - AttributeModifier.Operation.ADD_MULTIPLIED_BASE: Multiplies the value with the attribute base value
-    //   and adds it to the total attribute value.
-    // - AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL: Multiplies the value with the total attribute value,
-    //   i.e. the attribute base value with all previous modifications already performed,
-    //   and adds it to the total attribute value.
+    // 用于应用修饰符的操作。可能的值包括：
+    // - AttributeModifier.Operation.ADD_VALUE：将该值加到总属性值上。
+    // - AttributeModifier.Operation.ADD_MULTIPLIED_BASE：将该值与属性基础值相乘，
+    //   并加到总属性值上。
+    // - AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL：将该值与总属性值相乘，
+    //   即属性基础值加上所有此前已执行修改后的值，
+    //   并加到总属性值上。
     AttributeModifier.Operation.ADD_VALUE
 );
 ```
 
-Now, to apply the modifier, we have two options: add it as a transient modifier, or as a permanent modifier. Permanent modifiers are saved to disk, while transient modifiers are not. The use case for permanent modifiers is things like permanent stat bonuses (e.g. some sort of armor or health skill), while transient modifiers are mainly for [equipment], [mob effects][mobeffect] and other modifiers that depend on the player's current state.
+现在，要应用该修饰符，我们有两个选择：将它添加为临时修饰符，或添加为永久修饰符。永久修饰符会保存到磁盘，而临时修饰符不会。永久修饰符的使用场景包括永久属性加成（例如某种护甲或生命技能），而临时修饰符主要用于[装备][equipment]、[生物效果][mobeffect]以及其他依赖玩家当前状态的修饰符。
 
 ```java
 AttributeMap attributes = livingEntity.getAttributes();
-// Add a transient modifier. If a modifier with the same id is already present, this will throw an exception.
+// 添加临时修饰符。如果已经存在相同 id 的修饰符，将抛出异常。
 attributes.getInstance(Attributes.ARMOR).addTransientModifier(modifier);
-// Add a transient modifier. If a modifier with the same id is already present, it is removed first.
+// 添加临时修饰符。如果已经存在相同 id 的修饰符，会先将其移除。
 attributes.getInstance(Attributes.ARMOR).addOrUpdateTransientModifier(modifier);
-// Add a permanent modifier. If a modifier with the same id is already present, this will throw an exception.
+// 添加永久修饰符。如果已经存在相同 id 的修饰符，将抛出异常。
 attributes.getInstance(Attributes.ARMOR).addPermanentModifier(modifier);
-// Add a permanent modifier. If a modifier with the same id is already present, it is removed first.
+// 添加永久修饰符。如果已经存在相同 id 的修饰符，会先将其移除。
 attributes.getInstance(Attributes.ARMOR).addOrReplacePermanentModifier(modifier);
 ```
 
-These modifiers can also be removed again:
+这些修饰符也可以再次移除：
 
 ```java
-// Remove by modifier object.
+// 通过修饰符对象移除。
 attributes.getInstance(Attributes.ARMOR).removeModifier(modifier);
-// Remove by modifier id.
+// 通过修饰符 id 移除。
 attributes.getInstance(Attributes.ARMOR).removeModifier(id);
-// Remove all modifiers for an attribute.
+// 移除某个属性的所有修饰符。
 attributes.getInstance(Attributes.ARMOR).removeModifiers();
 ```
 
-Finally, we can also query the attribute map for whether it has a modifier with a certain ID, as well as query base values and modifier values separately, like so:
+最后，我们还可以查询属性映射中是否存在带有某个 ID 的修饰符，并分别查询基础值和修饰符值，如下所示：
 
 ```java
-// Check for the modifier being present.
+// 检查修饰符是否存在。
 if (attributes.getInstance(Attributes.ARMOR).hasModifier(id)) { ... }
-// Get the base armor attribute value.
+// 获取基础护甲属性值。
 double baseValue = attributes.getBaseValue(Attributes.ARMOR);
-// Get the value of a certain modifier.
+// 获取某个修饰符的值。
 double modifierValue = attributes.getModifierValue(Attributes.ARMOR, id);
 ```
 
-## Custom Attributes
+## 自定义属性 {#custom-attributes}
 
-If needed, you can also add your own attributes. Like many other systems, attributes are a [registry], and you can register your own objects to it. To get started, create a `DeferredRegister<Attribute>` like so:
+如有需要，你也可以添加自己的属性。和许多其他系统一样，属性也是一个[注册表][registry]，你可以向其中注册自己的对象。首先，像这样创建一个 `DeferredRegister<Attribute>`：
 
 ```java
 public static final DeferredRegister<Attribute> ATTRIBUTES = DeferredRegister.create(
     BuiltInRegistries.ATTRIBUTE, "yourmodid");
 ```
 
-For the attributes themselves, there are three classes you can choose from:
+对于属性本身，你可以从三个类中选择：
 
-- `RangedAttribute`: Used by most attributes, this class defines lower and upper bounds for the attribute, along with a default value.
-- `PercentageAttribute`: Like `RangedAttribute`, but is displayed in percent instead of float values. NeoForge-added.
-- `BooleanAttribute`: An attribute that only has semantic true (\> 0) and false (\<\= 0). This still uses doubles internally. NeoForge-added.
+- `RangedAttribute`：大多数属性都使用它，这个类为属性定义下限、上限和默认值。
+- `PercentageAttribute`：类似于 `RangedAttribute`，但显示为百分比而不是浮点值。由 NeoForge 添加。
+- `BooleanAttribute`：语义上只有 true（\> 0）和 false（\<\= 0）的属性。内部仍使用 double。由 NeoForge 添加。
 
-Using `RangedAttribute` as an example (the other two work similarly), registering an attribute would look like this:
+以 `RangedAttribute` 为例（另外两个的工作方式类似），注册属性会像这样：
 
 ```java
 public static final Holder<Attribute> MY_ATTRIBUTE = ATTRIBUTES.register("my_attribute", () -> new RangedAttribute(
-    // The translation key to use.
+    // 要使用的翻译键。
     "attributes.yourmodid.my_attribute",
-    // The default value.
+    // 默认值。
     0,
-    // Min and max values.
+    // 最小值和最大值。
     -10000,
     10000
 ));
 ```
 
-And that's it! Just don't forget to register your `DeferredRegister` to the mod bus, and off you go.
+就是这样！只要别忘了把你的 `DeferredRegister` 注册到模组总线上，就可以继续了。
 
 :::info
-We use `Holder<Attribute>` here instead of `Supplier<RangedAttribute>` like with many other registered objects, as it makes working with entities a lot easier (most entity methods expect `Holder<Attribute>`s).
+这里我们使用 `Holder<Attribute>`，而不是像许多其他注册对象那样使用 `Supplier<RangedAttribute>`，因为它能让与实体相关的工作轻松得多（大多数实体方法都期望 `Holder<Attribute>`）。
 
-If, for some reason, you need a `Supplier<RangedAttribute>` (or a supplier of any other subclass of `Attribute`), you should use `DeferredHolder<Attribute, RangedAttribute>` as the type.
+如果出于某种原因，你需要一个 `Supplier<RangedAttribute>`（或任何其他 `Attribute` 子类的 supplier），则应使用 `DeferredHolder<Attribute, RangedAttribute>` 作为类型。
 
-The same rules also apply for any other `Attribute` subclass, i.e., we generally use `Holder<Attribute>` instead of `Supplier<PercentageAttribute>` or `Supplier<BooleanAttribute>`.
+同样的规则也适用于任何其他 `Attribute` 子类，也就是说，我们通常使用 `Holder<Attribute>`，而不是 `Supplier<PercentageAttribute>` 或 `Supplier<BooleanAttribute>`。
 :::
 
 [custom]: #custom-attributes

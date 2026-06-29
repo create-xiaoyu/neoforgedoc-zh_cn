@@ -35,22 +35,22 @@ function createContentDocs(id, label) {
   });
 }
 
-createContentDocs("toolchain", "Toolchain Features");
-createContentDocs("primer", "Primers");
-createContentDocs("user", "User Guide");
-createContentDocs("modpack", "Modpack Development");
+createContentDocs("toolchain", "工具链功能");
+createContentDocs("primer", "版本迁移指南");
+createContentDocs("user", "用户指南");
+createContentDocs("modpack", "整合包开发");
 
 /** @type {import('@docusaurus/types').Config} */
 const config = {
-  title: "NeoForged docs",
-  tagline: "The better mod loader",
+  title: "NeoForged 文档",
+  tagline: "更好的模组加载器",
   favicon: "img/favicon.ico",
 
   // Set the production url of your site here
   url: "https://docs.neoforged.net",
   // Set the /<baseUrl>/ pathname under which your site is served
   // For GitHub pages deployment, it is often '/<projectName>/'
-  baseUrl: "/",
+  baseUrl: "/neoforgedoc/",
 
   // GitHub pages deployment config.
   // If you aren't using GitHub pages, you don't need these.
@@ -63,8 +63,8 @@ const config = {
   // metadata like html lang. For example, if your site is Chinese, you may want
   // to replace "en" with "zh-Hans".
   i18n: {
-    defaultLocale: "en",
-    locales: ["en"],
+    defaultLocale: "zh-Hans",
+    locales: ["zh-Hans"],
   },
 
   presets: [
@@ -101,7 +101,7 @@ const config = {
       // Replace with your project's social card
       //image: 'img/docusaurus-social-card.jpg',
       navbar: {
-        title: "Homepage",
+        title: "首页",
         logo: {
           alt: "NeoForged Logo",
           src: "img/logo.svg",
@@ -111,7 +111,7 @@ const config = {
             type: "docSidebar",
             sidebarId: "mainSidebar",
             position: "left",
-            label: "NeoForge Documentation",
+            label: "NeoForge 文档",
           }
         ]
         .concat(navbarItems)
@@ -122,7 +122,7 @@ const config = {
           },
           {
             to: "/contributing",
-            label: "Contributing",
+            label: "贡献",
             position: "right",
           },
           {
@@ -136,30 +136,30 @@ const config = {
         style: "dark",
         links: [
           {
-            title: "Docs",
+            title: "文档",
             items: [
               {
                 to: "/docs/gettingstarted/",
-                label: "NeoForge Documentation",
+                label: "NeoForge 文档",
               },
             ]
             .concat(footerItems)
             .concat([
               {
                 to: "/contributing",
-                label: "Contributing to the Documentation"
+                label: "为文档做贡献"
               }
             ]),
           },
           {
-            title: "Links",
+            title: "链接",
             items: [
               {
                 label: "Discord",
                 href: "https://discord.neoforged.net/",
               },
               {
-                label: "Main Website",
+                label: "主站",
                 href: "https://neoforged.net/",
               },
               {
@@ -170,8 +170,8 @@ const config = {
           },
         ],
         copyright: `
-        <p>NOT AN OFFICIAL MINECRAFT WEBSITE. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.</p>
-        <p>Copyright © ${new Date().getFullYear()}, under the MIT license. Built with Docusaurus.</p>
+        <p>这不是 Minecraft 官方网站。未经 Mojang 或 Microsoft 批准，也不与其相关联。</p>
+        <p>Copyright © ${new Date().getFullYear()}，基于 MIT 许可证。使用 Docusaurus 构建。</p>
         `,
       },
       prism: {

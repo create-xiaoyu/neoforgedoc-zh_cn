@@ -1,47 +1,48 @@
-# Extensible Enums
+# 可扩展枚举
 
-Extensible Enums are an enhancement of specific Vanilla enums to allow new entries to be added. This is done by modifying the compiled bytecode of the enum at runtime to add the elements.
+可扩展枚举是对特定原版枚举的增强，允许向其中添加新条目。它通过在运行时修改枚举的已编译字节码来添加元素。
 
 ## `IExtensibleEnum`
 
-All enums that can have new entries implement the `IExtensibleEnum` interface. This interface acts as a marker to allow the `RuntimeEnumExtender` launch plugin service to know what enums should be transformed.
+所有可添加新条目的枚举都会实现 `IExtensibleEnum` 接口。该接口作为标记使用，让 `RuntimeEnumExtender` 启动插件服务知道哪些枚举应被转换。
 
 :::warning
-You should **not** be implementing this interface on your own enums. Use maps or registries instead depending on your usecase.  
-Enums which are not patched to implement the interface cannot have the interface added to them via mixins or coremods due to the order the transformers run in.
+你**不应**在自己的枚举上实现此接口。应根据用例改用 map 或注册表。
+未被补丁修改为实现该接口的枚举，无法通过 mixin 或 coremod 添加此接口，因为转换器运行顺序不允许这样做。
 :::
 
-### Creating an Enum Entry
+### 创建枚举条目 {#creating-an-enum-entry}
 
-To create new enum entries, a JSON file needs to be created and referenced in the `neoforge.mods.toml` with the `enumExtensions` entry of a `[[mods]]` block. The specified path must be relative to the `resources` directory:
+要创建新的枚举条目，需要创建一个 JSON 文件，并在 `neoforge.mods.toml` 的某个 `[[mods]]` 块中通过 `enumExtensions` 条目引用它。指定路径必须相对于 `resources` 目录：
+
 ```toml
-# In neoforge.mods.toml:
+# 在 neoforge.mods.toml 中：
 [[mods]]
-## The file is relative to the output directory of the resources, or the root path inside the jar when compiled
-## The 'resources' directory represents the root output directory of the resources
+## 文件路径相对于 resources 的输出目录，或编译后 jar 内的根路径
+## 'resources' 目录表示 resources 的根输出目录
 enumExtensions="META-INF/enumextensions.json"
 ```
 
-The definition of the entry consists of the target enum's class name, the new field's name (must be prefixed with the mod ID), the descriptor of the constructor to use for constructing the entry and the parameters to be passed to said constructor.
+条目定义由目标枚举的类名、新字段名称（必须以模组 ID 为前缀）、用于构造条目的构造函数描述符，以及要传递给该构造函数的参数组成。
 
 ```json5
 {
     "entries": [
         {
-            // The enum class the entry should be added to
+            // 应向其中添加条目的枚举类
             "enum": "net/minecraft/world/item/ItemDisplayContext",
-            // The field name of the new entry, must be prefixed with the mod ID
+            // 新条目的字段名，必须以模组 ID 为前缀
             "name": "EXAMPLEMOD_STANDING",
-            // The constructor to be used
+            // 要使用的构造函数
             "constructor": "(ILjava/lang/String;Ljava/lang/String;)V",
-            // Constant parameters provided directly.
+            // 直接提供的常量参数。
             "parameters": [ -1, "examplemod:standing", null ]
         },
         {
             "enum": "net/minecraft/world/item/Rarity",
             "name": "EXAMPLEMOD_CUSTOM",
             "constructor": "(ILjava/lang/String;Ljava/util/function/UnaryOperator;)V",
-            // The parameters to be used, provided as a reference to an EnumProxy<Rarity> field in the given class
+            // 要使用的参数，以给定类中的 EnumProxy<Rarity> 字段引用形式提供
             "parameters": {
                 "class": "example/examplemod/MyEnumParams",
                 "field": "CUSTOM_RARITY_ENUM_PROXY"
@@ -51,7 +52,7 @@ The definition of the entry consists of the target enum's class name, the new fi
             "enum": "net/minecraft/world/damagesource/DamageEffects",
             "name": "EXAMPLEMOD_TEST",
             "constructor": "(Ljava/lang/String;Ljava/util/function/Supplier;)V",
-            // The parameters to be used, provided as a reference to a method in the given class
+            // 要使用的参数，以给定类中的方法引用形式提供
             "parameters": {
                 "class": "example/examplemod/MyEnumParams",
                 "method": "getTestDamageEffectsParameter"
@@ -66,7 +67,7 @@ public class MyEnumParams {
     public static final EnumProxy<Rarity> CUSTOM_RARITY_ENUM_PROXY = new EnumProxy<>(
             Rarity.class, -1, "examplemod:custom", (UnaryOperator<Style>) style -> style.withItalic(true)
     );
-    
+
     public static Object getTestDamageEffectsParameter(int idx, Class<?> type) {
         return type.cast(switch (idx) {
             case 0 -> "examplemod:test";
@@ -77,63 +78,63 @@ public class MyEnumParams {
 }
 ```
 
-#### Constructor
+#### 构造函数 {#constructor}
 
-The constructor must be specified as a [method descriptor][jvmdescriptors] and must only contain the parameters visible in the source code, omitting the hidden constant name and ordinal parameters.  
-If a constructor is marked with the `@ReservedConstructor` annotation, then it cannot be used for modded enum constants.
+构造函数必须指定为[方法描述符][jvmdescriptors]，并且只能包含源码中可见的参数，省略隐藏的常量名称和 ordinal 参数。
+如果某个构造函数标记了 `@ReservedConstructor` 注解，则它不能用于模组添加的枚举常量。
 
-#### Parameters
+#### 参数 {#parameters}
 
-The parameters can be specified in three ways with limitations depending on the parameter types:
+参数可以通过三种方式指定，不同参数类型会有不同限制：
 
-- Inline in the JSON file as an array of constants (only allowed for primitive values, Strings and for passing null to any reference type)
-- As a reference to a field of type `EnumProxy<TheEnum>` in a class from the mod (see `EnumProxy` example above)
-    - The first parameter specifies the target enum and the subsequent parameters are the ones to be passed to the enum constructor
-- As a reference to a method returning `Object`, where the return value is the parameter value to use. The method must have exactly two parameters of type `int` (index of the parameter) and `Class<?>` (expected type of the parameter)
-    - The `Class<?>` object should be used to cast (`Class#cast()`) the return value in order to keep `ClassCastException`s in mod code.
+- 在 JSON 文件中以内联常量数组形式提供（只允许基本类型值、String，以及向任何引用类型传递 null）
+- 作为模组中某个类里 `EnumProxy<TheEnum>` 类型字段的引用提供（见上面的 `EnumProxy` 示例）
+    - 第一个参数指定目标枚举，后续参数是要传递给枚举构造函数的参数
+- 作为返回 `Object` 的方法引用提供，其中返回值就是要使用的参数值。该方法必须正好有两个参数，类型分别为 `int`（参数索引）和 `Class<?>`（参数的预期类型）
+    - 应使用 `Class<?>` 对象转换（`Class#cast()`）返回值，以便将 `ClassCastException` 保留在模组代码中。
 
 :::warning
-The fields and/or methods used as sources for parameter values should be in a separate class to avoid unintentionally loading mod classes too early.
+用作参数值来源的字段和/或方法应放在单独类中，以避免过早意外加载模组类。
 :::
 
-Certain parameters have additional rules:
+某些参数有额外规则：
 
-- If the parameter is an int ID parameter related to a `@IndexedEnum` annotation on the enum, then it is ignored and replaced by the entry's ordinal. If said parameter is specified inline in the JSON, then it must be specified as `-1`, otherwise an exception is thrown.
-- If the parameter is a String name parameter related to a `@NamedEnum` annotation on the enum, then it must be prefixed by the mod ID in the `namespace:path` format known from `ResourceLocation`s, otherwise an exception is thrown.
+- 如果参数是与枚举上 `@IndexedEnum` 注解相关的 int ID 参数，则会被忽略，并由条目的 ordinal 替代。如果该参数在 JSON 中以内联形式指定，则必须指定为 `-1`，否则会抛出异常。
+- 如果参数是与枚举上 `@NamedEnum` 注解相关的 String 名称参数，则必须使用 `Identifier` 中熟悉的 `namespace:path` 格式，并以模组 ID 为前缀，否则会抛出异常。
 
-#### Retrieving the Generated Constant
+#### 获取生成的常量 {#retrieving-the-generated-constant}
 
-The generated enum constant can be retrieved via `TheEnum.valueOf(String)`. If a field reference is used to provide the parameters, then the constant can also be retrieved from the `EnumProxy` object via `EnumProxy#getValue()`.
+可以通过 `TheEnum.valueOf(String)` 获取生成的枚举常量。如果使用字段引用提供参数，也可以通过 `EnumProxy#getValue()` 从 `EnumProxy` 对象获取该常量。
 
-## Contributing to NeoForge
+## 向 NeoForge 贡献 {#contributing-to-neoforge}
 
-To add a new extensible enum to NeoForge, there are at least two required things to do:
+要向 NeoForge 添加新的可扩展枚举，至少需要完成两件事：
 
-- Make the enum implement `IExtensibleEnum` to mark that this enum should be transformed via the `RuntimeEnumExtender`.
-- Add a `getExtensionInfo` method that returns `ExtensionInfo.nonExtended(TheEnum.class)`.
+- 让枚举实现 `IExtensibleEnum`，以标记该枚举应通过 `RuntimeEnumExtender` 转换。
+- 添加一个 `getExtensionInfo` 方法，并返回 `ExtensionInfo.nonExtended(TheEnum.class)`。
 
-Further action is required depending on specific details about the enum:
+根据枚举的具体细节，还需要执行进一步操作：
 
-- If the enum has an int ID parameter which should match the entry's ordinal, then the enum should be annotated with `@IndexedEnum` with the ID's parameter index as the annotation's value if it's not the first parameter
-- If the enum has a String name parameter which is used for serialization and should therefore be namespaced, then the enum should be annotated with `@NamedEnum` with the name's parameter index as the annotation's value if it's not the first parameter
-- If the enum is sent over the network, then it should be annotated with `@NetworkedEnum` with the annotation's parameter specifying in which direction the values may be sent (clientbound, serverbound or bidirectional)
-- If the enum has constructors which are not usable by mods (i.e. because they require registry objects on an enum that may be initialized before modded registration runs), then they should be annotated with `@ReservedConstructor`
+- 如果枚举有一个应与条目 ordinal 匹配的 int ID 参数，则枚举应添加 `@IndexedEnum` 注解；如果该 ID 不是第一个参数，则将 ID 的参数索引作为注解值
+- 如果枚举有一个用于序列化、因而应带命名空间的 String 名称参数，则枚举应添加 `@NamedEnum` 注解；如果该名称不是第一个参数，则将名称的参数索引作为注解值
+- 如果枚举会通过网络发送，则应添加 `@NetworkedEnum` 注解，并通过注解参数指定值可发送的方向（发往客户端、发往服务器或双向）
+- 如果枚举有无法供模组使用的构造函数（例如，因为它们需要注册表对象，而该枚举可能在模组注册运行之前初始化），则应为这些构造函数添加 `@ReservedConstructor` 注解
 
 :::note
-The `getExtensionInfo` method will be transformed at runtime to provide a dynamically generated `ExtensionInfo` if the enum actually had any entries added to it.
+如果枚举确实有条目被添加，`getExtensionInfo` 方法会在运行时被转换为提供动态生成的 `ExtensionInfo`。
 :::
 
 ```java
-// This is an example, not an actual enum within Vanilla
+// 这是一个示例，不是原版中的实际枚举
 
-// The first argument must match the enum constant's ordinal
+// 第一个参数必须匹配枚举常量的 ordinal
 @net.neoforged.fml.common.asm.enumextension.IndexedEnum
-// The second argument is a string that must be prefixed with the mod id
+// 第二个参数是一个必须以模组 id 为前缀的字符串
 @net.neoforged.fml.common.asm.enumextension.NamedEnum(1)
-// This enum is used in networking and must be checked for mismatches between the client and server
+// 此枚举用于网络，并且必须检查客户端和服务器之间是否不匹配
 @net.neoforged.fml.common.asm.enumextension.NetworkedEnum(net.neoforged.fml.common.asm.enumextension.NetworkedEnum.NetworkCheck.BIDIRECTIONAL)
 public enum ExampleEnum implements net.neoforged.fml.common.asm.enumextension.IExtensibleEnum {
-    // VALUE_1 represents the name parameter here
+    // VALUE_1 在这里表示名称参数
     VALUE_1(0, "value_1", false),
     VALUE_2(1, "value_2", true),
     VALUE_3(2, "value_3");

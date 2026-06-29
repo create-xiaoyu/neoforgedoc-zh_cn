@@ -1,47 +1,47 @@
-# JSON Structure
+# JSON 结构 {#json-structure}
 
-For the purposes of this page, we will use a data map which is an object with two float keys: `amount` and `chance` as an example. The codec for that object can be found [here][datamapregistration].
+在本页中，我们会使用一个数据映射作为示例，它的值对象包含两个 float 键：`amount` 和 `chance`。该对象的 codec 可在[这里][datamapregistration]找到。
 
-## Location
+## 位置 {#location}
 
-Data maps are loaded from a JSON file located at `mapNamespace/data_maps/registryNamespace/registryPath/mapPath.json`, where:
+数据映射从位于 `mapNamespace/data_maps/registryNamespace/registryPath/mapPath.json` 的 JSON 文件加载，其中：
 
-- `mapNamespace` is the namespace of the ID of the data map
-- `mapPath` is the path of the ID of the data map
-- `registryNamespace` is the namespace of the ID of the registry
-- `registryPath` is the path of the ID of the registry
+- `mapNamespace` 是数据映射 ID 的命名空间
+- `mapPath` 是数据映射 ID 的路径
+- `registryNamespace` 是注册表 ID 的命名空间
+- `registryPath` 是注册表 ID 的路径
 
 :::note
-The registry namespace is ommited if it is `minecraft`.
+如果注册表命名空间为 `minecraft`，则会省略该命名空间。
 :::
 
-Examples:
+示例：
 
-- For a data map named `mymod:drop_healing` for the `minecraft:item` registry (as in the example), the path will be `mymod/data_maps/item/drop_healing.json`.
-- For a data map named `somemod:somemap` for the `minecraft:block` registry, the path will be `somemod/data_maps/block/somemap.json`.
-- For a data map named `example:stuff` for the `somemod:custom` registry, the path will be `example/data_maps/somemod/custom/stuff.json`.
+- 对于名为 `mymod:drop_healing`、面向 `minecraft:item` 注册表（如示例所示）的数据映射，路径为 `mymod/data_maps/item/drop_healing.json`。
+- 对于名为 `somemod:somemap`、面向 `minecraft:block` 注册表的数据映射，路径为 `somemod/data_maps/block/somemap.json`。
+- 对于名为 `example:stuff`、面向 `somemod:custom` 注册表的数据映射，路径为 `example/data_maps/somemod/custom/stuff.json`。
 
-## Global `replace` field
+## 全局 `replace` 字段 {#global-replace-field}
 
-The JSON file has an optional, global `replace` field, which is similar to tags, and when `true` will remove all previously attached values of that data map. This is useful for datapacks that want to completely change the entire data map.
+JSON 文件有一个可选的全局 `replace` 字段，类似标签；当它为 `true` 时，会移除该数据映射之前附加的所有值。这对想完全改变整个数据映射的数据包很有用。
 
-## Loading conditions
+## 加载条件 {#loading-conditions}
 
-Data map files support [loading conditions][conditional] both at root-level and at entry-level through a `neoforge:conditions` array.
+数据映射文件支持[加载条件][conditional]，可通过 `neoforge:conditions` 数组在根级别和条目级别使用。
 
-## Adding values
+## 添加值 {#adding-values}
 
-Values can be attached to objects using the `values` map. Each key will represent either the ID of an individual registry entry to attach the value to, or a tag key, preceeded by `#`. If it is a tag, the same value will be attached to all entries in that tag. The key will be the object to attach.
+可以使用 `values` 映射将值附加到对象。每个键表示要附加值的单个注册表条目的 ID，或以 `#` 开头的标签键。如果是标签，同一个值会附加到该标签中的所有条目。键就是要附加的对象。
 
 ```json5
 {
     "values": {
-        // Attach a value to the carrot item
+        // 将值附加到胡萝卜物品
         "minecraft:carrot": {
             "amount": 12,
             "chance": 1
         },
-        // Attach a value to all items in the logs tag
+        // 将值附加到 logs 标签中的所有物品
         "#minecraft:logs": {
             "amount": 1,
             "chance": 0.1
@@ -51,16 +51,16 @@ Values can be attached to objects using the `values` map. Each key will represen
 ```
 
 :::info
-The above structure will invoke mergers in the case of [advanced data maps][advanceddatamaps]. If you do not want to invoke the merger for a specific object, then you will have to use a structure similar to this one:
+对于[高级数据映射][advanceddatamaps]，上述结构会调用 merger。如果你不想为某个特定对象调用 merger，则必须使用类似以下结构：
 
 ```json5
 {
     "values": {
-        // Overwrite the value of the carrot item
+        // 覆盖胡萝卜物品的值
         "minecraft:carrot": {
             // highlight-next-line
             "replace": true,
-            // The new value will be under a value sub-object
+            // 新值会位于 value 子对象下
             "value": {
                 "amount": 12,
                 "chance": 1
@@ -71,42 +71,42 @@ The above structure will invoke mergers in the case of [advanced data maps][adva
 ```
 :::
 
-## Removing values
+## 移除值 {#removing-values}
 
-A JSON file can also remove values previously attached to objects, through the use of the `remove` array:
+JSON 文件也可以使用 `remove` 数组移除之前附加到对象的值：
 
 ```json5
 {
-    // Remove the value attached to apples and potatoes
+    // 移除附加到苹果和土豆的值
     "remove": ["minecraft:apple", "minecraft:potato"]
 }
 ```
 
-The array contains a list of registry entry IDs or tags to remove the value from.
+该数组包含要从中移除值的注册表条目 ID 或标签列表。
 
 :::warning
-Removals happen after the values in the current JSON file have been attached, so you can use the removal feature to remove a value attached to an object through a tag:
+移除会发生在当前 JSON 文件中的值已附加之后，因此你可以使用移除功能移除通过标签附加到对象的值：
 
 ```json5
 {
     "values": {
         "#minecraft:logs": 12
     },
-    // Remove the value from the acacia log, so that all logs but acacia have the value 12 attached to them
+    // 从金合欢原木移除该值，这样除金合欢外的所有原木都会附加值 12
     "remove": ["minecraft:acacia_log"]
 }
 ```
 :::
 
 :::info
-In the case of [advanced data maps][advanceddatamaps] that provide a custom remover, the arguments of the remover can be provided by transforming the `remove` array into a map.  
-Let's assume that the remover object is serialized as a string and removes the value with a given key for a `Map`-based data map:
+对于提供自定义 remover 的[高级数据映射][advanceddatamaps]，可以通过把 `remove` 数组转换为映射来提供 remover 的参数。
+假设 remover 对象序列化为字符串，并会为基于 `Map` 的数据映射移除给定键对应的值：
 
 ```json5
 {
     "remove": {
-        // The remover will be deserialized from the value (`somekey1` in this case)
-        // and applied to the value attached to the carrot item
+        // remover 会从该值（此例中为 `somekey1`）反序列化，
+        // 并应用到附加到胡萝卜物品的值
         "minecraft:carrot": "somekey1"
     }
 }

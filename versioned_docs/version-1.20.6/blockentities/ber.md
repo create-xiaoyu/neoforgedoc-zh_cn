@@ -1,41 +1,42 @@
-# BlockEntityRenderer
+# BlockEntityRenderer {#blockentityrenderer}
 
-A `BlockEntityRenderer` or `BER` is used to render blocks in a way that cannot be represented with a static baked model (JSON, OBJ, B3D, others). A block entity renderer requires the block to have a `BlockEntity`.
+`BlockEntityRenderer` 或 `BER` 用于以静态烘焙模型（JSON、OBJ、B3D 等）无法表示的方式渲染方块。方块实体渲染器要求该方块拥有 `BlockEntity`。
 
-## Creating a BER
+## 创建 BER {#creating-a-ber}
 
-To create a BER, create a class that inherits from `BlockEntityRenderer`. It takes a generic argument specifying the block's `BlockEntity` class. The generic argument is used in the BER's `render` method.
+若要创建 BER，请创建一个继承 `BlockEntityRenderer` 的类。它接收一个泛型参数，用于指定该方块的 `BlockEntity` 类。这个泛型参数会在 BER 的 `render` 方法中使用。
 
-Only one BER exists for a given `BlockEntityType`. Therefore, values that are specific to a single instance in the level should be stored in the block entity being passed to the renderer rather than in the BER itself. For example, an integer that increments every frame, if stored in the BER, will increment every frame for every block entity of this type in the level.
+对于给定的 `BlockEntityType`，只存在一个 BER。因此，关卡中某个单独实例专属的值应存储在传给渲染器的方块实体中，而不是存储在 BER 本身。例如，如果一个每帧递增的整数存储在 BER 中，那么关卡中该类型的每个方块实体都会让它每帧递增。
 
 ### `render`
 
-This method is called every frame in order to render the block entity. 
+该方法每帧调用一次，用于渲染方块实体。
 
-#### Parameters
-- `blockEntity`: This is the instance of the block entity being rendered.
-- `partialTick`: The amount of time, in fractions of a tick, that has passed since the last full tick.
-- `poseStack`: A stack holding four-dimensional matrix entries offset to the current position of the block entity.
-- `bufferSource`: A rendering buffer able to access a vertex consumer.
-- `combinedLight`: An integer of the current light value on the block entity.
-- `combinedOverlay`: An integer set to the current overlay of the block entity, usually `OverlayTexture#NO_OVERLAY` or 655,360.
+#### 参数 {#parameters}
 
-## Registering a BER
+- `blockEntity`：正在渲染的方块实体实例。
+- `partialTick`：自上一个完整 tick 以来经过的时间，以 tick 的小数表示。
+- `poseStack`：保存四维矩阵条目的栈，偏移到方块实体当前所在位置。
+- `bufferSource`：能够访问 vertex consumer 的渲染缓冲区。
+- `combinedLight`：方块实体当前光照值的整数。
+- `combinedOverlay`：设置为方块实体当前 overlay 的整数，通常是 `OverlayTexture#NO_OVERLAY` 或 655,360。
 
-In order to register a BER, you must subscribe to the `EntityRenderersEvent.RegisterRenderers` [event on the mod event bus][event] and call `#registerBlockEntityRenderer`.
+## 注册 BER {#registering-a-ber}
+
+若要注册 BER，必须订阅 `EntityRenderersEvent.RegisterRenderers`（[mod 事件总线上的事件][event]）并调用 `#registerBlockEntityRenderer`。
 
 ```java
 public class MyBlockEntityRenderer implements BlockEntityRenderer {
 
     public MyBlockEntityRenderer(BlockEntityRendererProvider.Context ctx) {
-        // Do things here
+        // 在这里执行操作
     }
 
-    // Implement #render method here and any other logic
+    // 在这里实现 #render 方法以及任何其他逻辑
 }
 
-// In some event handler class
-@SubscribeEvent // on the mod event bus only on the physical client
+// 在某个事件处理器类中
+@SubscribeEvent // 仅在物理客户端的 mod 事件总线上
 public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
     event.registerBlockEntityRenderer(MyBlockEntityTypes.MYBE.get(), MyBlockEntityRenderer::new);
 }

@@ -1,16 +1,16 @@
-# Block Entities
+# 方块实体
 
-Block entities allow the storage of data on [blocks][block] in cases where [block states][blockstate] are not suitable. This is especially the case for data with a non-finite amount of options, such as inventories. Block entities are stationary and bound to a block, but otherwise share many similarities with [entities], hence the name.
+当[方块][block]需要存储不适合用[方块状态][blockstate]表示的数据时，可以使用方块实体。对于选项数量不有限的数据（例如物品栏），尤其如此。方块实体是静止的并绑定到一个方块，但除此之外与[实体][entities]有很多相似之处，因此得名。
 
 :::note
-If you have a finite and reasonably small amount (= a few hundred at most) of possible states for your block, you might want to consider using [block states][blockstate] instead.
+如果你的方块可能状态数量有限且相对较少（= 最多几百个），可能应考虑改用[方块状态][blockstate]。
 :::
 
-## Creating and Registering Block Entities
+## 创建并注册方块实体 {#creating-and-registering-block-entities}
 
-Like entities and unlike blocks, the `BlockEntity` class represents the block entity instance, not the [registered][registration] singleton object. The singleton is expressed through the `BlockEntityType<?>` class instead. We will need both to create a new block entity.
+与实体类似、但不同于方块，`BlockEntity` 类表示方块实体实例，而不是[已注册][registration]的单例对象。单例则通过 `BlockEntityType<?>` 类表示。要创建新的方块实体，我们两者都需要。
 
-Let's begin by creating our block entity class:
+先创建我们的方块实体类：
 
 ```java
 public class MyBlockEntity extends BlockEntity {
@@ -20,9 +20,9 @@ public class MyBlockEntity extends BlockEntity {
 }
 ```
 
-As you may have noticed, we pass an undefined variable `type` to the super constructor. Let's leave that undefined variable there for a moment and instead move to registration.
+你可能已经注意到，我们向 super 构造函数传入了一个未定义变量 `type`。先暂时保留这个未定义变量，然后转到注册部分。
 
-[Registration][registration] happens in a similar fashion to entities. We create an instance of the associated singleton class `BlockEntityType<?>` and register it to the block entity type registry, like so:
+[注册][registration]的方式与实体类似。我们创建关联单例类 `BlockEntityType<?>` 的实例，并将其注册到方块实体类型注册表，如下所示：
 
 ```java
 public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITY_TYPES =
@@ -30,22 +30,25 @@ public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITY_TYPES =
 
 public static final Supplier<BlockEntityType<MyBlockEntity>> MY_BLOCK_ENTITY = BLOCK_ENTITY_TYPES.register(
         "my_block_entity",
-        // The block entity type.
+        // 方块实体类型。
         () -> new BlockEntityType<>(
-                // The supplier to use for constructing the block entity instances.
+                // 用于构造方块实体实例的 supplier。
                 MyBlockEntity::new,
-                // A vararg of blocks that can have this block entity.
-                // This assumes the existence of the referenced blocks as DeferredBlock<Block>s.
+                // 一个可选值；为 true 时，只允许拥有 OP 权限的玩家
+                // 加载 NBT 数据（例如放置一个方块物品）
+                false,
+                // 可以拥有此方块实体的方块 vararg。
+                // 这里假设被引用的方块作为 DeferredBlock<Block> 存在。
                 MyBlocks.MY_BLOCK_1.get(), MyBlocks.MY_BLOCK_2.get()
         )
 );
 ```
 
 :::note
-Remember that the `DeferredRegister` must be registered to the [mod event bus][modbus]!
+记得必须将 `DeferredRegister` 注册到[模组事件总线][modbus]！
 :::
 
-Now that we have our block entity type, we can use it in place of the `type` variable we left earlier:
+现在有了方块实体类型，我们可以用它替换之前留下的 `type` 变量：
 
 ```java
 public class MyBlockEntity extends BlockEntity {
@@ -56,20 +59,20 @@ public class MyBlockEntity extends BlockEntity {
 ```
 
 :::info
-The reason for this rather confusing setup process is that `BlockEntityType` expects a `BlockEntityType.BlockEntitySupplier<T extends BlockEntity>`, which is basically a `BiFunction<BlockPos, BlockState, T extends BlockEntity>`. As such, having a constructor we can directly reference using `::new` is highly beneficial. However, we also need to provide the constructed block entity type to the default and only constructor of `BlockEntity`, so we need to pass references around a bit.
+这个设置流程之所以相当令人困惑，是因为 `BlockEntityType` 期望一个 `BlockEntityType.BlockEntitySupplier<T extends BlockEntity>`，它基本上是一个 `BiFunction<BlockPos, BlockState, T extends BlockEntity>`。因此，拥有一个可直接用 `::new` 引用的构造函数非常有利。不过，我们还需要向 `BlockEntity` 默认且唯一的构造函数提供构造出的方块实体类型，因此需要在若干位置传递引用。
 :::
 
-Finally, we need to modify the block class associated with the block entity. This means that we will not be able to attach block entities to simple instances of `Block`, instead, we need a subclass:
+最后，我们需要修改与该方块实体关联的方块类。这意味着不能把方块实体附加到简单的 `Block` 实例上，而是需要一个子类：
 
 ```java
-// The important part is implementing the EntityBlock interface and overriding the #newBlockEntity method.
+// 关键部分是实现 EntityBlock 接口，并重写 #newBlockEntity 方法。
 public class MyEntityBlock extends Block implements EntityBlock {
-    // Constructor deferring to super.
+    // 委托给 super 的构造函数。
     public MyEntityBlock(BlockBehaviour.Properties properties) {
         super(properties);
     }
 
-    // Return a new instance of our block entity here.
+    // 在这里返回我们的方块实体新实例。
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
         return new MyBlockEntity(pos, state);
@@ -77,7 +80,7 @@ public class MyEntityBlock extends Block implements EntityBlock {
 }
 ```
 
-And then, you of course need to use this class as the type in your [block registration][blockreg]:
+然后，当然还需要在[方块注册][blockreg]中使用此类作为类型：
 
 ```java
 public static final DeferredBlock<MyEntityBlock> MY_BLOCK_1 =
@@ -86,59 +89,91 @@ public static final DeferredBlock<MyEntityBlock> MY_BLOCK_2 =
         BLOCKS.register("my_block_2", () -> new MyEntityBlock( /* ... */ ));
 ```
 
-## Storing Data
+## 存储数据 {#storing-data}
 
-One of the main purposes of `BlockEntity`s is to store data. Data storage on block entities can happen in two ways: directly reading and writing [NBT][nbt], or using [data attachments][dataattachments]. This section will cover reading and writing NBT directly; for data attachments, please refer to the linked article.
+`BlockEntity` 的主要用途之一是存储数据。方块实体上的数据存储可以通过两种方式完成：读取和写入[值 I/O][valueio]，或使用[数据附件][dataattachments]。本节会介绍读取和写入值 I/O；关于数据附件，请参阅链接文章。
 
 :::info
-The main purpose of data attachments is, as the name suggests, attaching data to existing block entities, such as those provided by vanilla or other mods. For your own mod's block entities, saving and loading directly to and from NBT is preferred.
+顾名思义，数据附件的主要用途是向现有方块实体附加数据，例如原版或其他模组提供的方块实体。对于你自己模组的方块实体，更推荐直接保存到值 I/O 并从中加载。
 :::
 
-Data can be read from and written to a `CompoundTag` using the `#loadAdditional` and `#saveAdditional` methods, respectively. These methods are called when the block entity is synced to disk or over the network.
+可以分别使用 `#loadAdditional` 和 `#saveAdditional` 方法从[值 I/O][valueio]读取数据和向其写入数据。这些方法会在方块实体同步到磁盘或通过网络同步时调用。
 
 ```java
 public class MyBlockEntity extends BlockEntity {
-    // This can be any value of any type you want, so long as you can somehow serialize it to NBT.
-    // We will use an int for the sake of example.
+    // 这可以是你想要的任意类型的任意值，只要能以某种方式序列化到值 I/O。
+    // 为了示例，我们使用 int。
     private int value;
 
     public MyBlockEntity(BlockPos pos, BlockState state) {
         super(MY_BLOCK_ENTITY.get(), pos, state);
     }
 
-    // Read values from the passed CompoundTag here.
+    // 在这里从传入的 ValueInput 读取值。
     @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        // Will default to 0 if absent. See the NBT article for more information.
-        this.value = tag.getInt("value");
+    public void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        // 如果不存在，则默认为 0。更多信息请参阅 ValueIO 文章。
+        this.value = input.getIntOr("value", 0);
     }
 
-    // Save values into the passed CompoundTag here.
+    // 在这里将值保存到传入的 ValueOutput。
     @Override
-    public void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.putInt("value", this.value);
+    public void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        output.putInt("value", this.value);
     }
 }
 ```
 
-In both methods, it is important that you call super, as that adds basic information such as the position. The tag names `id`, `x`, `y`, `z`, `NeoForgeData` and `neoforge:attachments` are reserved by the super methods, and as such, you should not use them yourself.
+在两个方法中，调用 super 都很重要，因为它会添加位置等基础信息。标签名 `id`、`x`、`y`、`z`、`NeoForgeData` 和 `neoforge:attachments` 被 super 方法保留，因此你不应自行使用它们。
 
-Of course, you will want to set other values and not just work with defaults. You can do so freely, like with any other field. However, if you want the game to save those changes, you must call `#setChanged()` afterward, which marks the block entity's chunk as dirty (= in need of being saved). If you do not call that method, the block entity might get skipped during saving, as Minecraft's saving system only saves chunks that have been marked as dirty.
+当然，你会想设置其他值，而不是只使用默认值。可以像处理任何其他字段一样自由设置。不过，如果你希望游戏保存这些更改，之后必须调用 `#setChanged()`，它会将方块实体所在区块标记为 dirty（= 需要保存）。如果不调用该方法，方块实体可能会在保存期间被跳过，因为 Minecraft 的保存系统只会保存已标记为 dirty 的区块。
 
-## Tickers
+### 移除方块实体 {#removing-block-entities}
 
-Another very common use of block entities, often in combination with some stored data, is ticking. Ticking means executing some code every game tick. This is done by overriding `EntityBlock#getTicker` and returning a `BlockEntityTicker`, which is basically a consumer with four arguments (level, position, blockstate and block entity), like so:
+有时，你可能希望方块实体在移除时导出其存储数据（例如，被玩家破坏时掉落其物品栏）。在这些情况下，逻辑应在 `BlockEntity#preRemoveSideEffects` 中处理。默认情况下，如果你的方块实体实现了 [`Container`][container]，则方块实体会掉落其存储内容。
 
 ```java
-// Note: The ticker is defined in the block, not the block entity. However, it is good practice to
-// keep the ticking logic in the block entity in some way, for example by defining a static #tick method.
-public class MyEntityBlock extends Block implements EntityBlock {
-    // other stuff here
+public class MyBlockEntity extends BlockEntity {
 
-    // We use a second method here due to generic conversions
-    // If extending `BaseEntityBlock`, this method is also available there as a protected static method
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        super.preRemoveSideEffects(pos, state);
+        // 在这里执行移除时任何剩余的导出逻辑。
+    }
+}
+```
+
+:::warning
+使用设置了 `Block.UPDATE_SKIP_BLOCK_ENTITY_SIDEEFFECTS` 标志移除的方块不会调用此方法。这通常发生在使用 clone 命令，或以严格模式放置结构时。
+:::
+
+如果相邻方块需要知道方块实体被破坏（例如，物品栏通过比较器输出红石信号），那么你的方块应重写 `BlockBehaviour#affectNeighborsAfterRemoval`。输出红石信号的方块实体通常会在这里调用 `Containers#updateNeighboursAfterDestroy`。
+
+```java
+public class MyEntityBlock extends Block implements EntityBlock {
+
+    @Override
+    protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean movedByPiston) {
+        // 处理你想对周围相邻方块执行的任何逻辑
+        Containers.updateNeighboursAfterDestroy(state, level, pos);
+    }
+}
+```
+
+## Ticker {#tickers}
+
+方块实体另一个非常常见的用途是 ticking，通常会与某些已存储数据结合使用。Ticking 指每个游戏 tick 执行一些代码。这通过重写 `EntityBlock#getTicker` 并返回一个 `BlockEntityTicker` 完成；它基本上是一个带四个参数（level、位置、blockstate 和方块实体）的 consumer，如下所示：
+
+```java
+// 注意：ticker 定义在方块中，而不是方块实体中。不过，将 ticking 逻辑以某种方式
+// 保留在方块实体中是好习惯，例如定义一个 static #tick 方法。
+public class MyEntityBlock extends Block implements EntityBlock {
+    // 这里还有其他内容
+
+    // 由于泛型转换，我们这里使用第二个方法
+    // 如果扩展 `BaseEntityBlock`，该方法在那里也作为 protected static 方法可用
     private static <E extends BlockEntity, A extends BlockEntity> @Nullable BlockEntityTicker<A> createTickerHelper(
         BlockEntityType<A> type, BlockEntityType<E> checkedType, BlockEntityTicker<? super E> ticker
     ) {
@@ -147,106 +182,103 @@ public class MyEntityBlock extends Block implements EntityBlock {
 
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-        // You can return different tickers here, depending on whatever factors you want. A common use case would be
-        // to return different tickers on the client or server, only tick one side to begin with,
-        // or only return a ticker for some blockstates (e.g. when using a "my machine is working" blockstate property).
+        // 你可以根据想要的任意因素返回不同 ticker。常见用例包括
+        // 在客户端或服务器上返回不同 ticker，一开始只 tick 一侧，
+        // 或只为某些 blockstate 返回 ticker（例如使用“我的机器正在工作”这类方块状态属性时）。
         return createTickerHelper(type, MY_BLOCK_ENTITY.get(), MyBlockEntity::tick);
     }
 }
 
 public class MyBlockEntity extends BlockEntity {
-    // other stuff here
+    // 这里还有其他内容
 
-    // The signature of this method matches the signature of the BlockEntityTicker functional interface.
+    // 此方法签名与 BlockEntityTicker 函数式接口的签名匹配。
     public static void tick(Level level, BlockPos pos, BlockState state, MyBlockEntity blockEntity) {
-        // Whatever you want to do during ticking.
-        // For example, you could change a crafting progress value or consume power here.
+        // 你想在 ticking 期间做的任何事情。
+        // 例如，你可以在这里改变制作进度值或消耗能量。
     }
 }
 ```
 
-Be aware that the `#tick` method is actually called every tick. Due to this, you should avoid doing a lot of complex calculations in here if you can, for example by only calculating things every X ticks, or by caching the results.
+请注意，`#tick` 方法确实每个 tick 都会调用。因此，如果可以，应避免在这里进行大量复杂计算，例如只每 X 个 tick 计算一次，或缓存结果。
 
-## Syncing
+## 同步 {#syncing}
 
-Block entity logic is usually run on the server. As such, we need to tell the client what we are doing. There are three ways to do just that: on chunk load, on block update, or by using a custom packet. You should generally only sync information when it is necessary, to not needlessly clog up the network. 
+方块实体逻辑通常在服务器上运行。因此，我们需要告诉客户端我们正在做什么。做到这一点有三种方式：在区块加载时同步、在方块更新时同步，或使用自定义数据包。通常应只在必要时同步信息，以免不必要地堵塞网络。
 
-### Syncing on Chunk Load
+### 在区块加载时同步 {#syncing-on-chunk-load}
 
-A chunk is loaded (and by extension, this method is utilized) each time it is read from either network or disk. To send your data here, you need to override the following methods:
+每次从网络或磁盘读取区块时，都会加载区块（进而使用此方法）。要在这里发送数据，需要重写以下方法：
 
 ```java
 public class MyBlockEntity extends BlockEntity {
     // ...
 
-    // Create an update tag here. For block entities with only a few fields, this can just call #saveAdditional.
+    // 在这里创建更新标签。对于只有少数字段的方块实体，可以直接调用 #saveWithoutMetadata。
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        CompoundTag tag = new CompoundTag();
-        saveAdditional(tag, registries);
-        return tag;
+        return this.saveWithoutMetadata(registries);
     }
 
-    // Handle a received update tag here. The default implementation calls #loadAdditional here,
-    // so you do not need to override this method if you don't plan to do anything beyond that.
+    // 在这里处理收到的更新标签。默认实现会在这里调用 #loadWithComponents，
+    // 因此如果你不打算做除此之外的任何事情，就不需要重写此方法。
     @Override
-    public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider registries) {
-        super.handleUpdateTag(tag, registries);
+    public void handleUpdateTag(ValueInput input) {
+        super.handleUpdateTag(input);
     }
 }
 ```
 
-### Syncing on Block Update
+### 在方块更新时同步 {#syncing-on-block-update}
 
-This method is used whenever a block update occurs. Block updates must be triggered manually, but are generally processed faster than chunk syncing.
+此方法会在每次发生方块更新时使用。方块更新必须手动触发，但通常处理速度比区块同步更快。
 
 ```java
 public class MyBlockEntity extends BlockEntity {
     // ...
 
-    // Create an update tag here, like above.
+    // 在这里创建更新标签，如上所示。
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        CompoundTag tag = new CompoundTag();
-        saveAdditional(tag, registries);
-        return tag;
+        return this.saveWithoutMetadata(registries);
     }
 
-    // Return our packet here. This method returning a non-null result tells the game to use this packet for syncing.
+    // 在这里返回我们的数据包。此方法返回非 null 结果会告诉游戏使用此数据包进行同步。
     @Override
     public Packet<ClientGamePacketListener> getUpdatePacket() {
-        // The packet uses the CompoundTag returned by #getUpdateTag. An alternative overload of #create exists
-        // that allows you to specify a custom update tag, including the ability to omit data the client might not need.
+        // 数据包使用 #getUpdateTag 返回的 CompoundTag。#create 还有一个替代重载，
+        // 允许你指定自定义更新标签，包括省略客户端可能不需要的数据。
         return ClientboundBlockEntityDataPacket.create(this);
     }
 
-    // Optionally: Run some custom logic when the packet is received.
-    // The super/default implementation forwards to #loadAdditional.
+    // 可选：在收到数据包时运行某些自定义逻辑。
+    // super/默认实现会转发到 #loadWithComponents。
     @Override
-    public void onDataPacket(Connection connection, ClientboundBlockEntityDataPacket packet, HolderLookup.Provider registries) {
-        super.onDataPacket(connection, packet, registries);
-        // Do whatever you need to do here.
+    public void onDataPacket(Connection connection, ValueInput input) {
+        super.onDataPacket(connection, input);
+        // 在这里做你需要做的事情。
     }
 }
 ```
 
-To actually send the packet, an update notification must be triggered on the server by calling `Level#sendBlockUpdated(BlockPos pos, BlockState oldState, BlockState newState, int flags)`. The position should be the block entity's position, obtainable via `BlockEntity#getBlockPos`. Both blockstate parameters can be the blockstate at the block entity's position, obtainable via `BlockEntity#getBlockState`. Finally, the `flags` parameter is an update mask, as used in [`Level#setBlock`][setblock].
+要实际发送数据包，必须在服务器上调用 `Level#sendBlockUpdated(BlockPos pos, BlockState oldState, BlockState newState, int flags)` 来触发更新通知。位置应是方块实体的位置，可通过 `BlockEntity#getBlockPos` 获取。两个 blockstate 参数可以都是方块实体位置处的 blockstate，可通过 `BlockEntity#getBlockState` 获取。最后，`flags` 参数是一个更新掩码，与 [`Level#setBlock`][setblock] 中使用的一样。
 
-### Using a Custom Packet
+### 使用自定义数据包 {#using-a-custom-packet}
 
-By using a dedicated update packet, you can send packets yourself whenever you need to. This is the most versatile, but also the most complex variant, as it requires setting up a network handler. You can send a packet to all players tracking the block entity by using `PacketDistrubtor#sendToPlayersTrackingChunk`. Please see the [Networking][networking] section for more information.
+通过使用专用更新数据包，你可以在需要时自行发送数据包。这是最灵活但也最复杂的变体，因为它需要设置网络处理器。你可以使用 `PacketDistrubtor#sendToPlayersTrackingChunk` 向所有正在跟踪该方块实体的玩家发送数据包。更多信息请参阅[网络][networking]部分。
 
 :::caution
-It is important that you do safety checks, as the `BlockEntity` might already be destroyed/replaced when the message arrives at the player. You should also check if the chunk is loaded via `Level#hasChunkAt`.
+进行安全检查很重要，因为消息到达玩家时，`BlockEntity` 可能已经被销毁/替换。还应通过 `Level#hasChunkAt` 检查区块是否已加载。
 :::
 
 [block]: ../blocks/index.md
 [blockreg]: ../blocks/index.md#basic-blocks
 [blockstate]: ../blocks/states.md
+[container]: ../inventories/container.md
 [dataattachments]: ../datastorage/attachments.md
 [entities]: ../entities/index.md
 [modbus]: ../concepts/events.md#event-buses
-[nbt]: ../datastorage/nbt.md
 [networking]: ../networking/index.md
 [registration]: ../concepts/registries.md#methods-for-registering
 [setblock]: ../blocks/states.md#levelsetblock
+[valueio]: pathname:///docs/datastorage/valueio

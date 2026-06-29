@@ -1,24 +1,24 @@
-# Built-in Data Maps
+# 内置数据映射 {#built-in-data-maps}
 
-NeoForge provides a few data maps that mostly replace hardcoded in-code vanilla maps. These data maps can be found in `NeoForgeDataMaps`, and are always *optional* to ensure compatibility with vanilla clients.
+NeoForge 提供了一些数据映射，主要用于替代原版代码中硬编码的映射。这些数据映射可在 `NeoForgeDataMaps` 中找到，并且始终是*可选*的，以确保与原版客户端兼容。
 
 ## `neoforge:compostables`
 
-NeoForge provides a data map that allows configuring composter values, as a replacement for `ComposterBlock#COMPOSTABLES` (which is now ignored). This data map is located at `neoforge/data_maps/item/compostables.json` and its objects have the following structure:
+NeoForge 提供了一个数据映射，用于配置堆肥桶值，替代 `ComposterBlock#COMPOSTABLES`（现在会被忽略）。该数据映射位于 `neoforge/data_maps/item/compostables.json`，其对象结构如下：
 
 ```json5
 {
-    // A 0 to 1 (inclusive) float representing the chance that the item will update the level of the composter
+    // 表示物品更新堆肥桶等级概率的 0 到 1（含）浮点数
     "chance": 1
 }
 ```
 
-Example:
+示例：
 
 ```json5
 {
     "values": {
-        // Give acacia logs a 50% chance that they will fill a composter
+        // 让金合欢原木有 50% 概率填充堆肥桶
         "minecraft:acacia_log": {
             "chance": 0.5
         }
@@ -28,21 +28,21 @@ Example:
 
 ## `neoforge:furnace_fuels`
 
-NeoForge provides a data map that allows configuring item burn times. This data map is located at `neoforge/data_maps/item/furnace_fuels.json` and its objects have the following structure:
+NeoForge 提供了一个数据映射，用于配置物品燃烧时间。该数据映射位于 `neoforge/data_maps/item/furnace_fuels.json`，其对象结构如下：
 
 ```json5
 {
-    // A positive integer representing the item's burn time, in ticks
+    // 表示物品燃烧时间的正整数，单位为 tick
     "burn_time": 1000
 }
 ```
 
-Example:
+示例：
 
 ```json5
 {
     "values": {
-        // Give anvils a 2 seconds burn time
+        // 让铁砧拥有 2 秒燃烧时间
         "minecraft:anvil": {
             "burn_time": 40
         }
@@ -51,30 +51,30 @@ Example:
 ```
 
 :::note
-Other in-code methods like `IItemExtension#getBurnTime` will take priority over the data map, so it is recommended that you use the data map for simple, static burn times even in your mod so that users can configure them.
+其他代码内方法（如 `IItemExtension#getBurnTime`）会优先于数据映射，因此即使在你的模组中，也建议对简单、静态的燃烧时间使用数据映射，以便用户可以配置它们。
 :::
 
 :::warning
-Vanilla adds a burn time to logs and planks in the `minecraft:logs` and `minecraft:planks` tag. However, those tags also contain Nether wood, so a removal for elements in `#minecraft:non_flammable_wood` is added. However, the removal does not affect any values added by other packs or mods, so if you want to change the values for the wood tags you will need to add a removal for the non flammable tag yourself.
+原版会为 `minecraft:logs` 和 `minecraft:planks` 标签中的原木和木板添加燃烧时间。不过，这些标签也包含下界木材，因此会为 `#minecraft:non_flammable_wood` 中的元素添加移除项。然而，该移除不会影响其他包或模组添加的任何值，所以如果你想更改木材标签的值，需要自己为不可燃标签添加移除项。
 :::
 
 ## `neoforge:monster_room_mobs`
 
-NeoForge provides a data map that allows configuring the mobs which may appear in the mob spawner in a monster room, as a replacement for `MonsterRoomFeature#MOBS` (which is now ignored). This data map is located at `neoforge/data_maps/entity_type/monster_room_mobs.json` and its objects have the following structure:
+NeoForge 提供了一个数据映射，用于配置怪物房刷怪笼中可能出现的生物，替代 `MonsterRoomFeature#MOBS`（现在会被忽略）。该数据映射位于 `neoforge/data_maps/entity_type/monster_room_mobs.json`，其对象结构如下：
 
 ```json5
 {
-    // The weight of this mob, relative to other mobs in the datamap
+    // 该生物相对于数据映射中其他生物的权重
     "weight": 100
 }
 ```
 
-Example:
+示例：
 
 ```json5
 {
     "values": {
-        // Make squids appear in monster room spawners with a weight of 100
+        // 让鱿鱼以权重 100 出现在怪物房刷怪笼中
         "minecraft:squid": {
             "weight": 100
         }
@@ -84,21 +84,21 @@ Example:
 
 ## `neoforge:parrot_imitations`
 
-NeoForge provides a data map that allows configuring the sounds produced by parrots when they want to imitate a mob, as a replacement for `Parrot#MOB_SOUND_MAP` (which is now ignored). This data map is located at `neoforge/data_maps/entity_type/parrot_imitations.json` and its objects have the following structure:
+NeoForge 提供了一个数据映射，用于配置鹦鹉想模仿某个生物时发出的声音，替代 `Parrot#MOB_SOUND_MAP`（现在会被忽略）。该数据映射位于 `neoforge/data_maps/entity_type/parrot_imitations.json`，其对象结构如下：
 
 ```json5
 {
-    // The ID of the sound that parrots will produce when imitating the mob
+    // 鹦鹉模仿该生物时会发出的声音 ID
     "sound": "minecraft:entity.parrot.imitate.creeper"
 }
 ```
 
-Example:
+示例：
 
 ```json5
 {
     "values": {
-        // Make parrots produce the ambient cave sound when imitating allays
+        // 让鹦鹉模仿悦灵时发出洞穴环境音
         "minecraft:allay": {
             "sound": "minecraft:ambient.cave"
         }
@@ -108,22 +108,22 @@ Example:
 
 ## `neoforge:raid_hero_gifts`
 
-NeoForge provides a data map that allows configuring the gift that a villager with a certain `VillagerProfession` may gift you if you stop the raid, as a replacement for `GiveGiftToHero#GIFTS` (which is now ignored). This data map is located at `neoforge/data_maps/villager_profession/raid_hero_gifts.json` and its objects have the following structure:
+NeoForge 提供了一个数据映射，用于配置具有某个 `VillagerProfession` 的村民在你阻止袭击后可能赠送的礼物，替代 `GiveGiftToHero#GIFTS`（现在会被忽略）。该数据映射位于 `neoforge/data_maps/villager_profession/raid_hero_gifts.json`，其对象结构如下：
 
 ```json5
 {
-    // The ID of the loot table that a villager profession will hand out after a raid
+    // 村民职业在袭击后会发放的战利品表 ID
     "loot_table": "minecraft:gameplay/hero_of_the_village/armorer_gift"
 }
 ```
 
-Example:
+示例：
 
 ```json5
 {
     "values": {
         "minecraft:armorer": {
-            // Make armorers give the raid hero the armorer gift loot table
+            // 让盔甲匠向袭击英雄给予盔甲匠礼物战利品表
             "loot_table": "minecraft:gameplay/hero_of_the_village/armorer_gift"
         },
     }
@@ -132,21 +132,21 @@ Example:
 
 ## `neoforge:vibration_frequencies`
 
-NeoForge provides a data map that allows configuring the shulker vibration frequencies emitted by game events, as a replacement for `VibrationSystem#VIBRATION_FREQUENCY_FOR_EVENT` (which is now ignored). This data map is located at `neoforge/data_maps/game_event/vibration_frequencies.json` and its objects have the following structure:
+NeoForge 提供了一个数据映射，用于配置游戏事件发出的潜影贝振动频率，替代 `VibrationSystem#VIBRATION_FREQUENCY_FOR_EVENT`（现在会被忽略）。该数据映射位于 `neoforge/data_maps/game_event/vibration_frequencies.json`，其对象结构如下：
 
 ```json5
 {
-    // An integer between 1 and 15 (inclusive) that indicates the vibration frequency of the event
+    // 1 到 15（含）之间的整数，表示事件的振动频率
     "frequency": 2
 }
 ```
 
-Example:
+示例：
 
 ```json5
 {
     "values": {
-        // Make the splash in water game event vibrate on the second frequency
+        // 让水中飞溅游戏事件在第二个频率上振动
         "minecraft:splash": {
             "frequency": 2
         }

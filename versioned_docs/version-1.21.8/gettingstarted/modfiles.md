@@ -1,139 +1,138 @@
-# Mod Files
+# 模组文件
 
-The mod files are responsible for determining what mods are packaged into your JAR, what information to display within the 'Mods' menu, and how your mod should be loaded in the game.
+模组文件负责决定哪些模组会被打包进你的 JAR、在“Mods”菜单中显示哪些信息，以及你的模组应如何在游戏中加载。
 
 ## `gradle.properties`
 
-The `gradle.properties` file holds various common properties of your mod, such as the mod id or mod version. During building, Gradle reads the values in these files and inlines them in various places, such as the [neoforge.mods.toml][neoforgemodstoml] file. This way, you only need to change values in one place, and they are then applied everywhere for you.
+`gradle.properties` 文件保存了模组的各种通用属性，例如模组 ID 或模组版本。在构建期间，Gradle 会读取这些文件中的值，并将它们内联到多个位置，例如 [neoforge.mods.toml][neoforgemodstoml] 文件。这样你只需要在一个地方修改值，它们就会自动应用到所有相关位置。
 
-Most values are also explained as comments in [the MDK's `gradle.properties` file][mdkgradleproperties].
+大多数值也在 [MDK 的 `gradle.properties` 文件][mdkgradleproperties]中以注释形式进行了说明。
 
-| Property                  | Description                                                                                                                                                                                                                             | Example                                    |
-|---------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|--------------------------------------------|
-| `org.gradle.jvmargs`      | Allows you to pass extra JVM arguments to Gradle. Most commonly, this is used to assign more/less memory to Gradle. Note that this is for Gradle itself, not Minecraft.                                                                 | `org.gradle.jvmargs=-Xmx3G`                |
-| `org.gradle.daemon`       | Whether Gradle should use the daemon when building.                                                                                                                                                                                     | `org.gradle.daemon=false`                  |
-| `org.gradle.parallel`     | Whether Gradle should fork JVMs to execute projects in parallel.                                                                                                                                                                                     | `org.gradle.parallel=false`                  |
-| `org.gradle.caching`      | Whether Gradle should reuse task outputs from previous builds.                                                                                                                                                                                     | `org.gradle.caching=false`                  |
-| `org.gradle.configuration-cache`  | Whether Gradle should reuse the build configuration from previous builds.                                                                                                                                                                                     | `org.gradle.configuration-cache=false`                  |
-| `org.gradle.debug`        | Whether Gradle is set to debug mode. Debug mode mainly means more Gradle log output. Note that this is for Gradle itself, not Minecraft.                                                                                                | `org.gradle.debug=false`                   |
-| `minecraft_version`       | The Minecraft version you are modding on. Must match with `neo_version`.                                                                                                                                                                | `minecraft_version=1.20.6`                 |
-| `minecraft_version_range` | The Minecraft version range this mod can use, as a [Maven Version Range][mvr]. Note that [snapshots, pre-releases and release candidates][mcversioning] are not guaranteed to sort properly, as they do not follow maven versioning.    | `minecraft_version_range=[1.20.6,1.21)`    |
-| `neo_version`             | The NeoForge version you are modding on. Must match with `minecraft_version`. See [NeoForge Versioning][neoversioning] for more information on how NeoForge versioning works.                                                           | `neo_version=20.6.62`                      |
-| `neo_version_range`       | The NeoForge version range this mod can use, as a [Maven Version Range][mvr].                                                                                                                                                           | `neo_version_range=[20.6.62,20.7)`         |
-| `mod_id`                  | See [The Mod ID][modid].                                                                                                                                                                                                                | `mod_id=examplemod`                        |
-| `mod_name`                | The human-readable display name of your mod. By default, this can only be seen in the mod list, however, mods such as [JEI][jei] prominently display mod names in item tooltips as well.                                                | `mod_name=Example Mod`                     |
-| `mod_license`             | The license your mod is provided under. It is suggested that this is set to the [SPDX identifier][spdx] you are using and/or a link to the license. You can visit https://choosealicense.com/ to help pick the license you want to use. | `mod_license=MIT`                          |
-| `mod_version`             | The version of your mod, shown in the mod list. See [the page on Versioning][versioning] for more information.                                                                                                                          | `mod_version=1.0`                          |
-| `mod_group_id`            | See [The Group ID][group].                                                                                                                                                                                                              | `mod_group_id=com.example.examplemod`      |
-| `mod_authors`             | The authors of the mod, shown in the mod list.                                                                                                                                                                                          | `mod_authors=ExampleModder`                |
-| `mod_description`         | The description of the mod, as a multiline string, shown in the mod list. Newline characters (`\n`) can be used and will be replaced properly.                                                                                          | `mod_description=Example mod description.` |
+| 属性                      | 说明                                                                                                                                                                                                                                      | 示例                                      |
+|---------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------|
+| `org.gradle.jvmargs`      | 允许你向 Gradle 传递额外的 JVM 参数。最常见的用途是为 Gradle 分配更多或更少内存。注意这是给 Gradle 自身使用的，不是给 Minecraft 使用的。                                                                                                  | `org.gradle.jvmargs=-Xmx3G`               |
+| `org.gradle.daemon`       | Gradle 在构建时是否应使用守护进程。                                                                                                                                                                                                       | `org.gradle.daemon=false`                 |
+| `org.gradle.parallel`     | Gradle 是否应派生 JVM 来并行执行项目。                                                                                                                                                                                                    | `org.gradle.parallel=false`               |
+| `org.gradle.caching`      | Gradle 是否应复用之前构建的任务输出。                                                                                                                                                                                                     | `org.gradle.caching=false`                |
+| `org.gradle.configuration-cache` | Gradle 是否应复用之前构建的构建配置。                                                                                                                                                                                             | `org.gradle.configuration-cache=false`    |
+| `org.gradle.debug`        | Gradle 是否设置为调试模式。调试模式主要意味着更多 Gradle 日志输出。注意这是给 Gradle 自身使用的，不是给 Minecraft 使用的。                                                                                                                | `org.gradle.debug=false`                  |
+| `minecraft_version`       | 你正在进行模组开发的 Minecraft 版本。必须与 `neo_version` 匹配。                                                                                                                                                                           | `minecraft_version=1.20.6`                |
+| `minecraft_version_range` | 此模组可使用的 Minecraft 版本范围，格式为 [Maven Version Range][mvr]。注意，[快照、预发布版和候选发布版][mcversioning]不保证能正确排序，因为它们不遵循 maven 版本命名。                                                                   | `minecraft_version_range=[1.20.6,1.21)`   |
+| `neo_version`             | 你正在进行模组开发的 NeoForge 版本。必须与 `minecraft_version` 匹配。有关 NeoForge 版本命名工作方式的更多信息，请参阅 [NeoForge 版本命名][neoversioning]。                                                                                 | `neo_version=20.6.62`                     |
+| `mod_id`                  | 见[模组 ID][modid]。                                                                                                                                                                                                                      | `mod_id=examplemod`                       |
+| `mod_name`                | 模组的人类可读显示名称。默认情况下，它只会在模组列表中可见；不过，[JEI][jei] 等模组也会在物品提示中醒目显示模组名称。                                                                                                                    | `mod_name=Example Mod`                    |
+| `mod_license`             | 你的模组所采用的许可证。建议将其设置为你使用的 [SPDX 标识符][spdx]和/或许可证链接。你可以访问 https://choosealicense.com/ 来帮助选择想要使用的许可证。                                                                                    | `mod_license=MIT`                         |
+| `mod_version`             | 模组版本，会显示在模组列表中。更多信息请参阅[版本命名页面][versioning]。                                                                                                                                                                  | `mod_version=1.0`                         |
+| `mod_group_id`            | 见 [Group ID][group]。                                                                                                                                                                                                                    | `mod_group_id=com.example.examplemod`     |
 
-### The Mod ID
+### 模组 ID {#the-mod-id}
 
-The mod ID is the main way your mod is distinguished from others. It is used in a wide variety of places, including as the namespace for your mod's [registries][registration], and as your [resource and data pack][resource] namespaces. Having two mods with the same id will prevent the game from loading.
+模组 ID 是区分你的模组与其他模组的主要方式。它会在许多地方使用，包括作为你的模组[注册表][registration]命名空间，以及作为你的[资源包和数据包][resource]命名空间。两个模组拥有相同 ID 会阻止游戏加载。
 
-As such, your mod ID should be something unique and memorable. Usually, it will be your mod's display name (but lower case), or some variation thereof. Mod IDs may only contain lowercase letters, digits and underscores, and must be between 2 and 64 characters long (both inclusive).
+因此，你的模组 ID 应当独特且易记。通常它会是模组显示名称的小写形式，或其某种变体。模组 ID 只能包含小写字母、数字和下划线，并且长度必须在 2 到 64 个字符之间（含两端）。
 
 :::info
-Changing this property in the `gradle.properties` file will automatically apply the change everywhere, except for the [`@Mod` annotation][javafml] in your main mod class. There, you need to change it manually to match the value in the `gradle.properties` file.
+在 `gradle.properties` 文件中更改此属性会自动将更改应用到所有位置，但你的主模组类中的 [`@Mod` 注解][javafml]除外。在那里，你需要手动修改它，使其与 `gradle.properties` 文件中的值匹配。
 :::
 
-### The Group ID
+### Group ID {#the-group-id}
 
-While the `group` property in the `build.gradle` is only necessary if you plan to publish your mod to a maven, it is considered good practice to always properly set this. This is done for you through the `gradle.properties`'s `mod_group_id` property.
+虽然 `build.gradle` 中的 `group` 属性只有在你计划将模组发布到 maven 时才是必要的，但始终正确设置它被认为是良好实践。默认工程会通过 `gradle.properties` 的 `mod_group_id` 属性为你完成这件事。
 
-The group id should be set to your top-level package. See [Packaging][packaging] for more information.
+group id 应设置为你的顶级包。更多信息请参阅[包结构][packaging]。
 
 ```properties
-# In your gradle.properties file
+# 在你的 gradle.properties 文件中
 mod_group_id=com.example
 ```
 
-The packages within your java source (`src/main/java`) should also now conform to this structure, with an inner package representing the mod id:
+你的 Java 源码（`src/main/java`）中的包现在也应符合这一结构，并用内部包表示模组 ID：
 
 ```text
 com
-- example (top-level package specified in group property)
-    - mymod (the mod id)
-        - MyMod.java (renamed ExampleMod.java)
+- example (group 属性中指定的顶级包)
+    - mymod (模组 id)
+        - MyMod.java (由 ExampleMod.java 重命名而来)
 ```
 
-## `neoforge.mods.toml`
+<a id="modstoml"></a>
 
-The `neoforge.mods.toml` file, located at `src/main/resources/META-INF/neoforge.mods.toml`, is a file in [TOML][toml] format that defines the metadata of your mod(s). It also contains additional information on how your mod(s) should be loaded into the game, as well as display information that is displayed within the 'Mods' menu. The [`neoforge.mods.toml` file provided by the MDK][mdkneoforgemodstoml] contains comments explaining every entry, they will be explained here in more detail.
+## `neoforge.mods.toml` {#neoforgemodstoml}
 
-The `neoforge.mods.toml` can be separated into three parts: the non-mod-specific properties, which are linked to the mod file; the mod properties, with a section for each mod; and the dependency configurations, with a section for each mod's or mods' dependencies. Some of the properties associated with the `neoforge.mods.toml` file are mandatory; mandatory properties require a value to be specified, otherwise an exception will be thrown.
+`neoforge.mods.toml` 文件位于 `src/main/resources/META-INF/neoforge.mods.toml`，它是一个 [TOML][toml] 格式文件，用于定义你的模组元数据。它还包含有关模组应如何加载进游戏的额外信息，以及在“Mods”菜单中显示的展示信息。[MDK 提供的 `neoforge.mods.toml` 文件][mdkneoforgemodstoml]包含解释每个条目的注释，下面会更详细地说明它们。
 
-:::note
-In the default MDK, Gradle replaces various properties in this file with the values specified in the `gradle.properties` file. For example, the line `license="${mod_license}"` means that the `license` field is replaced by the `mod_license` property from `gradle.properties`. Values that are replaced like this should be changed in the `gradle.properties` instead of changing them here.
-:::
-
-### Non-Mod-Specific Properties
-
-Non-mod-specific properties are properties associated with the JAR itself, indicating how to load the mod(s) and any additional global metadata.
-
-| Property             | Type     | Default        | Description                                                                                                                                                                                                                                                                                                                                         | Example                                                                        |
-|----------------------|----------|----------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------|
-| `modLoader`          | string   | `javafml`      | The language loader used by the mod(s). Can be used to support alternative language structures, such as Kotlin objects for the main file, or different methods of determining the entrypoint, such as an interface or method. NeoForge provides the Java loader [`"javafml"`][javafml].  | `modLoader="javafml"`                                                          |
-| `loaderVersion`      | string   | `""`           | The acceptable version range of the language loader, expressed as a [Maven Version Range][mvr]. For `javafml`, this is currently version `1`. If no version is specified, then any version of the mod loader can be used.                                                                                                                                                                                      | `loaderVersion="[1,)"`                                                         |
-| `license`            | string   | **mandatory**  | The license the mod(s) in this JAR are provided under. It is suggested that this is set to the [SPDX identifier][spdx] you are using and/or a link to the license. You can visit https://choosealicense.com/ to help pick the license you want to use.                                                                                              | `license="MIT"`                                                                |
-| `showAsResourcePack` | boolean  | `false`        | When `true`, the mod(s)'s resources will be displayed as a separate resource pack on the 'Resource Packs' menu, rather than being combined with the 'Mod Resources' pack.                                                                                                                                                                           | `showAsResourcePack=true`                                                      |
-| `showAsDataPack`     | boolean  | `false`        | When `true`, the mod(s)'s data files will be displayed as a separate data pack on the 'Data Packs' menu, rather than being combined with the 'Mod Data' pack.                                                                                                                                                                           | `showAsDataPack=true`                                                          |
-| `services`           | array    | `[]`           | An array of services your mod uses. This is consumed as part of the created module for the mod from NeoForge's implementation of the Java Platform Module System.                                                                                                                                                                                   | `services=["net.neoforged.neoforgespi.language.IModLanguageProvider"]`         |
-| `properties`         | table    | `{}`           | A table of substitution properties. This is used by `StringSubstitutor` to replace `${file.<key>}` with its corresponding value.                                                                                                                                                                                                                    | `properties={"example"="1.2.3"}` (can then be referenced by `${file.example}`) |
-| `issueTrackerURL`    | string   | _nothing_      | A URL representing the place to report and track issues with the mod(s).                                                                                                                                                                                                                                                                            | `"https://github.com/neoforged/NeoForge/issues"`                               |
+`neoforge.mods.toml` 可以分为三部分：与模组文件关联的非特定模组属性；每个模组各自一节的模组属性；以及每个模组或多个模组依赖项各自一节的依赖配置。与 `neoforge.mods.toml` 文件关联的一些属性是必填的；必填属性必须指定值，否则会抛出异常。
 
 :::note
-The `services` property is functionally equivalent to specifying the [`uses` directive in a module][uses], which allows [loading a service of a given type][serviceload].
-
-Alternatively, it can be defined in a service file inside the `src/main/resources/META-INF/services` folder, where the file name is the fully-qualified name of the service, and the file content is the name of the service to load (see also [this example from the AtlasViewer mod][atlasviewer]).
+在默认 MDK 中，Gradle 会使用 `gradle.properties` 文件中指定的值替换此文件中的各种属性。例如，`license="${mod_license}"` 这一行表示 `license` 字段会被 `gradle.properties` 中的 `mod_license` 属性替换。像这样被替换的值应在 `gradle.properties` 中修改，而不是在这里修改。
 :::
 
-### Mod-Specific Properties
+### 非特定模组属性
 
-Mod-specific properties are tied to the specified mod using the `[[mods]]` header. This is an [array of tables][array]; all key/value properties will be attached to that mod until the next header.
+非特定模组属性是与 JAR 本身关联的属性，用于指示如何加载模组，以及附加的全局元数据。
+
+| 属性                 | 类型     | 默认值       | 说明                                                                                                                                                                                                                                                                                                                                                          | 示例                                                                           |
+|----------------------|----------|--------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------|
+| `modLoader`          | string   | `javafml`    | 模组使用的语言加载器。可用于支持替代语言结构，例如主文件使用 Kotlin object，或使用不同方式确定入口点，例如接口或方法。NeoForge 提供 Java 加载器 [`"javafml"`][javafml]。                                                                                                                        | `modLoader="javafml"`                                                          |
+| `loaderVersion`      | string   | `""`         | 语言加载器可接受的版本范围，表示为 [Maven Version Range][mvr]。对于 `javafml`，当前版本为 `1`。如果未指定版本，则可以使用任意版本的模组加载器。                                                                                                                                                    | `loaderVersion="[1,)"`                                                         |
+| `license`            | string   | **必填**     | 此 JAR 中模组所采用的许可证。建议将其设置为你使用的 [SPDX 标识符][spdx]和/或许可证链接。你可以访问 https://choosealicense.com/ 来帮助选择想要使用的许可证。                                                                                                                                         | `license="MIT"`                                                                |
+| `showAsResourcePack` | boolean  | `false`      | 当为 `true` 时，模组资源会在“Resource Packs”菜单中显示为单独资源包，而不是合并到“Mod Resources”包中。                                                                                                                                                                                            | `showAsResourcePack=true`                                                      |
+| `showAsDataPack`     | boolean  | `false`      | 当为 `true` 时，模组数据文件会在“Data Packs”菜单中显示为单独数据包，而不是合并到“Mod Data”包中。                                                                                                                                                                                                 | `showAsDataPack=true`                                                          |
+| `services`           | array    | `[]`         | 你的模组使用的服务数组。这会作为 NeoForge 对 Java Platform Module System 的实现所创建的模组模块的一部分被消费。                                                                                                                                                                                   | `services=["net.neoforged.neoforgespi.language.IModLanguageProvider"]`         |
+| `properties`         | table    | `{}`         | 替换属性表。它由 `StringSubstitutor` 使用，用于将 `${file.<key>}` 替换为对应值。                                                                                                                                                                                                                  | `properties={"example"="1.2.3"}`（之后可通过 `${file.example}` 引用）          |
+| `issueTrackerURL`    | string   | _无_         | 表示用于报告和跟踪模组问题的位置的 URL。                                                                                                                                                                                                                                                        | `"https://github.com/neoforged/NeoForge/issues"`                               |
+
+:::note
+`services` 属性在功能上等价于在模块中指定 [`uses` 指令][uses]，它允许[加载给定类型的服务][serviceload]。
+
+或者，它也可以定义在 `src/main/resources/META-INF/services` 文件夹内的服务文件中，其中，文件名是服务的完全限定名，文件内容是要加载的服务名称（另请参阅 [AtlasViewer 模组中的这个示例][atlasviewer]）。
+:::
+
+### 特定模组属性
+
+特定模组属性通过 `[[mods]]` 标头绑定到指定模组。这是一个[表数组][array]；在下一个标头之前，所有键/值属性都会附加到该模组。
 
 ```toml
-# Properties for examplemod1
+# examplemod1 的属性
 [[mods]]
 modId = "examplemod1"
 
-# Properties for examplemod2
+# examplemod2 的属性
 [[mods]]
 modId = "examplemod2"
 ```
 
-| Property         | Type     | Default                      | Description                                                                                                                                                                                                                                                                    | Example                                                         |
-|------------------|----------|------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------|
-| `modId`          | string   | **mandatory**                | See [The Mod ID][modid].                                                                                                                                                                                                                                                       | `modId="examplemod"`                                            |
-| `namespace`      | string   | value of `modId`             | An override namespace for the mod. Must also be a valid [mod ID][modid], but may additionally include dots or dashes. Currently unused.                                                                                                                                        | `namespace="example"`                                           |
-| `version`        | string   | `"1"`                        | The version of the mod, preferably in a [variation of Maven versioning][versioning]. When set to `${file.jarVersion}`, it will be replaced with the value of the `Implementation-Version` property in the JAR's manifest (displays as `0.0NONE` in a development environment). | `version="1.20.2-1.0.0"`                                        |
-| `displayName`    | string   | value of `modId`             | The display name of the mod. Used when representing the mod on a screen (e.g., mod list, mod mismatch).                                                                                                                                                                        | `displayName="Example Mod"`                                     |
-| `description`    | string   | `'''MISSING DESCRIPTION'''`  | The description of the mod shown in the mod list screen. It is recommended to use a [multiline literal string][multiline]. This value is also translatable, see [Translating Mod Metadata][i18n] for more info.                                                                | `description='''This is an example.'''`                         |
-| `logoFile`       | string   | _nothing_                    | The name and extension of an image file used on the mods list screen. The location must be an absolute path starting from the root of the JAR or source set (e.g. `src/main/resources` for the main source set). Valid filename characters are lowercase letters (`a-z`), digits (`0-9`), slashes, (`/`), underscores (`_`), periods (`.`) and hyphens (`-`). The complete character set is `[a-z0-9_-.]`.                                                                  | `logoFile="test/example_logo.png"`                              |
-| `logoBlur`       | boolean  | `true`                       | Whether to use `GL_LINEAR*` (true) or `GL_NEAREST*` (false) to render the `logoFile`. In simpler terms, this means whether the logo should be blurred or not when trying to scale the logo.                                                                                    | `logoBlur=false`                                                |
-| `updateJSONURL`  | string   | _nothing_                    | A URL to a JSON used by the [update checker][update] to make sure the mod you are playing is the latest version.                                                                                                                                                               | `updateJSONURL="https://example.github.io/update_checker.json"` |
-| `modUrl`         | string   | _nothing_                    | A URL to the download page of the mod. Currently unused.                                                                                                                                                                                                                       | `modUrl="https://neoforged.net/"`                               |
-| `credits`        | string   | _nothing_                    | Credits and acknowledges for the mod shown on the mod list screen.                                                                                                                                                                                                             | `credits="The person over here and there."`                     |
-| `authors`        | string   | _nothing_                    | The authors of the mod shown on the mod list screen.                                                                                                                                                                                                                           | `authors="Example Person"`                                      |
-| `displayURL`     | string   | _nothing_                    | A URL to the display page of the mod shown on the mod list screen.                                                                                                                                                                                                             | `displayURL="https://neoforged.net/"`                           |
-| `enumExtensions` | string   | _nothing_                    | The file path of a JSON file used for [enum extension][enumextension]                                                                                                                                                                                                          | `enumExtensions="META_INF/enumextensions.json"`                 |
-| `featureFlags`   | string   | _nothing_                    | The file path of a JSON file used for [feature flags][featureflags]                                                                                                                                                                                                            | `featureFlags="META-INF/feature_flags.json"`                    |
+| 属性             | 类型     | 默认值                       | 说明                                                                                                                                                                                                                                                                 | 示例                                                            |
+|------------------|----------|------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------|
+| `modId`          | string   | **必填**                     | 见[模组 ID][modid]。                                                                                                                                                                                                                                                 | `modId="examplemod"`                                            |
+| `namespace`      | string   | `modId` 的值                 | 模组的覆盖命名空间。它也必须是有效的[模组 ID][modid]，但可以额外包含点或短横线。当前未使用。                                                                                                                                                                         | `namespace="example"`                                           |
+| `version`        | string   | `"1"`                        | 模组版本，最好使用 [Maven 版本命名的某种变体][versioning]。当设置为 `${file.jarVersion}` 时，它会被 JAR 清单中 `Implementation-Version` 属性的值替换（在开发环境中显示为 `0.0NONE`）。                                                                                | `version="1.20.2-1.0.0"`                                        |
+| `displayName`    | string   | `modId` 的值                 | 模组的显示名称。用于在屏幕上表示模组（例如模组列表、模组不匹配界面）。                                                                                                                                                                                               | `displayName="Example Mod"`                                     |
+| `description`    | string   | `'''MISSING DESCRIPTION'''`  | 在模组列表界面中显示的模组描述。建议使用[多行字面量字符串][multiline]。该值也可以翻译，更多信息请参阅[翻译模组元数据][i18n]。                                                                                                                                         | `description='''This is an example.'''`                         |
+| `logoFile`       | string   | _无_                         | 模组列表界面上使用的图片文件名和扩展名。位置必须是从 JAR 或源集根目录开始的绝对路径（例如主源集的 `src/main/resources`）。有效文件名字符为小写字母（`a-z`）、数字（`0-9`）、斜杠（`/`）、下划线（`_`）、句点（`.`）和短横线（`-`）。完整字符集是 `[a-z0-9_-.]`。 | `logoFile="test/example_logo.png"`                              |
+| `logoBlur`       | boolean  | `true`                       | 渲染 `logoFile` 时是否使用 `GL_LINEAR*`（true）或 `GL_NEAREST*`（false）。更简单地说，这表示尝试缩放 logo 时是否应对其进行模糊处理。                                                                                                                                  | `logoBlur=false`                                                |
+| `updateJSONURL`  | string   | _无_                         | 指向一个 JSON 的 URL，[更新检查器][update]会使用它来确认你正在游玩的模组是否为最新版本。                                                                                                                                                                             | `updateJSONURL="https://example.github.io/update_checker.json"` |
+| `modUrl`         | string   | _无_                         | 指向模组下载页面的 URL。当前未使用。                                                                                                                                                                                                                                 | `modUrl="https://neoforged.net/"`                               |
+| `credits`        | string   | _无_                         | 在模组列表界面显示的模组鸣谢。                                                                                                                                                                                                                                       | `credits="The person over here and there."`                     |
+| `authors`        | string   | _无_                         | 在模组列表界面显示的模组作者。                                                                                                                                                                                                                                       | `authors="Example Person"`                                      |
+| `displayURL`     | string   | _无_                         | 指向模组展示页面的 URL，会显示在模组列表界面。                                                                                                                                                                                                                       | `displayURL="https://neoforged.net/"`                           |
+| `enumExtensions` | string   | _无_                         | 用于[枚举扩展][enumextension]的 JSON 文件路径。                                                                                                                                                                                                                      | `enumExtensions="META_INF/enumextensions.json"`                 |
+| `featureFlags`   | string   | _无_                         | 用于[特性标志][featureflags]的 JSON 文件路径。                                                                                                                                                                                                                       | `featureFlags="META-INF/feature_flags.json"`                    |
 
-#### Features
+#### 特性 {#features}
 
-The features system allows mods to demand that certain settings, software, or hardware are available when loading the system. When a feature is not satisfied, mod loading will fail, informing the user about the requirement. These configurations are created using the [array of tables][array] `[[features.<modid>]]`, where `modid` is the identifier of the mod that consumes the feature. Currently, NeoForge provides the following features:
+特性系统允许模组要求系统加载时具备某些设置、软件或硬件。当某项特性不满足时，模组加载会失败，并向用户说明该要求。这些配置使用[表数组][array] `[[features.<modid>]]` 创建，其中 `modid` 是消费该特性的模组标识符。目前，NeoForge 提供以下特性：
 
-| Feature          | Description                                                                                                                                                                                                | Example                             |
-|------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------|
-| `javaVersion`   | The acceptable version range of the Java version, expressed as a [Maven Version Range][mvr]. This should be the supported version used by Minecraft.                                                       | `javaVersion="[17,)"`  |
+| 特性           | 说明                                                                                                                | 示例                         |
+|----------------|---------------------------------------------------------------------------------------------------------------------|------------------------------|
+| `javaVersion`  | Java 版本可接受的版本范围，表示为 [Maven Version Range][mvr]。这应当是 Minecraft 使用的受支持版本。                 | `javaVersion="[17,)"`        |
 
-#### Mod Properties
+#### 模组属性
 
-The mod properties system is a map of arbitrary keys to values that are associated with a particular mod. These can be useful when a mod file defines multiple mods that provide different metadata. From there, the specific property value for some key can be obtained by getting the object value from the map via `IModInfo#getModProperties`. These configurations are created using the [array of tables][array] `[[modproperties.<modid>]]`, where `modid` is the identifier of the mod that consumes the defined properties.
+模组属性系统是任意键到值的映射，并与特定模组关联。当一个模组文件定义多个提供不同元数据的模组时，它们会很有用。之后，可以通过 `IModInfo#getModProperties` 从映射中获取某个键对应的对象值。这些配置使用[表数组][array] `[[modproperties.<modid>]]` 创建，其中 `modid` 是消费已定义属性的模组标识符。
 
 ```java
-// Assume we have two mods `mod1` and `mod2` with the following property configuration
+// 假设我们有两个模组 `mod1` 和 `mod2`，并具有以下属性配置
 // [[modproperties.mod1]]
 // key="value1"
 // [[modproperties.mod2]]
@@ -145,7 +144,7 @@ public class ModOne {
     private final String key;
 
     public ModOne(ModContainer container) {
-        // Will store 'value1' in key
+        // 会在 key 中存储 'value1'
         this.key = (String) container.getModInfo().getModProperties().get("key");
     }
 }
@@ -156,90 +155,91 @@ public class ModTwo {
     private final String key;
 
     public ModTwo(ModContainer container) {
-        // Will store 'value2' in key
+        // 会在 key 中存储 'value2'
         this.key = (String) container.getModInfo().getModProperties().get("key");
-    }
-}
-```                                                    | `features={javaVersion="[17,)"}`  |
-
-### Access Transformer-Specific Properties
-
-[Access Transformer-specific properties][accesstransformer] are tied to the specified access transformer using the `[[accessTransformers]]` header. This is an [array of tables][array]; all key/value properties will be attached to that access transformer until the next header. The access transformer header is optional; however, when specified, all elements are mandatory.
-
-| Property |  Type  |    Default    |             Description              |     Example     |
-|:--------:|:------:|:-------------:|:------------------------------------:|:----------------|
-| `file`   | string | **mandatory** | See [Adding ATs][accesstransformer]. | `file="at.cfg"` |
-
-### Mixin Configuration Properties
-
-[Mixin Configuration Properties][mixinconfig] are tied to the specified mixin config using the `[[mixins]]` header. This is an [array of tables][array]; all key/value properties will be attached to that mixin block until the next header. The mixin header is optional; however, when specified, all elements are mandatory.
-
-| Property |  Type  |    Default    |             Description                       |     Example                       |
-|:--------:|:------:|:-------------:|:---------------------------------------------:|:----------------------------------|
-| `config` | string | **mandatory** | The location of the mixin configuration file. | `config="examplemod.mixins.json"` |
-| `requiredMods` | array | `[]` | Mod IDs that must be present for these mixins to be applied. | `requiredMods=["sodium"]` |
-
-### Dependency Configurations
-
-Mods can specify their dependencies, which are checked by NeoForge before loading the mods. These configurations are created using the [array of tables][array] `[[dependencies.<modid>]]`, where `modid` is the identifier of the mod that consumes the dependency.
-
-| Property       | Type    | Default        | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Example                                      |
-|----------------|---------|----------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|----------------------------------------------|
-| `modId`        | string  | **mandatory**  | The identifier of the mod added as a dependency.                                                                                                                                                                                                                                                                                                                                                                                                                           | `modId="jei"`                                |
-| `type`         | string  | `"required"`   | Specifies the nature of this dependency: `"required"` is the default and prevents the mod from loading if this dependency is missing; `"optional"` will not prevent the mod from loading if the dependency is missing, but still validates that the dependency is compatible; `"incompatible"` prevents the mod from loading if this dependency is present; `"discouraged"` still allows the mod to load if the dependency is present, but presents a warning to the user. | `type="incompatible"`                        |
-| `reason`       | string  | _nothing_      | An optional user-facing message to describe why this dependency is required, or why it is incompatible.                                                                                                                                                                                                                                                                                                                                                                    | `reason="integration"`                       |
-| `versionRange` | string  | `""`           | The acceptable version range of the language loader, expressed as a [Maven Version Range][mvr]. An empty string matches any version.                                                                                                                                                                                                                                                                                                                                       | `versionRange="[1, 2)"`                      |
-| `ordering`     | string  | `"NONE"`       | Defines if the mod must load before (`"BEFORE"`) or after (`"AFTER"`) this dependency. If the ordering does not matter, return `"NONE"`                                                                                                                                                                                                                                                                                                                                    | `ordering="AFTER"`                           |
-| `side`         | string  | `"BOTH"`       | The [physical side][sides] the dependency must be present on: `"CLIENT"`, `"SERVER"`, or `"BOTH"`.                                                                                                                                                                                                                                                                                                                                                                         | `side="CLIENT"`                              |
-| `referralUrl`  | string  | _nothing_      | A URL to the download page of the dependency. Currently unused.                                                                                                                                                                                                                                                                                                                                                                                                            | `referralUrl="https://library.example.com/"` |
-
-:::danger
-The `ordering` of two mods may cause a crash due to a cyclic dependency, for example if mod A must load `"BEFORE"` mod B and at the same time, mod B must load `"BEFORE"` mod A.
-:::
-
-## Mod Entrypoints
-
-Now that the `neoforge.mods.toml` is filled out, we need to provide an entrypoint for the mod. Entrypoints are essentially the starting point for executing the mod. The entrypoint itself is determined by the language loader used in the `neoforge.mods.toml`.
-
-### `javafml` and `@Mod`
-
-`javafml` is a language loader provided by NeoForge for the Java programming language. The entrypoint is defined using a public class with the `@Mod` annotation. The value of `@Mod` must contain one of the mod ids specified within the `neoforge.mods.toml`. From there, all initialization logic (e.g. [registering events][events] or [adding `DeferredRegister`s][registration]) can be specified within the constructor of the class.
-
-The main mod class must only have one public constructor; otherwise a `RuntimeException` will be thrown. The constructor may have **any** of the following arguments in **any** order; none of them are explicitly required. However, no duplicate parameters are allowed.
-
-Argument Type     | Description                                                                                              |
-------------------|----------------------------------------------------------------------------------------------------------|
-`IEventBus`       | The [mod-specific event bus][modbus] (needed for registration, events, etc.)                             |
-`ModContainer`    | The abstract container holding this mod's metadata                                                       |
-`FMLModContainer` | The actual container as defined by `javafml` holding this mod's metadata; an extension of `ModContainer` |
-`Dist`            | The [physical side][sides] this mod is loading on                                                        |
-
-```java
-@Mod("examplemod") // Must match a mod id in the neoforge.mods.toml
-public class ExampleMod {
-    // Valid constructor, only uses two of the available argument types
-    public ExampleMod(IEventBus modBus, ModContainer container) {
-        // Initialize logic here
     }
 }
 ```
 
-By default, a `@Mod` annotation is loaded on both [sides]. This can be changed by specifying the `dist` parameter:
+### 访问转换器特定属性
+
+[访问转换器特定属性][accesstransformer]通过 `[[accessTransformers]]` 标头绑定到指定访问转换器。这是一个[表数组][array]；在下一个标头之前，所有键/值属性都会附加到该访问转换器。访问转换器标头是可选的；但是一旦指定，所有元素都是必填的。
+
+| 属性   |  类型  |    默认值    |             说明                          |     示例        |
+|:------:|:------:|:------------:|:------------------------------------------:|:----------------|
+| `file` | string | **必填**     | 见[添加 AT][accesstransformer]。           | `file="at.cfg"` |
+
+### Mixin 配置属性
+
+[Mixin 配置属性][mixinconfig]通过 `[[mixins]]` 标头绑定到指定 mixin 配置。这是一个[表数组][array]；在下一个标头之前，所有键/值属性都会附加到该 mixin 块。mixin 标头是可选的；但是一旦指定，所有元素都是必填的。
+
+| 属性 |  类型  |    默认值    |             说明                       |     示例                         |
+|:--------:|:------:|:-------------:|:---------------------------------------------:|:----------------------------------|
+| `config` | string | **必填** | mixin 配置文件的位置。 | `config="examplemod.mixins.json"` |
+| `requiredMods` | array | `[]` | 这些 mixin 要应用时必须存在的模组 ID。 | `requiredMods=["sodium"]` |
+| `behaviorVersion` | string | _无_ | 要匹配其行为的 [fabric mixin 版本](https://github.com/FabricMC/Mixin/tags)。必须介于默认行为版本（每次 neo 离开破坏性更改窗口时固定）和运行时存在的 fabric mixin 版本之间。 | `behaviorVersion="0.17.1"` |
+
+### 依赖配置
+
+模组可以指定自己的依赖项，NeoForge 会在加载模组之前检查这些依赖项。这些配置使用[表数组][array] `[[dependencies.<modid>]]` 创建，其中 `modid` 是消费该依赖项的模组标识符。
+
+| 属性           | 类型    | 默认值        | 说明                                                                                                                                                                                                                                                                                                                                                                                                                                                     | 示例                                         |
+|----------------|---------|---------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|----------------------------------------------|
+| `modId`        | string  | **必填**      | 作为依赖项添加的模组标识符。                                                                                                                                                                                                                                                                                                                                                                                                                            | `modId="jei"`                                |
+| `type`         | string  | `"required"`  | 指定该依赖项的性质：`"required"` 是默认值，如果缺少该依赖项，会阻止模组加载；`"optional"` 在缺少依赖项时不会阻止模组加载，但仍会验证该依赖项是否兼容；`"incompatible"` 会在该依赖项存在时阻止模组加载；`"discouraged"` 在依赖项存在时仍允许模组加载，但会向用户显示警告。                                                                                                                       | `type="incompatible"`                        |
+| `reason`       | string  | _无_          | 可选的面向用户消息，用于描述为什么需要此依赖项，或为什么它不兼容。                                                                                                                                                                                                                                                                                                                                                                                       | `reason="integration"`                       |
+| `versionRange` | string  | `""`          | 语言加载器可接受的版本范围，表示为 [Maven Version Range][mvr]。空字符串匹配任意版本。                                                                                                                                                                                                                                                                                                                                                                   | `versionRange="[1, 2)"`                      |
+| `ordering`     | string  | `"NONE"`      | 定义模组是否必须在该依赖项之前（`"BEFORE"`）或之后（`"AFTER"`）加载。如果加载顺序无关，则返回 `"NONE"`。                                                                                                                                                                                                                                                                                                                                                 | `ordering="AFTER"`                           |
+| `side`         | string  | `"BOTH"`      | 该依赖项必须存在的[物理侧][sides]：`"CLIENT"`、`"SERVER"` 或 `"BOTH"`。                                                                                                                                                                                                                                                                                                                                                                                   | `side="CLIENT"`                              |
+| `referralUrl`  | string  | _无_          | 指向依赖项下载页面的 URL。当前未使用。                                                                                                                                                                                                                                                                                                                                                                                                                  | `referralUrl="https://library.example.com/"` |
+
+:::danger
+两个模组的 `ordering` 可能由于循环依赖导致崩溃，例如模组 A 必须在模组 B `"BEFORE"` 加载，同时模组 B 又必须在模组 A `"BEFORE"` 加载。
+:::
+
+## 模组入口点
+
+现在 `neoforge.mods.toml` 已经填写完毕，我们需要为模组提供入口点。入口点本质上是执行模组的起点。入口点本身由 `neoforge.mods.toml` 中使用的语言加载器决定。
+
+### `javafml` 和 `@Mod` {#javafml-and-mod}
+
+`javafml` 是 NeoForge 为 Java 编程语言提供的语言加载器。入口点通过带有 `@Mod` 注解的 public 类定义。`@Mod` 的值必须包含 `neoforge.mods.toml` 中指定的某个模组 ID。之后，所有初始化逻辑（例如[注册事件][events]或[添加 `DeferredRegister`][registration]）都可以在该类的构造函数中指定。
+
+主模组类必须只有一个 public 构造函数；否则会抛出 `RuntimeException`。构造函数可以以**任意**顺序包含以下**任意**参数；它们都不是显式必需的。不过，不允许重复参数。
+
+参数类型          | 说明                                                                                                  |
+------------------|-------------------------------------------------------------------------------------------------------|
+`IEventBus`       | [模组专用事件总线][modbus]（注册、事件等需要它）                                                      |
+`ModContainer`    | 保存此模组元数据的抽象容器                                                                            |
+`FMLModContainer` | 由 `javafml` 定义的实际容器，保存此模组元数据；是 `ModContainer` 的扩展                                |
+`Dist`            | 此模组正在加载的[物理侧][sides]                                                                       |
 
 ```java
-// Must match a mod id in the neoforge.mods.toml
-// This mod class will only be loaded on the physical client
+@Mod("examplemod") // 必须匹配 neoforge.mods.toml 中的某个模组 id
+public class ExampleMod {
+    // 有效构造函数，只使用了可用参数类型中的两个
+    public ExampleMod(IEventBus modBus, ModContainer container) {
+        // 在这里初始化逻辑
+    }
+}
+```
+
+默认情况下，`@Mod` 注解会在两个[侧][sides]上加载。可以通过指定 `dist` 参数来改变这一点：
+
+```java
+// 必须匹配 neoforge.mods.toml 中的某个模组 id
+// 此模组类只会在物理客户端上加载
 @Mod(value = "examplemod", dist = Dist.CLIENT) 
 public class ExampleModClient {
-    // Valid constructor
+    // 有效构造函数
     public ExampleModClient(FMLModContainer container, IEventBus modBus, Dist dist) {
-        // Initialize client-only logic here
+        // 在这里初始化仅客户端逻辑
     }
 }
 ```
 
 :::note
-An entry in `neoforge.mods.toml` does not need a corresponding `@Mod` annotation. Likewise, an entry in the `neoforge.mods.toml` can have multiple `@Mod` annotations, for example if you want to separate common logic and client only logic.
+`neoforge.mods.toml` 中的条目不需要对应的 `@Mod` 注解。同样，`neoforge.mods.toml` 中的一个条目也可以有多个 `@Mod` 注解，例如当你想要分离通用逻辑和仅客户端逻辑时。
 :::
 
 [accesstransformer]: ../advanced/accesstransformers.md#adding-ats
@@ -252,8 +252,8 @@ An entry in `neoforge.mods.toml` does not need a corresponding `@Mod` annotation
 [javafml]: #javafml-and-mod
 [jei]: https://www.curseforge.com/minecraft/mc-mods/jei
 [mcversioning]: versioning.md#minecraft
-[mdkgradleproperties]: https://github.com/NeoForgeMDKs/MDK-1.21.6-NeoGradle/blob/main/gradle.properties
-[mdkneoforgemodstoml]: https://github.com/NeoForgeMDKs/MDK-1.21.6-NeoGradle/blob/main/src/main/resources/META-INF/neoforge.mods.toml
+[mdkgradleproperties]: https://github.com/NeoForgeMDKs/MDK-26.1-NeoGradle/blob/main/gradle.properties
+[mdkneoforgemodstoml]: https://github.com/NeoForgeMDKs/MDK-26.1-NeoGradle/blob/main/src/main/resources/META-INF/neoforge.mods.toml
 [neoforgemodstoml]: #neoforgemodstoml
 [mixinconfig]: https://github.com/SpongePowered/Mixin/wiki/Introduction-to-Mixins---The-Mixin-Environment#mixin-configuration-files
 [modbus]: ../concepts/events.md#event-buses
@@ -261,7 +261,7 @@ An entry in `neoforge.mods.toml` does not need a corresponding `@Mod` annotation
 [multiline]: https://toml.io/en/v1.0.0#string
 [mvr]: https://maven.apache.org/enforcer/enforcer-rules/versionRanges.html
 [neoversioning]: versioning.md#neoforge
-[packaging]: structuring.md#packaging
+[packaging]: structuring.md#包结构
 [registration]: ../concepts/registries.md#deferredregister
 [resource]: ../resources/index.md
 [serviceload]: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/ServiceLoader.html#load(java.lang.Class)

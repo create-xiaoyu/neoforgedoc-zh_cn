@@ -1,64 +1,64 @@
 ---
 sidebar_position: 5
 ---
-# Entity Renderers
+# 实体渲染器 {#entity-renderers}
 
-Entity renderers are used to define rendering behavior for an entity. They only exist on the [logical and physical client][sides].
+实体渲染器用于定义实体的渲染行为。它们只存在于[逻辑客户端和物理客户端][sides]。
 
-Entity rendering uses what is known as entity render states. Simply put, this is an object that holds all values that the renderer needs. Every time the entity is rendered, the render state is updated, and then the `#submit` method uses that to submit the desired [features] needed to render the entity at a later point in time.
+实体渲染使用一种称为实体渲染状态的东西。简单来说，它是一个持有渲染器所需所有值的对象。每次渲染实体时，都会更新渲染状态，然后 `#submit` 方法会使用该状态提交稍后渲染该实体所需的目标[特性][features]。
 
-## Creating an Entity Renderer
+## 创建实体渲染器 {#creating-an-entity-renderer}
 
-The simplest entity renderer is one that directly extends `EntityRenderer`:
+最简单的实体渲染器是直接扩展 `EntityRenderer` 的渲染器：
 
 ```java
-// The generic type in the superclass should be set to what entity you want to render.
-// If you wanted to enable rendering for any entity, you'd use Entity, like we do here.
-// You'd also use an EntityRenderState that fits your use case. More on this below.
+// 超类中的泛型类型应设置为你想渲染的实体类型。
+// 如果你想为任何实体启用渲染，就会像这里一样使用 Entity。
+// 你还会使用适合你用例的 EntityRenderState。下面会对此做更多说明。
 public class MyEntityRenderer extends EntityRenderer<Entity, EntityRenderState> {
-    // In our constructor, we just forward to super.
+    // 在构造器中，我们只转发给 super。
     public MyEntityRenderer(EntityRendererProvider.Context context) {
         super(context);
     }
 
-    // Tell the render engine how to create a new entity render state.
+    // 告诉渲染引擎如何创建新的实体渲染状态。
     @Override
     public EntityRenderState createRenderState() {
         return new EntityRenderState();
     }
 
-    // Update the render state by copying the needed values from the passed entity to the passed state.
-    // Both Entity and EntityRenderState may be replaced with more concrete types,
-    // based on the generic types that have been passed to the supertype.
+    // 通过把需要的值从传入实体复制到传入状态，来更新渲染状态。
+    // Entity 和 EntityRenderState 都可以替换为更具体的类型，
+    // 具体取决于传给超类型的泛型类型。
     @Override
     public void extractRenderState(Entity entity, EntityRenderState state, float partialTick) {
         super.extractRenderState(entity, state, partialTick);
-        // Extract and store any additional values in the state here.
+        // 在这里提取并存储状态中的任何额外值。
     }
     
-    // Actually submit the features of the entity to render.
-    // The first parameter matches the render state's generic type.
-    // Calling super will handle leash and name tag submission for you, if applicable.
+    // 真正提交要渲染的实体特性。
+    // 第一个参数匹配渲染状态的泛型类型。
+    // 如适用，调用 super 会为你处理拴绳和名称标签的提交。
     @Override
     public void submit(EntityRenderState renderState, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState cameraState) {
         super.submit(renderState, poseStack, collector, cameraState);
-        // Do your own submission here
+        // 在这里执行你自己的提交
     }
 }
 ```
 
-Now that we have our entity renderer, we also need to register it and connect it to its owning entity. This is done in [`EntityRenderersEvent.RegisterRenderers`][events] like so:
+现在我们有了实体渲染器，还需要注册它并将其连接到所属实体。这可以在 [`EntityRenderersEvent.RegisterRenderers`][events] 中完成，如下所示：
 
 ```java
-@SubscribeEvent // on the mod event bus only on the physical client
+@SubscribeEvent // 在模组事件总线上，且仅在物理客户端
 public static void registerEntityRenderers(EntityRenderersEvent.RegisterRenderers event) {
     event.registerEntityRenderer(MY_ENTITY_TYPE.get(), MyEntityRenderer::new);
 }
 ```
 
-## Entity Render States
+## 实体渲染状态 {#entity-render-states}
 
-As mentioned before, entity render states are used to separate values used for rendering from the actual entity's values. There's nothing more to them, they are really just mutable data storage objects. As such, extending is really easy:
+如前所述，实体渲染状态用于把渲染所用的值与实际实体的值分离。除此之外它们没有更多内容，实际上只是可变的数据存储对象。因此，扩展它非常简单：
 
 ```java
 public class MyEntityRenderState extends EntityRenderState {
@@ -66,39 +66,38 @@ public class MyEntityRenderState extends EntityRenderState {
 }
 ```
 
-That's literally it. Extend the class, add your field, change the generic type in `EntityRenderer` to your class, and off you go. The only thing left to do now is to update that `stackInHand` field in `EntityRenderer#extractRenderState`, as explained above.
+真的就这样。扩展该类，添加你的字段，把 `EntityRenderer` 中的泛型类型改成你的类，然后继续即可。现在剩下唯一要做的事，是按上文说明在 `EntityRenderer#extractRenderState` 中更新 `stackInHand` 字段。
 
-### Render State Modifications
+### 渲染状态修改 {#render-state-modifications}
 
-In addition to being able to define new entity render states, NeoForge introduces a system that allows modifying existing render states.
+除了能够定义新的实体渲染状态之外，NeoForge 还引入了一个允许修改现有渲染状态的系统。
 
-To do so, a `ContextKey<T>` (where `T` is the type of the data you want to change) can be created and stored in a static field. Then, you can use it in an event handler for the `RegisterRenderStateModifiersEvent` like so:
+为此，可以创建一个 `ContextKey<T>`（其中 `T` 是你想更改的数据类型）并将其存储在静态字段中。然后，你可以在 `RegisterRenderStateModifiersEvent` 的事件处理器中像这样使用它：
 
 ```java
 public static final ContextKey<String> EXAMPLE_CONTEXT = new ContextKey<>(
-    // The id of your context key. Used for distinguishing between keys internally.
+    // 你的上下文键 id。内部用于区分键。
     Identifier.fromNamespaceAndPath("examplemod", "example_context"));
 
-@SubscribeEvent // on the mod event bus only on the physical client
+@SubscribeEvent // 在模组事件总线上，且仅在物理客户端
 public static void registerRenderStateModifiers(RegisterRenderStateModifiersEvent event) {
     event.registerEntityModifier(
-        // A TypeToken for the renderer. It is REQUIRED for this to be instantiated as an anonymous class
-        // (i.e., with {} at the end) and to have explicit generic parameters, due to generics nonsense.
+        // 渲染器的 TypeToken。由于泛型相关问题，它必须实例化为匿名类
+        //（即末尾带 {}），并且必须有显式泛型参数。
         new TypeToken<LivingEntityRenderer<LivingEntity, LivingEntityRenderState, ?>>(){},
-        // The modifier itself. This is a BiConsumer of the entity and the entity render state.
-        // Exact generic types are inferred from the generics in the renderer class used.
+        // 修饰符本身。这是实体和实体渲染状态的 BiConsumer。
+        // 准确的泛型类型会从所用渲染器类中的泛型推断出来。
         (entity, state) -> state.setRenderData(EXAMPLE_CONTEXT, "Hello World!");
     );
     
-    // Overload of the above method that accepts a Class<?>.
-    // This should ONLY be used for renderers without any generics, such as PigRenderer.
+    // 上面方法的重载，接受一个 Class<?>。
+    // 这只应当用于没有任何泛型的渲染器，例如 PigRenderer。
     event.registerEntityModifier(
         PigRenderer.class,
         (entity, state) -> state.setRenderData(EXAMPLE_CONTEXT, "Hello World!");
     );
 
-    // Convenience method for working around issues around modifying an avatar's
-    // render state (e.g. players).
+    // 用于绕过修改 avatar 渲染状态（例如玩家）时相关问题的便利方法。
     event.registerAvatarEntityModifier(new AvatarRenderStateModifier() {
         @Override
         public <T extends Avatar & ClientAvatarEntity> void accept(T avatar, AvatarRenderState state) {
@@ -109,18 +108,18 @@ public static void registerRenderStateModifiers(RegisterRenderStateModifiersEven
 ```
 
 :::tip
-By passing `null` as the second parameter to `EntityRenderState#setRenderData`, the value can be cleared. For example:
+通过向 `EntityRenderState#setRenderData` 的第二个参数传入 `null`，可以清除该值。例如：
 
 ```java
 state.setRenderData(EXAMPLE_CONTEXT, null);
 ```
 :::
 
-This data can then be retrieved via `EntityRenderState#getRenderData` where needed. Helper methods `#getRenderDataOrThrow` and `#getRenderDataOrDefault` are available as well.
+随后可以在需要时通过 `EntityRenderState#getRenderData` 取回这些数据。辅助方法 `#getRenderDataOrThrow` 和 `#getRenderDataOrDefault` 也可用。
 
-## Hierarchy
+## 层级 {#hierarchy}
 
-Like entities themselves, entity renderers have a class hierarchy, though not as layered. The most important classes of the hierarchy are related like this (red classes are `abstract`, blue classes are not):
+和实体本身一样，实体渲染器也有类层级，不过没有那么多层。层级中最重要的类关系如下（红色类是 `abstract`，蓝色类不是）：
 
 ```mermaid
 graph LR;
@@ -138,149 +137,149 @@ graph LR;
     class ArmorStandRenderer,AvatarRenderer blue;
 ```
 
-- `EntityRenderer`: The abstract base class. Many renderers, notably almost all renderers for non-living entities, extend this class directly.
-- `ArrowRenderer`, `AbstractBoatRenderer`, `AbstractMinecartRenderer`: These exist mainly for convenience, and are used as parents for more specific renderers.
-- `LivingEntityRenderer`: The abstract base class for renderers for [living entities][livingentity]. Direct subclasses include `ArmorStandRenderer` and `AvatarRenderer`.
-- `ArmorStandRenderer`: Self-explanatory.
-- `AvatarRenderer`: Used to render avatars, such as players. Note that unlike most other renderers, multiple instances of this class used for different contexts may exist at the same time.
-- `MobRenderer`: The abstract base class for renderers for `Mob`s. Many renderers extend this directly.
-- `AgeableMobRenderer`: The abstract base class for renderers for `Mob`s that have child variants. This includes monsters with child variants, such as hoglins.
-- `HumanoidMobRenderer`: The abstract base class for humanoid entity renderers. Used by e.g. zombies and skeletons.
+- `EntityRenderer`：抽象基类。许多渲染器，尤其几乎所有非生物实体的渲染器，都会直接扩展该类。
+- `ArrowRenderer`、`AbstractBoatRenderer`、`AbstractMinecartRenderer`：这些主要为了方便而存在，并作为更具体渲染器的父类使用。
+- `LivingEntityRenderer`：用于[生物实体][livingentity]渲染器的抽象基类。直接子类包括 `ArmorStandRenderer` 和 `AvatarRenderer`。
+- `ArmorStandRenderer`：不言自明。
+- `AvatarRenderer`：用于渲染 avatar，例如玩家。注意，与大多数其他渲染器不同，该类可能同时存在多个实例，并用于不同上下文。
+- `MobRenderer`：用于 `Mob` 渲染器的抽象基类。许多渲染器会直接扩展它。
+- `AgeableMobRenderer`：用于带幼年变体的 `Mob` 渲染器的抽象基类。这包括带幼年变体的怪物，例如疣猪兽。
+- `HumanoidMobRenderer`：用于类人实体渲染器的抽象基类。例如由僵尸和骷髅使用。
 
-As with the various entity classes, use what fits your use case most. Be aware that many of these classes have corresponding type bounds in their generics; for example, `LivingEntityRenderer` has type bounds for `LivingEntity` and `LivingEntityRenderState`.
+与各种实体类一样，选择最适合你用例的类。请注意，这些类中许多都有对应的泛型类型边界；例如，`LivingEntityRenderer` 对 `LivingEntity` 和 `LivingEntityRenderState` 有类型边界。
 
-## Entity Models, Layer Definitions and Render Layers
+## 实体模型、层定义与渲染层 {#entity-models-layer-definitions-and-render-layers}
 
-More complex entity renderers, notably `LivingEntityRenderer`, use a layer system, where each layer is represented as a `RenderLayer`. A renderer can use multiple `RenderLayer`s, and the renderer can decide what layer(s) to submit at what time. For example, the elytra uses a separate layer that is handled independently of the `LivingEntity` wearing it. Similarly, player capes are also a separate layer.
+更复杂的实体渲染器，尤其是 `LivingEntityRenderer`，会使用层系统，其中每个层都表示为一个 `RenderLayer`。一个渲染器可以使用多个 `RenderLayer`，渲染器也可以决定在什么时间提交哪些层。例如，鞘翅使用一个独立层，该层独立于穿戴它的 `LivingEntity` 处理。类似地，玩家披风也是一个独立层。
 
-`RenderLayer`s define a `#submit` method, which - surprise! - submits the [features] required to render the layer. As with most other submit methods, you can basically submit whatever you want in here. However, a very common use case is to submit a separate model in here, for example for armor or similar pieces of equipment.
+`RenderLayer` 定义了一个 `#submit` 方法，它会提交渲染该层所需的[特性][features]。惊喜吧！和大多数其他 submit 方法一样，你基本上可以在这里提交任何你想要的内容。不过，一个非常常见的用例是在这里提交一个单独的模型，例如用于护甲或类似装备部件。
 
-For this, we first need a model we can submit. We use the `Model` class to do this. `Model`s are basically a list of cubes and associated textures for the renderer to use. They are commonly created statically when the entity renderer's constructor is first created.
+为此，我们首先需要一个可以提交的模型。我们使用 `Model` 类来完成这件事。`Model` 基本上是一组立方体以及供渲染器使用的关联纹理。它们通常会在实体渲染器构造器第一次创建时静态创建。
 
 :::note
-Since we now operate on `LivingEntityRenderer`s, the following code will assume that `MyEntity extends LivingEntity` and `MyEntityRenderState extends LivingEntityRenderState`, to match generic type bounds.
+由于我们现在操作的是 `LivingEntityRenderer`，下面的代码会假设 `MyEntity extends LivingEntity` 且 `MyEntityRenderState extends LivingEntityRenderState`，以匹配泛型类型边界。
 :::
 
-### Creating an Entity Model Class and a Layer Definition
+### 创建实体模型类和层定义 {#creating-an-entity-model-class-and-a-layer-definition}
 
-Let's start by creating an entity model class:
+先从创建实体模型类开始：
 
 ```java
 public class MyEntityModel extends EntityModel<MyEntityRenderState> {}
 ```
 
-Note that in the above example, we directly extend `EntityModel`; depending on your use case, it might be more appropriate to use one of the subclasses, or even just `Model` or a non-entity-related subclass of `Model`, instead. When creating a new model, it is recommended you have a look at whatever existing model is closest to your use case, and then work from there.
+注意，在上面的示例中，我们直接扩展 `EntityModel`；根据你的用例，使用它的某个子类，甚至直接使用 `Model` 或某个与实体无关的 `Model` 子类，可能更合适。创建新模型时，建议看看最接近你用例的现有模型，然后从那里开始。
 
-Next, we create a `LayerDefinition`. A `LayerDefinition` is basically a list of cubes that we can then bake to an `EntityModel`. Defining a `LayerDefinition` looks something like this:
+接下来，我们创建一个 `LayerDefinition`。`LayerDefinition` 基本上是一组立方体，之后可以烘焙为 `EntityModel`。定义 `LayerDefinition` 看起来大致如下：
 
 ```java
 public class MyEntityModel extends EntityModel<MyEntityRenderState> {
-    // A static method in which we create our layer definition. createBodyLayer() is the name
-    // most vanilla models use. If you have multiple layers, you will have multiple of these static methods.
+    // 一个静态方法，我们在其中创建层定义。createBodyLayer() 是
+    // 大多数原版模型使用的名称。如果你有多个层，就会有多个这样的静态方法。
     public static LayerDefinition createBodyLayer() {
-        // Create our mesh.
+        // 创建我们的 mesh。
         MeshDefinition mesh = new MeshDefinition();
-        // The mesh initially contains no object other than the root, which is invisible (has a size of 0x0x0).
+        // mesh 最初除了 root 之外不包含任何对象；root 是不可见的（尺寸为 0x0x0）。
         PartDefinition root = mesh.getRoot();
-        // We add a head part.
+        // 添加一个 head 部件。
         PartDefinition head = root.addOrReplaceChild(
-            // The name of the part.
+            // 部件名称。
             "head",
-            // The CubeListBuilder we want to add.
+            // 要添加的 CubeListBuilder。
             CubeListBuilder.create()
-                // The UV coordinates to use within the texture. Texture binding itself is explained below.
-                // In this example, we start at U=10, V=20.
+                // 纹理中要使用的 UV 坐标。纹理绑定本身会在下文解释。
+                // 在这个示例中，我们从 U=10, V=20 开始。
                 .texOffs(10, 20)
-                // Add our cube. May be called multiple times to add multiple cubes.
-                // This is relative to the parent part. For the root part, it is relative to the entity's position.
-                // Be aware that the y axis is flipped, i.e. "up" is subtractive and "down" is additive.
+                // 添加我们的立方体。可以多次调用以添加多个立方体。
+                // 这是相对于父部件的。对于 root 部件，则相对于实体位置。
+                // 注意 y 轴是反向的，也就是“向上”为减小，“向下”为增大。
                 .addBox(
-                    // The top-left-back corner of the cube, relative to the parent object's position.
+                    // 立方体左上后角，相对于父对象的位置。
                     -5, -5, -5,
-                    // The size of the cube.
+                    // 立方体尺寸。
                     10, 10, 10
                 )
-                // Call texOffs and addBox again to add another cube.
+                // 再次调用 texOffs 和 addBox 以添加另一个立方体。
                 .texOffs(30, 40)
                 .addBox(-1, -1, -1, 1, 1, 1)
-                // Various overloads of addBox() are available, which allow for additional operations
-                // such as texture mirroring, texture scaling, specifying the directions to be rendered,
-                // and a global scale to all cubes, known as a CubeDeformation.
-                // This example uses the latter, please check the usages of the individual methods for more examples.
+                // addBox() 有各种重载，允许额外操作，
+                // 例如纹理镜像、纹理缩放、指定要渲染的方向，
+                // 以及对所有立方体应用全局缩放（称为 CubeDeformation）。
+                // 此示例使用后者；更多示例请查看各个方法的用法。
                 .texOffs(50, 60)
                 .addBox(5, 5, 5, 4, 4, 4, CubeDeformation.extend(1.2f)),
-            // The initial positioning to apply to all elements of the CubeListBuilder. Besides PartPose#offset,
-            // PartPose#offsetAndRotation is also available. This can be reused across multiple PartDefinitions.
-            // This may not be used by all models. For example, making custom armor layers will use the associated
-            // player (or other humanoid) renderer's PartPose instead to have the armor "snap" to the player model.
+            // 应用于 CubeListBuilder 中所有元素的初始定位。除了 PartPose#offset，
+            // 还可以使用 PartPose#offsetAndRotation。它可以在多个 PartDefinition 之间复用。
+            // 并非所有模型都会使用它。例如，制作自定义护甲层会改用关联的
+            // 玩家（或其他类人）渲染器的 PartPose，以便让护甲“贴合”玩家模型。
             PartPose.offset(0, 8, 0)
         );
-        // We can now add children to any PartDefinition, thus creating a hierarchy.
+        // 现在我们可以向任何 PartDefinition 添加子部件，从而创建层级。
         PartDefinition part1 = root.addOrReplaceChild(...);
         PartDefinition part2 = head.addOrReplaceChild(...);
         PartDefinition part3 = part1.addOrReplaceChild(...);
-        // At the end, we create a LayerDefinition from the MeshDefinition.
-        // The two integers are the expected dimensions of the texture; 64x32 in our example.
+        // 最后，我们从 MeshDefinition 创建 LayerDefinition。
+        // 两个整数是纹理的预期尺寸；在我们的示例中是 64x32。
         return LayerDefinition.create(mesh, 64, 32);
     }
 }
 ```
 
 :::tip
-The [Blockbench][blockbench] modeling program is a great help in creating entity models. To do so, choose the Modded Entity option when creating your model in Blockbench.
+[Blockbench][blockbench] 建模程序对创建实体模型很有帮助。为此，在 Blockbench 中创建模型时选择 Modded Entity 选项。
 
-Blockbench also has an option to export models as a `LayerDefinition` creation method, which can be found under `File -> Export -> Export Java Entity`.
+Blockbench 也有一个将模型导出为 `LayerDefinition` 创建方法的选项，可在 `File -> Export -> Export Java Entity` 下找到。
 :::
 
-### Registering a Layer Definition
+### 注册层定义 {#registering-a-layer-definition}
 
-Once we have our entity layer definition, we need to register it in `EntityRenderersEvent.RegisterLayerDefinitions`. To do so, we need a `ModelLayerLocation`, which essentially acts as an identifier for our layer (remember, one entity can have multiple layers).
+一旦有了实体层定义，就需要在 `EntityRenderersEvent.RegisterLayerDefinitions` 中注册它。为此，我们需要一个 `ModelLayerLocation`，它本质上充当该层的标识符（记住，一个实体可以有多个层）。
 
 ```java
-// Our ModelLayerLocation.
+// 我们的 ModelLayerLocation。
 public static final ModelLayerLocation MY_LAYER = new ModelLayerLocation(
-    // Should be the name of the entity this layer belongs to.
-    // May be more generic if this layer can be used on multiple entities.
+    // 应当是该层所属实体的名称。
+    // 如果该层可用于多个实体，也可以更泛化。
     Identifier.fromNamespaceAndPath("examplemod", "example_entity"),
-    // The name of the layer itself. Should be main for the entity's base model,
-    // and a more descriptive name (e.g. "wings") for more specific layers.
+    // 层本身的名称。实体基础模型应使用 main，
+    // 更具体的层则应使用更具描述性的名称（例如 "wings"）。
     "main"
 );
 
-@SubscribeEvent // on the mod event bus only on the physical client
+@SubscribeEvent // 在模组事件总线上，且仅在物理客户端
 public static void registerLayerDefinitions(EntityRenderersEvent.RegisterLayerDefinitions event) {
-    // Add our layer here.
+    // 在这里添加我们的层。
     event.add(MY_LAYER, MyEntityModel::createBodyLayer);
 }
 ```
 
-### Creating a Render Layer and Baking a Layer Definition
+### 创建渲染层并烘焙层定义 {#creating-a-render-layer-and-baking-a-layer-definition}
 
-The next step is to bake the layer definition, something for which we will first return to the entity model class:
+下一步是烘焙层定义。为此，我们先回到实体模型类：
 
 ```java
 public class MyEntityModel extends EntityModel<MyEntityRenderState> {
-    // Storing specific model parts as fields for use below.
+    // 将特定模型部件作为字段存储，以供下文使用。
     private final ModelPart head;
     
-    // The ModelPart passed here is the root of our baked model.
-    // We will get to the actual baking in just a moment.
+    // 这里传入的 ModelPart 是我们已烘焙模型的 root。
+    // 我们马上会讲到实际烘焙。
     public MyEntityModel(ModelPart root) {
-        // The super constructor call can optionally specify a RenderType.
+        // super 构造器调用可以选择指定一个 RenderType。
         super(root);
-        // Store the head part for use below.
+        // 存储 head 部件以供下文使用。
         this.head = root.getChild("head");
     }
 
     public static LayerDefinition createBodyLayer() {...}
 
-    // Use this method to update the model rotations, visibility etc. from the render state. If you change the
-    // generic parameter of the EntityModel superclass, this parameter type changes with it.
+    // 使用这个方法根据渲染状态更新模型旋转、可见性等。如果你更改了
+    // EntityModel 超类的泛型参数，该参数类型也会随之变化。
     @Override
     public void setupAnim(MyEntityRenderState state) {
-        // Calling super to reset all values to default.
+        // 调用 super 将所有值重置为默认值。
         super.setupAnim(state);
-        // Change the model parts.
+        // 更改模型部件。
         head.visible = state.myBoolean();
         head.xRot = state.myXRotation();
         head.yRot = state.myYRotation();
@@ -289,45 +288,45 @@ public class MyEntityModel extends EntityModel<MyEntityRenderState> {
 }
 ```
 
-Now that our model is able to properly receive a baked `ModelPart`, we can create our `RenderLayer` subclass and use it for baking the `LayerDefinition` like so:
+现在模型已经能正确接收烘焙后的 `ModelPart`，我们可以创建自己的 `RenderLayer` 子类，并用它来烘焙 `LayerDefinition`，如下所示：
 
 ```java
-// The generic parameters need the proper types you used everywhere else up to this point.
+// 泛型参数需要使用你到目前为止在其他地方使用的正确类型。
 public class MyRenderLayer extends RenderLayer<MyEntityRenderState, MyEntityModel> {
     private final MyEntityModel model;
     
-    // Create the render layer. The renderer parameter is required for passing to super.
-    // Other parameters can be added as needed. For example, we need the EntityModelSet for model baking.
+    // 创建渲染层。renderer 参数必须传给 super。
+    // 可以按需添加其他参数。例如，我们需要 EntityModelSet 来进行模型烘焙。
     public MyRenderLayer(MyEntityRenderer renderer, EntityModelSet entityModelSet) {
         super(renderer);
-        // Bake and store our layer definition, using the ModelLayerLocation from back when we registered the layer definition.
-        // If applicable, you can also store multiple models this way and use them below.
+        // 烘焙并存储我们的层定义，使用我们当初注册层定义时的 ModelLayerLocation。
+        // 如适用，你也可以用这种方式存储多个模型并在下文使用。
         this.model = new MyEntityModel(entityModelSet.bakeLayer(MY_LAYER));
     }
 
     @Override
     public void submit(PoseStack poseStack, SubmitNodeCollector collector, int lightCoords, MyEntityRenderState renderState, float yRot, float xRot) {
-        // Submit the features for the layer here. We have stored the entity model in a field, you probably want to use it in some way.
+        // 在这里提交该层的特性。我们已经把实体模型存入字段，你很可能会以某种方式使用它。
         collector
-            .order(1) // We submit the feature on a later iteration so it renders on top of the entity
+            .order(1) // 我们在稍后的迭代中提交该特性，使它渲染在实体之上
             .submitModel(this.model, renderState, poseStack, ...);
     }
 }
 ```
 
-### Adding a Render Layer to an Entity Renderer
+### 向实体渲染器添加渲染层 {#adding-a-render-layer-to-an-entity-renderer}
 
-Finally, to tie it all together, we can add the layer to our renderer (which, if you remember, now needs to be a living renderer) like so:
+最后，为了把所有内容连接起来，我们可以把层添加到渲染器中（如果你还记得，它现在需要是一个生物渲染器），如下所示：
 
 ```java
-// Plugging in our custom render state class as the generic type.
-// Also, we need to implement RenderLayerParent. Some existing renderers, such as LivingEntityRenderer, do this for you.
+// 将我们的自定义渲染状态类插入为泛型类型。
+// 此外，我们需要实现 RenderLayerParent。一些现有渲染器，例如 LivingEntityRenderer，会为你这样做。
 public class MyEntityRenderer extends LivingEntityRenderer<MyEntity, MyEntityRenderState, MyEntityModel> {
     public MyEntityRenderer(EntityRendererProvider.Context context) {
-        // For LivingEntityRenderer, the super constructor requires a "base" model and a shadow radius to be supplied.
+        // 对 LivingEntityRenderer 而言，super 构造器需要提供一个“基础”模型和阴影半径。
         super(context, new MyEntityModel(context.bakeLayer(MY_LAYER)), 0.5f);
-        // Add the layer. Get the EntityModelSet from the context. For the purpose of the example,
-        // we ignore that the render layer submits the "base" model, this would be a different model in practice.
+        // 添加层。从 context 获取 EntityModelSet。出于示例目的，
+        // 我们忽略渲染层提交的是“基础”模型这一点；实践中它会是另一个模型。
         this.addLayer(new MyRenderLayer(this, context.getModelSet()));
     }
 
@@ -339,20 +338,20 @@ public class MyEntityRenderer extends LivingEntityRenderer<MyEntity, MyEntityRen
     @Override
     public void extractRenderState(MyEntity entity, MyEntityRenderState state, float partialTick) {
         super.extractRenderState(entity, state, partialTick);
-        // Extract your own stuff here, see the beginning of the article.
+        // 在这里提取你自己的东西，见本文开头。
     }
 
     @Override
     public void submit(MyEntityRenderState renderState, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState cameraState) {
-        // Calling super will automatically submit the features of the layer for you.
+        // 调用 super 会自动为你提交该层的特性。
         super.submit(renderState, poseStack, collector, cameraState);
-        // Then, do custom submission here, if applicable.
+        // 然后，如适用，在这里进行自定义提交。
     }
 
-    // getTextureLocation is an abstract method in LivingEntityRenderer that we need to override.
-    // The texture path is relative to the namespace, so it must specify the exact path within the namespace in the assets directory.
-    // In this example, the texture should be located at `assets/examplemod/textures/entity/example_entity.png`.
-    // The texture will then be supplied to and used by the model.
+    // getTextureLocation 是 LivingEntityRenderer 中的抽象方法，我们需要重写它。
+    // 纹理路径相对于命名空间，因此必须指定 assets 目录中该命名空间内的确切路径。
+    // 在这个示例中，纹理应位于 `assets/examplemod/textures/entity/example_entity.png`。
+    // 然后该纹理会被提供给模型并由模型使用。
     @Override
     public Identifier getTextureLocation(MyEntityRenderState state) {
         return Identifier.fromNamespaceAndPath("examplemod", "textures/entity/example_entity.png");
@@ -360,9 +359,9 @@ public class MyEntityRenderer extends LivingEntityRenderer<MyEntity, MyEntityRen
 }
 ```
 
-### All At Once
+### 汇总示例 {#all-at-once}
 
-A bit much? Since this system is quite complex, here's all the components listed again with (almost) no fluff:
+有点多？由于这个系统相当复杂，下面再次列出所有组件，并（几乎）去掉解释：
 
 ```java
 public class MyEntity extends LivingEntity {...}
@@ -454,88 +453,87 @@ public class MyEntityRenderer extends LivingEntityRenderer<MyEntity, MyEntityRen
 ```
 
 ```java
-@SubscribeEvent // on the mod event bus only on the physical client
+@SubscribeEvent // 在模组事件总线上，且仅在物理客户端
 public static void registerLayerDefinitions(EntityRenderersEvent.RegisterLayerDefinitions event) {
     event.add(MyEntityModel.MY_LAYER, MyEntityModel::createBodyLayer);
 }
 
-@SubscribeEvent // on the mod event bus only on the physical client
+@SubscribeEvent // 在模组事件总线上，且仅在物理客户端
 public static void registerEntityRenderers(EntityRenderersEvent.RegisterRenderers event) {
     event.registerEntityRenderer(MY_ENTITY_TYPE.get(), MyEntityRenderer::new);
 }
 ```
 
-## Modifying Existing Entity Renderers
+## 修改现有实体渲染器 {#modifying-existing-entity-renderers}
 
-In some scenarios, it is desirable to add to an existing entity renderer, e.g. for rendering additional effects on an existing entity. Most of the time, this will affect living entities, i.e., entities with a `LivingEntityRenderer`. This enables us to add [render layers][renderlayer] to an entity like so:
+在某些场景中，向现有实体渲染器添加内容是有用的，例如为现有实体渲染额外效果。大多数时候，这会影响生物实体，也就是拥有 `LivingEntityRenderer` 的实体。这使我们可以像这样向实体添加[渲染层][renderlayer]：
 
 ```java
-@SubscribeEvent // on the mod event bus only on the physical client
+@SubscribeEvent // 在模组事件总线上，且仅在物理客户端
 public static void addLayers(EntityRenderersEvent.AddLayers event) {
-    // Add a layer to every single entity type.
+    // 向每一种实体类型添加一个层。
     for (EntityType<?> entityType : event.getEntityTypes()) {
-        // Get our renderer.
+        // 获取我们的渲染器。
         EntityRenderer<?, ?> renderer = event.getRenderer(entityType);
-        // We check if our render layer is supported by the renderer.
-        // If you want a more general-purpose render layer, you will need to work with wildcard generics.
+        // 检查我们的渲染层是否受该渲染器支持。
+        // 如果你想要一个更通用的渲染层，需要使用通配符泛型。
         if (renderer instanceof MyEntityRenderer myEntityRenderer) {
-            // Add the layer to the renderer. Like above, construct a new MyRenderLayer.
-            // The EntityModelSet can be retrieved from the event through #getEntityModels.
+            // 向渲染器添加层。和上面一样，构造一个新的 MyRenderLayer。
+            // EntityModelSet 可以通过 #getEntityModels 从事件中获取。
             myEntityRenderer.addLayer(new MyRenderLayer(renderer, event.getEntityModels()));
         }
     }
 }
 ```
 
-For players, a bit of special-casing is required because there can actually be multiple player renderers. These are managed separately by the event. We can interact with them like so:
+对于玩家，需要一些特殊处理，因为实际上可能存在多个玩家渲染器。这些渲染器由事件单独管理。我们可以像这样与它们交互：
 
 ```java
-@SubscribeEvent // on the mod event bus only on the physical client
+@SubscribeEvent // 在模组事件总线上，且仅在物理客户端
 public static void addPlayerLayers(EntityRenderersEvent.AddLayers event) {
-    // Iterate over all possible player models.
+    // 遍历所有可能的玩家模型。
     for (PlayerModelType type : event.getSkins()) {
-        // Get the associated AvatarRenderer.
+        // 获取关联的 AvatarRenderer。
         AvatarRenderer<AbstractClientPlayer> playerRenderer = event.getPlayerRenderer(type);
         if (playerRenderer != null) {
-            // Add the layer to the renderer. This assumes that the render layer
-            // has proper generics to support players and player renderers.
+            // 向渲染器添加层。这里假设该渲染层
+            // 具有合适的泛型以支持玩家和玩家渲染器。
             playerRenderer.addLayer(new MyRenderLayer(playerRenderer, event.getEntityModels()));
         }
     }
 }
 ```
 
-## Animations
+## 动画 {#animations}
 
-Minecraft includes an animation system for entity models through the `AnimationDefinition` class. NeoForge adds a system that allows these entity animations to be defined in JSON files, similar to third-party libraries such as [GeckoLib][geckolib].
+Minecraft 通过 `AnimationDefinition` 类为实体模型提供动画系统。NeoForge 添加了一个系统，允许这些实体动画在 JSON 文件中定义，类似于 [GeckoLib][geckolib] 等第三方库。
 
-Animations are defined in JSON files located at `assets/<namespace>/neoforge/animations/entity/<path>.json` (so for the [resource location][rl] `examplemod:example`, the file would be located at `assets/examplemod/neoforge/animations/entity/example.json`). The format of an animation file is as follows:
+动画定义在位于 `assets/<namespace>/neoforge/animations/entity/<path>.json` 的 JSON 文件中（因此对于[资源位置][rl] `examplemod:example`，文件会位于 `assets/examplemod/neoforge/animations/entity/example.json`）。动画文件的格式如下：
 
 ```json5
 {
-    // The duration of the animation, in seconds.
+    // 动画持续时间，以秒为单位。
     "length": 1.5,
-    // Whether the animation should loop (true) or stop (false) when finished.
-    // Optional, defaults to false.
+    // 动画结束时是否应循环（true）或停止（false）。
+    // 可选，默认为 false。
     "loop": true,
-    // A list of parts to be animated, and their animation data.
+    // 要动画化的部件及其动画数据列表。
     "animations": [
         {
-            // The name of the part to be animated. Must match the name of a part
-            // defined in your LayerDefinition (see above). If there are multiple matches,
-            // the first match from the performed depth-first search will be picked.
+            // 要动画化的部件名称。必须匹配你的 LayerDefinition 中定义的某个部件名称（见上文）。
+            // 如果有多个匹配项，会选择所执行深度优先搜索中的第一个匹配项。
             "bone": "head",
-            // The value to be changed. See below for available targets.
+            // 要更改的值。可用目标见下文。
             "target": "minecraft:rotation",
-            // A list of keyframes for the part.
+            // 该部件的关键帧列表。
             "keyframes": [
                 {
-                    // The timestamp of the keyframe, in seconds.
-                    // Should be between 0 and the animation length.
+                    // 关键帧时间戳，以秒为单位。
+                    // 应位于 0 和动画长度之间。
                     "timestamp": 0.5,
-                    // The actual "value" of the keyframe.
+                    // 关键帧的实际“值”。
                     "target": [22.5, 0, 0],
-                    // The interpolation method to use. See below for available methods.
+                    // 要使用的插值方法。可用方法见下文。
                     "interpolation": "minecraft:linear"
                 }
             ]
@@ -545,86 +543,86 @@ Animations are defined in JSON files located at `assets/<namespace>/neoforge/ani
 ```
 
 :::tip
-It is highly recommended to use this system in combination with the [Blockbench][blockbench] modeling software, which offers an [animation to JSON plugin][bbplugin].
+强烈建议将该系统与 [Blockbench][blockbench] 建模软件结合使用，Blockbench 提供了一个[动画转 JSON 插件][bbplugin]。
 :::
 
-In your model, you can then use the animation like so:
+然后你可以在模型中像这样使用动画：
 
 ```java
 public class MyEntityModel extends EntityModel<MyEntityRenderState> {
-    // Create and store a reference to the animation holder.
+    // 创建并存储对动画 holder 的引用。
     public static final AnimationHolder EXAMPLE_ANIMATION =
             Model.getAnimation(Identifier.fromNamespaceAndPath("examplemod", "example"));
 
-    // A field to hold the baked animation
+    // 一个用于持有已烘焙动画的字段
     private final KeyframeAnimation example;
 
     public MyEntityModel(ModelPart root) {
-        // Bake the animation for the model
-        // Pass in whatever 'ModelPart' that the animation is applied to
-        // It should cover all referenced bones
+        // 为模型烘焙动画
+        // 传入动画应用到的任何 'ModelPart'
+        // 它应覆盖所有被引用的骨骼
         this.example = EXAMPLE_ANIMATION.get().bake(root);
     }
     
-    // Other stuff here.
+    // 其他内容写在这里。
     
     @Override
     public void setupAnim(MyEntityRenderState state) {
         super.setupAnim(state);
-        // Other stuff here.
+        // 其他内容写在这里。
         
         this.example.apply(
-            // Get the animation state to use from your EntityRenderState.
+            // 从你的 EntityRenderState 获取要使用的动画状态。
             state.myAnimationState,
-            // Your entity age, in ticks.
+            // 你的实体年龄，以 tick 为单位。
             state.ageInTicks
         );
-        // A specialized version of apply(), designed for walking animations.
+        // apply() 的专用版本，为行走动画设计。
         this.example.applyWalk(state.walkAnimationPos, state.walkAnimationSpeed, 1, 1);
-        // A version of apply() that only applies the first frame of animation.
+        // apply() 的一个版本，只应用动画的第一帧。
         this.example.applyStatic();
     }
 }
 ```
 
-### Keyframe Targets
+### 关键帧目标 {#keyframe-targets}
 
-NeoForge adds the following keyframe targets out of the box:
+NeoForge 开箱即用地添加了以下关键帧目标：
 
-- `minecraft:position`: The target values are set as the position values of the part.
-- `minecraft:rotation`: The target values are set as the rotation values of the part.
-- `minecraft:scale`: The target values are set as the scale values of the part.
+- `minecraft:position`：目标值会被设置为部件的位置值。
+- `minecraft:rotation`：目标值会被设置为部件的旋转值。
+- `minecraft:scale`：目标值会被设置为部件的缩放值。
 
-Custom values can be added by creating a new `AnimationTarget` and registering it in `RegisterJsonAnimationTypesEvent` like so:
+可以通过创建新的 `AnimationTarget` 并在 `RegisterJsonAnimationTypesEvent` 中注册它来添加自定义值，如下所示：
 
 ```java
-@SubscribeEvent // on the mod event bus only on the physical client
+@SubscribeEvent // 在模组事件总线上，且仅在物理客户端
 public static void registerJsonAnimationTypes(RegisterJsonAnimationTypesEvent event) {
     event.registerTarget(
-        // The name of the new target, to be used in JSON and other places.
+        // 新目标的名称，用于 JSON 和其他位置。
         Identifier.fromNamespaceAndPath("examplemod", "example"),
-        // The AnimationTarget to register.
+        // 要注册的 AnimationTarget。
         new AnimationTarget(...)
     );
 }
 ```
 
-### Keyframe Interpolations
+### 关键帧插值 {#keyframe-interpolations}
 
-NeoForge adds the following keyframe interpolations out of the box:
+NeoForge 开箱即用地添加了以下关键帧插值：
 
-- `minecraft:linear`: Linear interpolation.
-- `minecraft:catmullrom`: Interpolation along a [Catmull-Rom spline][catmullrom].
+- `minecraft:linear`：线性插值。
+- `minecraft:catmullrom`：沿 [Catmull-Rom 样条][catmullrom]插值。
 
-Custom interpolations can be added by creating a new `AnimationChannel.Interpolation` (which is a functional interface) and registering it in `RegisterJsonAnimationTypesEvent` like so:
+可以通过创建新的 `AnimationChannel.Interpolation`（这是一个函数式接口）并在 `RegisterJsonAnimationTypesEvent` 中注册它来添加自定义插值，如下所示：
 
 ```java
-@SubscribeEvent // on the mod event bus only on the physical client
+@SubscribeEvent // 在模组事件总线上，且仅在物理客户端
 public static void registerJsonAnimationTypes(RegisterJsonAnimationTypesEvent event) {
     event.registerInterpolation(
-        // The name of the new interpolation, to be used in JSON and other places.
+        // 新插值的名称，用于 JSON 和其他位置。
         Identifier.fromNamespaceAndPath("examplemod", "example"),
-        // The AnimationChannel.Interpolation to register.
+        // 要注册的 AnimationChannel.Interpolation。
         (vector, keyframeDelta, keyframes, currentKeyframe, nextKeyframe, scale) -> {...}
     );
 }
@@ -632,7 +630,7 @@ public static void registerJsonAnimationTypes(RegisterJsonAnimationTypesEvent ev
 
 [bbplugin]: https://www.blockbench.net/plugins/animation_to_json
 [blockbench]: https://www.blockbench.net/
-[catmullrom]: https://en.wikipedia.org/wiki/Cubic_Hermite_spline#Catmull–Rom_spline
+[catmullrom]: https://en.wikipedia.org/wiki/Cubic_Hermite_spline#Catmull%E2%80%93Rom_spline
 [events]: ../concepts/events.md
 [features]: ../rendering/feature.md
 [geckolib]: https://github.com/bernie-g/geckolib

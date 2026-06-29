@@ -1,0 +1,28 @@
+
+> neoforged-docs@0.0.0 start
+> node scripts/initialize.js && docusaurus start --host 0.0.0.0 --port 3000
+
+
+ ------------------------------------------------------------------------------                                                                                                         Update available 3.10.0 → 3.10.1                                                                                                                To upgrade Docusaurus packages with the latest version, run the                                       following command:                                       `npm i @docusaurus/core@latest @docusaurus/preset-classic@latest             @docusaurus/theme-mermaid@latest @docusaurus/module-type-aliases@latest                                @docusaurus/types@latest`                                                                                                             ------------------------------------------------------------------------------ 
+
+[INFO] Starting the development server...
+[SUCCESS] Docusaurus website is running at: http://localhost:3000/
+[webpackbar] i Compiling Client
+[webpackbar] √ Client: Compiled successfully in 32.32s
+client (webpack 5.105.4) compiled successfully
+[webpackbar] D versioned_docs\version-1.21.1\items\interactionpipeline.md changed. Rebuilding Client
+[webpackbar] i Compiling Client
+[webpackbar] √ Client: Compiled successfully in 1.16s
+client (webpack 5.105.4) compiled successfully
+[webpackbar] D .docusaurus\docusaurus-plugin-content-docs\default\p\docs-1-21-1-c48.json changed. Rebuilding Client
+[webpackbar] i Compiling Client
+[webpackbar] √ Client: Compiled successfully in 667.63ms
+client (webpack 5.105.4) compiled successfully
+[webpackbar] D .docusaurus\docusaurus-plugin-content-docs\user\__mdx-loader-dependency.json changed. Rebuilding Client
+[webpackbar] i Compiling Client
+[webpackbar] √ Client: Compiled successfully in 17.28s
+client (webpack 5.105.4) compiled successfully
+[webpackbar] D .docusaurus\docusaurus.config.mjs changed. Rebuilding Client
+[webpackbar] i Compiling Client
+[webpackbar] √ Client: Compiled successfully in 1.45s
+client (webpack 5.105.4) compiled successfully

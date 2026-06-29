@@ -1,48 +1,48 @@
-# Resource Locations
+# 资源位置 {#resource-locations}
 
-`ResourceLocation`s are one of the most important things in Minecraft. They are used as keys in [registries][registries], as identifiers for data or resource files, as references to models in code, and in a lot of other places. A `ResourceLocation` consists of two parts: a namespace and a path, separated by a `:`.
+`ResourceLocation` 是 Minecraft 中最重要的概念之一。它们会被用作[注册表][registries]中的键、数据或资源文件的标识符、代码中模型的引用，以及许多其他地方。`ResourceLocation` 由两部分组成：命名空间和路径，中间用 `:` 分隔。
 
-The namespace denotes what mod, resource pack or datapack the location refers to. For example, a mod with the mod id `examplemod` will use the `examplemod` namespace. Minecraft uses the `minecraft` namespace. Extra namespaces can be defined at will simply by creating a corresponding data folder, this is usually done by datapacks to keep their logic separate from the point where they integrate with vanilla.
+命名空间表示该位置引用的是哪个模组、资源包或数据包。例如，mod id 为 `examplemod` 的模组会使用 `examplemod` 命名空间。Minecraft 使用 `minecraft` 命名空间。额外命名空间可以通过创建对应的数据文件夹随意定义；这通常由数据包完成，用来把自己的逻辑与其接入原版的位置分离开来。
 
-The path is a reference to whatever object you want, inside your namespace. For example, `minecraft:cow` is a reference to something named `cow` in the `minecraft` namespace - usually this location would be used to get the cow entity from the entity registry. Another example would be `examplemod:example_item`, which would probably be used to get your mod's `example_item` from the item registry.
+路径是在你的命名空间内对你想要的任意对象的引用。例如，`minecraft:cow` 是对 `minecraft` 命名空间中名为 `cow` 的某物的引用；通常这个位置会用于从实体注册表获取牛实体。另一个例子是 `examplemod:example_item`，它很可能用于从物品注册表获取你的模组的 `example_item`。
 
-`ResourceLocation`s may only contain lowercase letters, digits, underscores, dots and hyphens. Paths may additionally contain forward slashes. Note that due to Java module restrictions, mod ids may not contain hyphens, which by extension means that mod namespaces may not contain hyphens either (they are still permitted in paths).
+`ResourceLocation` 只能包含小写字母、数字、下划线、点和连字符。路径还可以额外包含正斜杠。注意，由于 Java 模块限制，mod id 不能包含连字符，因此模组命名空间也不能包含连字符（但路径中仍然允许使用连字符）。
 
 :::info
-A `ResourceLocation` on its own says nothing about what kind of objects we are using it for. Objects named `minecraft:dirt` exist in multiple places, for example. It is up to whatever receives the `ResourceLocation` to associate an object with it.
+`ResourceLocation` 本身并不会说明我们要用它引用哪种对象。例如，名为 `minecraft:dirt` 的对象存在于多个地方。由接收 `ResourceLocation` 的对象决定如何将某个对象与它关联起来。
 :::
 
-A new `ResourceLocation` can be created by calling `new ResourceLocation("examplemod", "example_item")` or `new ResourceLocation("examplemod:example_item")`. If the latter is used with a string that does not contain a `:`, the entire string will be used as the path, and `minecraft` will be used as the namespace. So for example, `new ResourceLocation("example_item")` will result in `minecraft:example_item`.
+可以通过调用 `new ResourceLocation("examplemod", "example_item")` 或 `new ResourceLocation("examplemod:example_item")` 创建新的 `ResourceLocation`。如果后一种写法使用的字符串不包含 `:`，整个字符串会被用作路径，并使用 `minecraft` 作为命名空间。因此，例如 `new ResourceLocation("example_item")` 会得到 `minecraft:example_item`。
 
-The namespace and path of a `ResourceLocation` can be retrieved using `ResourceLocation#getNamespace()` and `#getPath()`, respectively, and the combined form can be retrieved through `ResourceLocation#toString`.
+可以分别使用 `ResourceLocation#getNamespace()` 和 `#getPath()` 获取 `ResourceLocation` 的命名空间和路径，并可以通过 `ResourceLocation#toString` 获取组合后的形式。
 
-`ResourceLocation`s are immutable. All utility methods on `ResourceLocation`, such as `withPrefix` or `withSuffix`, return a new `ResourceLocation`.
+`ResourceLocation` 是不可变的。`ResourceLocation` 上的所有工具方法，例如 `withPrefix` 或 `withSuffix`，都会返回新的 `ResourceLocation`。
 
-## Resolving `ResourceLocation`s
+## 解析 `ResourceLocation` {#resolving-resourcelocations}
 
-Some places, for example registries, use `ResourceLocation`s directly. Some other places, however, will resolve the `ResourceLocation` as needed. For example:
+有些地方（例如注册表）会直接使用 `ResourceLocation`。不过，另一些地方会在需要时解析 `ResourceLocation`。例如：
 
-- `ResourceLocation`s are used as identifiers for GUI background. For example, the furnace GUI uses the resource location `minecraft:textures/gui/container/furnace.png`. This maps to the file `assets/minecraft/textures/gui/container/furnace.png` on disk. Note that the `.png` suffix is required in this resource location.
-- `ResourceLocation`s are used as identifiers for block models. For example, the block model of dirt uses the resource location `minecraft:block/dirt`. This maps to the file `assets/minecraft/models/block/dirt.json` on disk. Note that the `.json` suffix is not required here. Note as well that this resource location automatically maps into the `models` subfolder.
-- `ResourceLocation`s are used as identifiers for recipes. For example, the iron block crafting recipe uses the resource location `minecraft:iron_block`. This maps to the file `data/minecraft/recipes/iron_block.json` on disk. Note that the `.json` suffix is not required here. Note as well that this resource location automatically maps into the `recipes` subfolder.
+- `ResourceLocation` 可用作 GUI 背景的标识符。例如，熔炉 GUI 使用资源位置 `minecraft:textures/gui/container/furnace.png`。它会映射到磁盘上的文件 `assets/minecraft/textures/gui/container/furnace.png`。注意，此资源位置中需要 `.png` 后缀。
+- `ResourceLocation` 可用作方块模型的标识符。例如，泥土的方块模型使用资源位置 `minecraft:block/dirt`。它会映射到磁盘上的文件 `assets/minecraft/models/block/dirt.json`。这里不需要 `.json` 后缀。还要注意，此资源位置会自动映射到 `models` 子文件夹中。
+- `ResourceLocation` 可用作配方的标识符。例如，铁块合成配方使用资源位置 `minecraft:iron_block`。它会映射到磁盘上的文件 `data/minecraft/recipes/iron_block.json`。这里不需要 `.json` 后缀。还要注意，此资源位置会自动映射到 `recipes` 子文件夹中。
 
-Whether the `ResourceLocation` expects a file suffix, or what exactly the resource location resolves to, depends on the use case.
+`ResourceLocation` 是否需要文件后缀，或者资源位置具体会解析为什么，取决于用例。
 
-## `ModelResourceLocation`s
+## `ModelResourceLocation`
 
-`ModelResourceLocation`s are a special kind of resource location that includes a third part, called the variant. Minecraft uses these mainly to differentiate between different variants of models, where the different variants are used in different display contexts (for example with tridents, which have different models in first person, third person and inventories). The variant is always `inventory` for items, and the comma-delimited string of property-value pairs for blockstates (for example `facing=north,waterlogged=false`, empty for blocks with no blockstate properties).
+`ModelResourceLocation` 是一种特殊资源位置，它包含第三部分，称为变体。Minecraft 主要使用它们来区分模型的不同变体，其中不同变体用于不同显示上下文（例如三叉戟在第一人称、第三人称和物品栏中有不同模型）。对于物品，变体始终为 `inventory`；对于方块状态，变体是由属性-值对组成的逗号分隔字符串（例如 `facing=north,waterlogged=false`；没有方块状态属性的方块则为空）。
 
-The variant is appended to the regular resource location, along with a `#`. For example, the full name of the diamond sword's item model is `minecraft:diamond_sword#inventory`. However, in most contexts, the `inventory` variant can be omitted.
+变体会与 `#` 一起追加到普通资源位置后面。例如，钻石剑物品模型的完整名称是 `minecraft:diamond_sword#inventory`。不过，在大多数上下文中，可以省略 `inventory` 变体。
 
-`ModelResourceLocation` is a [client only][sides] class. This means that servers referencing this class will crash with a `NoClassDefFoundError`.
+`ModelResourceLocation` 是[仅客户端][sides]类。这意味着服务端引用此类会因 `NoClassDefFoundError` 崩溃。
 
-## `ResourceKey`s
+## `ResourceKey`
 
-`ResourceKey`s combine a registry id with a registry name. An example would be a registry key with the registry id `minecraft:item` and the registry name `minecraft:diamond_sword`. Unlike a `ResourceLocation`, `ResourceKey`s actually refer to a unique element, thus being able to clearly identify an element. They are most commonly used in contexts where many different registries come in contact with one another. A common use case are datapacks, especially worldgen.
+`ResourceKey` 将注册表 id 和注册表名称组合在一起。例如，一个注册表键可能具有注册表 id `minecraft:item` 和注册表名称 `minecraft:diamond_sword`。与 `ResourceLocation` 不同，`ResourceKey` 实际上会引用唯一元素，因此可以清楚地标识某个元素。它们最常用于许多不同注册表互相接触的上下文中。一个常见用例是数据包，尤其是世界生成。
 
-A new `ResourceKey` can be created through the static method `ResourceKey#create(ResourceKey<? extends Registry<T>>, ResourceLocation)`. The second parameter here is the registry name, while the first parameter is what is known as a registry key. Registry keys are a special kind of `ResourceKey` whose registry is the root registry (i.e. the registry of all other registries). A registry key can be created via `ResourceKey#createRegistryKey(ResourceLocation)` with the desired registry's id.
+可以通过静态方法 `ResourceKey#create(ResourceKey<? extends Registry<T>>, ResourceLocation)` 创建新的 `ResourceKey`。这里第二个参数是注册表名称，第一个参数则称为注册表键。注册表键是一种特殊的 `ResourceKey`，它的注册表是根注册表（也就是所有其他注册表的注册表）。可以使用所需注册表的 id 通过 `ResourceKey#createRegistryKey(ResourceLocation)` 创建注册表键。
 
-`ResourceKey`s are interned at creation. This means that comparing by reference equality (`==`) is possible and encouraged, but their creation is comparatively expensive.
+`ResourceKey` 在创建时会被驻留。这意味着可以且建议使用引用相等（`==`）进行比较，但它们的创建成本相对较高。
 
 [registries]: ../concepts/registries.md
 [sides]: ../concepts/sides.md

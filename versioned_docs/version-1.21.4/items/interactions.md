@@ -1,127 +1,160 @@
 ---
 sidebar_position: 1
 ---
-# Interactions
+# 交互
 
-This page aims to make the fairly complex and confusing process of things being left-clicked, right-clicked or middle-clicked by the player more understandable, as well as clarifying what result to use where and why.
+本页旨在让玩家左键点击、右键点击或中键点击事物这一相当复杂且容易混淆的过程更容易理解，并说明应该在何处使用什么结果，以及为什么。
 
-## `HitResult`s
+## `HitResult` {#hitresults}
 
-For the purpose of determining what the player is currently looking at, Minecraft uses a `HitResult`. A `HitResult` is somewhat equivalent to a ray cast result in other game engines, and most notably contains a method `#getLocation`.
+为了确定玩家当前正在看什么，Minecraft 使用 `HitResult`。`HitResult` 在某种程度上等同于其他游戏引擎中的射线投射结果，最显著的是它包含一个 `#getLocation` 方法。
 
-A hit result can be of one of three types, represented through the `HitResult.Type` enum: `BLOCK`, `ENTITY`, or `MISS`. A `HitResult` of type `BLOCK` can be cast to `BlockHitResult`, while a `HitResult` of type `ENTITY` can be cast to `EntityHitResult`; both types provide additional context about what [block] or [entity] was hit. If the type is `MISS`, this indicates that neither a block nor an entity was hit, and should not be cast to either subclass.
+命中结果可以是三种类型之一，通过 `HitResult.Type` 枚举表示：`BLOCK`、`ENTITY` 或 `MISS`。类型为 `BLOCK` 的 `HitResult` 可以转换为 `BlockHitResult`，类型为 `ENTITY` 的 `HitResult` 可以转换为 `EntityHitResult`；这两种类型都会提供关于命中的[方块][block]或[实体][entity]的额外上下文。如果类型为 `MISS`，则表示既没有命中方块也没有命中实体，不应转换为任一子类。
 
-Every frame on the [physical client][physicalside], the `Minecraft` class updates and stores the currently looked-at `HitResult` in the `hitResult` field. This field can then be accessed through `Minecraft.getInstance().hitResult`.
+在[物理客户端][physicalside]的每一帧，`Minecraft` 类都会更新并在 `hitResult` 字段中存储当前正在看的 `HitResult`。随后可通过 `Minecraft.getInstance().hitResult` 访问该字段。
 
-## Left-Clicking an Item
+## 左键点击物品 {#left-clicking-an-item}
 
-- It is checked that all required [feature flags][featureflag] for the [`ItemStack`][itemstack] in your main hand are enabled. If this check fails, the pipeline ends.
-- `InputEvent.InteractionKeyMappingTriggered` is fired with the left mouse button and the main hand. If the [event][event] is [canceled][cancel], the pipeline ends.
-- Depending on what you are looking at (using the [`HitResult`][hitresult] in `Minecraft`), different things happen:
-    - If you are looking at an [entity] that is within your reach:
-        - `AttackEntityEvent` is fired. If the event is canceled, the pipeline ends.
-        - `IItemExtension#onLeftClickEntity` is called. If it returns true, the pipeline ends.
-        - `Entity#isAttackable` is called on the target. If it returns false, the pipeline ends.
-        - `Entity#skipAttackInteraction` is called on the target. If it returns true, the pipeline ends.
-        - If the target is in the `minecraft:redirectable_projectile` tag (by default this is fireballs and wind charges) and an instance of `Projectile`, the target is deflected and the pipeline ends.
-        - Entity base damage (the value of the `minecraft:generic.attack_damage` [attribute]) and enchantment bonus damage are calculated as two separate floats. If both are 0, the pipeline ends.
-            - Note that this excludes [attribute modifiers][attributemodifier] from the main hand item, these are added after the check.
-        - `minecraft:generic.attack_damage` attribute modifiers from the main hand item are added to the base damage.
-        - `CriticalHitEvent` is fired. If the event's `#isCriticalHit` method returns true, the base damage is multiplied with the value returned from the event's `#getDamageMultiplier` method, which defaults to 1.5 if [a number of conditions][critical] pass and 1.0 otherwise, but may be modified by the event.
-        - Enchantment bonus damage is added to the base damage, resulting in the final damage value.
-        - [`Entity#hurt`][hurt] is called. If it returns false, the pipeline ends.
-        - If the target is an instance of `LivingEntity`, `LivingEntity#knockback` is called.
-            - Within that method, `LivingKnockBackEvent` is fired.
-        - If the attack cooldown is > 90%, the attack is not a critical hit, the player is on the ground and not moving faster than their `minecraft:generic.movement_speed` attribute value, a sweep attack is performed on nearby `LivingEntity`s.
-            - Within that method, `LivingEntity#knockback` is called again, which in turn fires `LivingKnockBackEvent` a second time.
-        - `Item#hurtEnemy` is called. This can be used for post-attack effects. For example, the mace launches the player back in the air here, if applicable.
-        - `Item#postHurtEnemy` is called. Durability damage is applied here.
-    - If you are looking at a [block] that is within your reach:
-        - The [block breaking sub-pipeline][blockbreak] is initiated.
-    - Otherwise:
-        - `PlayerInteractEvent.LeftClickEmpty` is fired.
+- 检查主手中 [`ItemStack`][itemstack] 所需的所有[特性标志][featureflag]是否已启用。如果此检查失败，流程结束。
+- 如果 `Player#cannotAttackWithItem`（它会检查攻击延迟和 `DataComponents#MINIMUM_ATTACK_CHARGE`）返回 false，流程结束。
+- 使用左键和主手触发 `InputEvent.InteractionKeyMappingTriggered`。如果[事件][event]被[取消][cancel]，流程结束。
+- 根据你正在看什么（使用 `Minecraft` 中的 [`HitResult`][hitresult]），会发生不同事情：
+    - 如果你正持有带有某个 `DataComponents#PIERCING_WEAPON` 的物品：
+        - 仅服务端：调用 `PiercingWeapon#attack`。
+            - 使用 `ProjectileUtil#getHitEntitiesAlong` 获取所有满足以下条件的实体：
+                - 位于攻击者交互范围和物品攻击范围（`DataComponents#ATTACK_RANGE`）内。
+                - 不是无敌状态，且可被抛射物命中。
+                - 不是同一载具的乘客。
+            - 对每个实体调用 `LivingEntity#stabAttack`，如果目标成功受到伤害、被击退或被卸下，则返回 true：
+                - 伤害来源通过 `ItemStack#getDamageSource` 获取。
+                - 调用 [`Entity#hurtServer`][hurt]。
+                - 如果穿刺武器造成击退，则调用 `LivingEntity#causeExtraKnockback`。
+                - 如果穿刺武器命中时会卸下目标，且目标是乘客，则调用 `Entity#stopRiding`。
+                - 如果目标是 `LivingEntity`，则调用 `ItemStack#hurtEnemy`。
+                - 如果目标成功受到伤害，则应用 `EnchantmentHelper#doPostAttackEffects`。
+                - 如果目标成功受到伤害、被击退或被卸下，则：
+                    - 用目标实体调用 `LivingEntity#setLastHurtMob`。
+                    - 调用 `LivingEntity#playAttackSound`。
+        - 调用 `LivingEntity#onAttack`。
+        - 调用 `LivingEntity#lungerForwardMaybe`。它会通过 `EnchantmentHelper#doLungeEffects` 应用突进效果。
+        - 仅服务端：如果 `LivingEntity#stabAttack` 对至少一个目标返回 true，则调用 `PiercingWeapon#makeHitSound`。
+        - 仅服务端：调用 `PiercingWeapon#makeSound`。
+        - 调用 `LivingEntity#swing`。
+    - 如果你正在看一个位于触及范围内的[实体][entity]：
+        - 触发 `AttackEntityEvent`。如果事件被取消，流程结束。
+        - 调用 `IItemExtension#onLeftClickEntity`。如果它返回 true，流程结束。
+        - 在目标上调用 `Entity#isAttackable`。如果它返回 false，流程结束。
+        - 在目标上调用 `Entity#skipAttackInteraction`。如果它返回 true，流程结束。
+        - 如果目标位于 `minecraft:redirectable_projectile` 标签中（默认情况下是火球和风弹），且是 `Projectile` 的实例，则目标会被偏转，流程结束。
+        - 实体基础伤害（`minecraft:attack_damage` [属性][attribute]的值）和附魔加成伤害会作为两个独立 float 计算。如果两者都为 0，流程结束。
+            - 注意，这不包括主手物品的[属性修饰符][attributemodifier]，这些会在检查之后添加。
+        - 来自主手物品的 `minecraft:attack_damage` 属性修饰符会添加到基础伤害。
+        - 触发 `CriticalHitEvent`。如果事件的 `#isCriticalHit` 方法返回 true，基础伤害会乘以事件的 `#getDamageMultiplier` 方法返回的值；如果[若干条件][critical]通过，该值默认为 1.5，否则为 1.0，但可被事件修改。
+        - 附魔加成伤害会添加到基础伤害，得到最终伤害值。
+        - 触发 `SweepAttackEvent`。如果事件的 `isSweeping` 方法返回 true，玩家将执行横扫攻击。默认情况下，这会检查攻击冷却是否 > 90%、攻击是否不是暴击、玩家是否在地面上，以及移动速度是否不快于其 `minecraft:movement_speed` 属性值。
+        - 调用 [`Entity#hurtOrSimulate`][hurt]。如果它返回 false，流程结束。
+        - 如果目标是 `LivingEntity` 的实例，攻击强度大于 90%，玩家正在疾跑，并且经过附魔修改后的 `minecraft:attack_knockback` 属性值大于 0，则调用 `LivingEntity#knockback`。
+            - 在该方法内，会触发 `LivingKnockBackEvent`。如果事件被取消，则不会应用击退。
+        - 玩家会根据 `SweepAttackEvent#isSweeping` 对附近 `LivingEntity` 执行横扫攻击。
+            - 在该方法内，如果实体位于玩家触及范围内且 `Entity#hurtServer` 返回 true，则会再次调用 `LivingEntity#knockback`，进而再次触发 `LivingKnockBackEvent`。
+        - 调用 `Item#hurtEnemy`。这可用于攻击后效果。例如，如果适用，重锤会在这里把玩家发射回空中。
+        - 调用 `Item#postHurtEnemy`。耐久损伤会在这里应用。
+            - 如果耐久归零，使堆叠变为 `ItemStack#EMPTY`，则触发 `PlayerDestroyItemEvent`。
+    - 如果你正在看一个位于触及范围内的[方块][block]：
+        - 启动[方块破坏子流程][blockbreak]。
+    - 否则：
+        - 触发 `PlayerInteractEvent.LeftClickEmpty`。
 
-## Right-Clicking an Item
+## 右键点击物品 {#right-clicking-an-item}
 
-During the right-clicking pipeline, a number of methods returning one of two result types (see below) are called. Most of these methods cancel the pipeline if an explicit success or an explicit failure is returned. For the sake of readability, this "explicit success or explicit failure" will be called a "definitive result" from now on.
+在右键点击流程中，会调用许多返回两种结果类型之一（见下文）的方法。如果返回显式成功或显式失败，大多数这些方法都会取消流程。为了可读性，从现在开始，这种“显式成功或显式失败”会被称为“确定结果”。
 
-- `InputEvent.InteractionKeyMappingTriggered` is fired with the right mouse button and the main hand. If the [event][event] is [canceled][cancel], the pipeline ends.
-- Several circumstances are checked, for example that you are not in spectator mode or that all required [feature flags][featureflag] for the [`ItemStack`][itemstack] in your main hand are enabled. If at least one of these checks fails, the pipeline ends.
-- Depending on what you are looking at (using the [`HitResult`][hitresult] in `Minecraft`), different things happen:
-    - If you are looking at an [entity] that is within your reach and not outside the world border:
-        - `PlayerInteractEvent.EntityInteractSpecific` is fired. If the event is canceled, the pipeline ends.
-        - `Entity#interactAt` will be called **on the entity you are looking at**. If it returns a definitive result, the pipeline ends.
-            - If you want to add behavior for your own entity, override this method. If you want to add behavior for a vanilla entity, use the event.
-        - If the entity opens an interface (for example a villager trading GUI or a chest minecart GUI), the pipeline ends.
-        - `PlayerInteractEvent.EntityInteract` is fired. If the event is canceled, the pipeline ends.
-        - `Entity#interact` is called **on the entity you are looking at**. If it returns a definitive result, the pipeline ends.
-            - If you want to add behavior for your own entity, override this method. If you want to add behavior for a vanilla entity, use the event.
-            - For [`Mob`s][livingentity], the override of `Entity#interact` handles things like leashing and spawning babies when the `ItemStack` in your main hand is a spawn egg, and then defers mob-specific handling to `Mob#mobInteract`. The rules for results for `Entity#interact` apply here as well.
-        - If the entity you are looking at is a `LivingEntity`, `Item#interactLivingEntity` is called on the `ItemStack` in your main hand. If it returns a definitive result, the pipeline ends.
-    - If you are looking at a [block] that is within your reach and not outside the world border:
-        - `PlayerInteractEvent.RightClickBlock` is fired. If the event is canceled, the pipeline ends. You may also specifically deny only block or item usage in this event.
-        - `IItemExtension#onItemUseFirst` is called. If it returns a definitive result, the pipeline ends.
-        - If the player is not sneaking and the event does not deny block usage, `UseItemOnBlockEvent` is fired. If the event is canceled, the cancellation result is used. Otherwise, `Block#useItemOn` is called. If it returns a definitive result, the pipeline ends.
-        - If the `InteractionResult` is `TRY_WITH_EMPTY_HAND` and the executing hand is the main hand, then `Block#useWithoutItem` is called. If it returns a definitive result, the pipeline ends.
-        - If the event does not deny item usage, `Item#useOn` is called. If it returns a definitive result, the pipeline ends.
-- `Item#use` is called. If it returns a definitive result, the pipeline ends.
-- The above process runs a second time, this time with the off hand instead of the main hand.
+- 使用右键和主手触发 `InputEvent.InteractionKeyMappingTriggered`。如果[事件][event]被[取消][cancel]，流程结束。
+- 检查若干情况，例如你没有处于旁观模式，或主手中 [`ItemStack`][itemstack] 所需的所有[特性标志][featureflag]已启用。如果至少一个检查失败，流程结束。
+- 根据你正在看什么（使用 `Minecraft` 中的 [`HitResult`][hitresult]），会发生不同事情：
+    - 如果你正在看一个位于触及范围内且未处于世界边界外的[实体][entity]：
+        - 触发 `PlayerInteractEvent.EntityInteractSpecific`。如果事件被取消，流程结束。
+        - 会**在你正在看的实体上**调用 `Entity#interactAt`。如果它返回确定结果，流程结束。
+            - 如果你想为自己的实体添加行为，请重写该方法。如果你想为原版实体添加行为，请使用事件。
+        - 如果实体打开一个界面（例如村民交易 GUI 或箱子矿车 GUI），流程结束。
+        - 触发 `PlayerInteractEvent.EntityInteract`。如果事件被取消，流程结束。
+        - 会**在你正在看的实体上**调用 `Entity#interact`。如果它返回确定结果，流程结束。
+            - 如果你想为自己的实体添加行为，请重写该方法。如果你想为原版实体添加行为，请使用事件。
+            - 对于 [`Mob`][livingentity]，`Entity#interact` 的重写会处理拴绳，以及当主手中的 `ItemStack` 是刷怪蛋时生成幼体之类的事情，然后把特定于生物的处理委托给 `Mob#mobInteract`。`Entity#interact` 的结果规则在这里同样适用。
+        - 如果你正在看的实体是 `LivingEntity`，会在主手中的 `ItemStack` 上调用 `Item#interactLivingEntity`。如果它返回确定结果，流程结束。
+    - 如果你正在看一个位于触及范围内且未处于世界边界外的[方块][block]：
+        - 触发 `PlayerInteractEvent.RightClickBlock`。如果事件被取消，流程结束。你也可以在此事件中特别只拒绝方块使用或物品使用。
+        - 调用 `IItemExtension#onItemUseFirst`。如果它返回确定结果，流程结束。
+        - 如果 `IItemExtension#doesSneakBypassUse` 返回 false，且事件没有拒绝方块使用，则触发 `UseItemOnBlockEvent`。如果事件被取消，则使用取消结果。否则，调用 `BlockBehaviour#useItemOn`。如果它返回确定结果，流程结束。
+        - 如果 `InteractionResult` 是 `TryEmptyHandInteraction` 的实例（例如 `TRY_WITH_EMPTY_HAND`），且执行手是主手，则调用 `BlockBehaviour#useWithoutItem`。如果它返回确定结果，流程结束。
+        - 如果事件没有拒绝物品使用，则调用 `Item#useOn`。如果它返回确定结果，流程结束。
+     - 否则：
+        - 触发 `PlayerInteractEvent.RightClickEmpty`。
+- 触发 `PlayerInteractEvent.RightClickItem`。如果事件被取消，流程结束。
+- 调用 `Item#use`。
+    - 如果 `InteractionResult` 是 `Success` 的实例（例如 `SUCCESS`），则 `ItemStack` 会被更改为 `Success#heldItemTransformedTo`。
+- 如果当前堆叠与原始堆叠不匹配，且新堆叠为空，则触发 `PlayerDestroyItemEvent`。
+- 上述过程会第二次运行，这次使用副手而不是主手。
 
-### `InteractionResult`
+### `InteractionResult` {#interactionresult}
 
-`InteractionResult` is a sealed interface that respresents the result of some interaction between an item or an empty hand and some object (e.g. entities, blocks, etc.). The interface is broken into four records, where there are six potential default states.
+`InteractionResult` 是一个 sealed interface，表示物品或空手与某个对象（例如实体、方块等）之间某次交互的结果。该接口分为四个 record，其中有六种潜在默认状态。
 
-First there is `InteractionResult.Success`, which indicates that the operation should be considered sucessful, ending the pipeline. A successful state has two parameters: the `SwingSource`, which indicates whether the entity should swing on the respective [logical side][side]; and the `InteractionResult.ItemContext`, which holds whether the interaction was caused by a held item, and what the held item transformed into after use. The swing source is determined by one of the default states: `InteractionResult#SUCCESS` for client swing, `InteractionResult#SUCCESS_SERVER` for server swing, and `InteractionResult#CONSUME` for no swing. The item context is set via `Success#heldItemTransformedTo` if the `ItemStack` changed, or `withoutItem` if there wasn't an interaction between the held item and the object. The default sets there was an item interaction but no transformation.
+首先是 `InteractionResult.Success`，它表示操作应被视为成功，并结束流程。成功状态有两个参数：`SwingSource`，表示实体是否应在对应[逻辑端][side]挥手；以及 `InteractionResult.ItemContext`，它保存该交互是否由手持物品引起，以及手持物品在使用后转换成了什么。挥手来源由默认状态之一决定：`InteractionResult#SUCCESS` 表示客户端挥手，`InteractionResult#SUCCESS_SERVER` 表示服务端挥手，`InteractionResult#CONSUME` 表示不挥手。如果 `ItemStack` 发生变化，会通过 `Success#heldItemTransformedTo` 设置物品上下文；如果手持物品与对象之间没有交互，则使用 `withoutItem`。默认设置表示存在物品交互，但没有转换。
 
 ```java
-// In some method that returns an interaction result
+// 位于某个返回交互结果的方法中
 
-// Item in hand will turn into an apple
+// 手中物品会变成苹果
 return InteractionResult.SUCCESS.heldItemTransformedTo(new ItemStack(Items.APPLE));
 ```
 
 :::note
-`SUCCESS` and `SUCCESS_SERVER` should generally never be used in the same method. If the client has enough information to determine when to swing, then `SUCCESS` should always be used. Otherwise, if it relies on server information not present on the client, `SUCCESS_SERVER` should be used.
+`SUCCESS` 和 `SUCCESS_SERVER` 通常永远不应在同一个方法中使用。如果客户端有足够信息来确定何时挥手，则应始终使用 `SUCCESS`。否则，如果它依赖客户端上不存在的服务端信息，则应使用 `SUCCESS_SERVER`。
 :::
 
-Then there is `InteractionResult.Fail`, implemented by `InteractionResult#FAIL`, which indicates that the operation should be considered failed, allowing no further interaction to occur. The pipeline will end. This can be used anywhere, but it should be used with care outside of `Item#useOn` and `Item#use`. In many cases, using `InteractionResult#PASS` makes more sense.
+然后是 `InteractionResult.Fail`，由 `InteractionResult#FAIL` 实现，表示操作应被视为失败，不允许发生进一步交互。流程会结束。它可以在任何地方使用，但在 `Item#useOn` 和 `Item#use` 之外应谨慎使用。很多情况下，使用 `InteractionResult#PASS` 更合理。
 
-Finally, there is `InteractionResult.Pass` and `InteractionResult.TryWithEmptyHandInteraction`, implemented by `InteractionResult#PASS` and `InteractionResult#TRY_WITH_EMPTY_HAND` respectively. These records indicate when an operation should be considered neither successful or failed, and the pipeline should continue. `PASS` is the default behavior for all `InteractionResult` methods except `BlockBehaviour#useItemOn`, which returns `TRY_WITH_EMPTY_HAND`. More specifically, if `BlockBehaviour#useItemOn` returns anything but `TRY_WITH_EMPTY_HAND`, `BlockBehaviour#useWithoutItem` will not be called regardless of if the item is in the main hand.
+最后是 `InteractionResult.Pass` 和 `InteractionResult.TryWithEmptyHandInteraction`，分别由 `InteractionResult#PASS` 和 `InteractionResult#TRY_WITH_EMPTY_HAND` 实现。这些 record 表示操作既不应被视为成功，也不应被视为失败，流程应继续。除了返回 `TRY_WITH_EMPTY_HAND` 的 `BlockBehaviour#useItemOn` 之外，`PASS` 是所有 `InteractionResult` 方法的默认行为。更具体地说，如果 `BlockBehaviour#useItemOn` 返回任何不是 `TRY_WITH_EMPTY_HAND` 的结果，无论物品是否在主手，`BlockBehaviour#useWithoutItem` 都不会被调用。
 
-Some methods have special behavior or requirements, which are explained in the below chapters.
+有些方法有特殊行为或要求，会在下面各章解释。
 
-#### `Item#useOn`
+#### `Item#useOn` {#itemuseon}
 
-If you want the operation to be considered successful, but you do not want the arm to swing or an `ITEM_USED` stat point to be awarded, use `InteractionResult#CONSUME` and calling `#withoutItem`.
+如果你希望操作被视为成功，但不希望手臂挥动或授予 `ITEM_USED` 统计点，请使用 `InteractionResult#CONSUME` 并调用 `#withoutItem`。
 
 ```java
-// In Item#useOn
+// 在 Item#useOn 中
 return InteractionResult.CONSUME.withoutItem();
 ```
 
-#### `Item#use`
+#### `Item#use` {#itemuse}
 
-This is the only instance where the transformed `ItemStack` is used from a `Success` variant (`SUCCESS`, `SUCCESS_SERVER`, `CONSUME`). The resulting `ItemStack` set by `Success#heldItemTransformedTo` replaces the `ItemStack` the usage was initiated with, if it has changed.
+这是唯一会使用 `Success` 变体（`SUCCESS`、`SUCCESS_SERVER`、`CONSUME`）中转换后 `ItemStack` 的地方。如果 `Success#heldItemTransformedTo` 设置的结果 `ItemStack` 发生了变化，它会替换本次使用开始时的 `ItemStack`。
 
-The default implementation of `Item#use` returns `InteractionResult#CONSUME` when the item is edible (has `DataComponents#CONSUMABLE`) and the player can eat the item (because they are hungry, or because the item is always edible) and `InteractionResult#FAIL` when the item is edible (has `DataComponents#CONSUMABLE`) but the player cannot eat the item. If the item is equippable (has `DataComponents#EQUIPPABLE`), then it returns `InteractionResult#SUCCESS` on swap with the held item replaced by the swaped item (via `heldItemTransformedTo`), or `InteractionResult#FAIL` if the enchantment on the armor has the `EnchantmentEffectComponents#PREVENT_ARMOR_CHANGE` component. Otherwise `InteractionResult#PASS` is returned.
+`Item#use` 的默认实现是：当物品可食用（拥有 `DataComponents#CONSUMABLE`）且玩家可以吃该物品（因为饥饿，或因为该物品总是可食用）时，返回 `InteractionResult#CONSUME`；当物品可食用（拥有 `DataComponents#CONSUMABLE`）但玩家不能吃该物品时，返回 `InteractionResult#FAIL`。如果物品可装备（拥有 `DataComponents#EQUIPPABLE`），则在与手持物品交换并用交换后的物品替换手持物品时（通过 `heldItemTransformedTo`）返回 `InteractionResult#SUCCESS`；如果护甲上的附魔拥有 `EnchantmentEffectComponents#PREVENT_ARMOR_CHANGE` 组件，则返回 `InteractionResult#FAIL`。如果物品可以格挡攻击（拥有 `DataComponents#BLOCKS_ATTACKS`），则先调用 `Item#startUsingItem`，再返回 `InteractionResult#CONSUME`。否则返回 `InteractionResult#PASS`。
 
-Returning `InteractionResult#FAIL` here while considering the main hand will prevent offhand behavior from running. If you want offhand behavior to run (which you usually want), return `InteractionResult#PASS` instead.
+在考虑主手时在这里返回 `InteractionResult#FAIL` 会阻止副手行为运行。如果你希望副手行为运行（通常你会希望如此），请改为返回 `InteractionResult#PASS`。
 
-## Middle-Clicking
+## 中键点击 {#middle-clicking}
 
-- If the [`HitResult`][hitresult] in `Minecraft.getInstance().hitResult` is null or of type `MISS`, the pipeline ends.
-- `InputEvent.InteractionKeyMappingTriggered` is fired with the left mouse button and the main hand. If the [event][event] is [canceled][cancel], the pipeline ends.
-- Depending on what you are looking at (using the `HitResult` in `Minecraft.getInstance().hitResult`), different things happen:
-    - If you are looking at an [entity] that is within your reach:
-        - If `Entity#isPickable` returns false, the pipeline ends.
-        - If you are not in creative, the pipeline ends.
-        - `IEntityExtension#getPickedResult` is called. The resulting `ItemStack` is added to the player's inventory.
-            - By default, this method forwards to `Entity#getPickResult`, which can be overridden by modders.
-    - If you are looking at a [block] that is within your reach:
-        - `Block#getCloneItemStack` is called and becomes the "selected" `ItemStack`.
-            - By default, this returns the `Item` representation of the `Block`.
-        - If the Control key is held down, the player is in creative and the targeted block has a [`BlockEntity`][blockentity], the `BlockEntity`'s data is added to the "selected" `ItemStack`.
-        - If the player is in creative, the "selected" `ItemStack` is added to the player's inventory. Otherwise, a hotbar slot that matches the "selected" item is set active, if such a hotbar slot exists.
+- 如果 `Minecraft.getInstance().hitResult` 中的 [`HitResult`][hitresult] 为 null 或类型为 `MISS`，流程结束。
+- 使用左键和主手触发 `InputEvent.InteractionKeyMappingTriggered`。如果[事件][event]被[取消][cancel]，流程结束。
+- 根据你正在看什么（使用 `Minecraft.getInstance().hitResult` 中的 `HitResult`），会发生不同事情：
+    - 如果你正在看一个位于触及范围内的[实体][entity]：
+        - 如果 `Entity#isPickable` 返回 false，流程结束。
+        - 如果 `Player#isWithinEntityInteractionRange` 返回 false，流程结束。
+        - 调用 `Entity#getPickResult`。如果存在与结果 `ItemStack` 匹配的快捷栏槽位，则将其设为活动槽位。否则，如果玩家处于创造模式，则将结果 `ItemStack` 添加到玩家物品栏。
+            - 默认情况下，该方法会转发到 `Entity#getPickResult`，模组作者可以重写它。
+    - 如果你正在看一个位于触及范围内的[方块][block]：
+        - 如果 `Player#isWithinBlockInteractionRange` 返回 false，流程结束。
+        - 调用 `IBlockExtension#getCloneItemStack`（默认委托给 `BlockBehaviour#getCloneItemStack`），并将其作为“选中”的 `ItemStack`。
+            - 默认情况下，它返回 `Block` 的 `Item` 表示。
+        - 如果按住 Control 键，玩家处于创造模式，并且目标方块拥有 [`BlockEntity`][blockentity]：
+            - 通过 `BlockEntity#saveCustomOnly` 获取 `BlockEntity` 的数据
+                - 作为后处理步骤调用 `BlockEntity#removeComponentsFromTag`。
+            - 将 `BlockEntity` 的数据通过 `DataComponents#BLOCK_ENTITY_DATA` 添加到“选中”的 `ItemStack`。
+        - 如果存在与“选中”的 `ItemStack` 匹配的快捷栏槽位，则将其设为活动槽位。否则，如果玩家处于创造模式，则将“选中”的 `ItemStack` 添加到玩家物品栏。
 
 [attribute]: ../entities/attributes.md
 [attributemodifier]: ../entities/attributes.md#attribute-modifiers

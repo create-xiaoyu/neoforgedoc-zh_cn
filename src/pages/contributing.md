@@ -1,24 +1,24 @@
-# Contributing to the Documentation
+# 为文档做贡献
 
-This is a non-exhaustive guideline for making contributions to the [NeoForged Documentation][docs] repository. Contributions can be made by forking and cloning the repository and then added via a pull request, or PR, on the [GitHub][docs].
+这是向 [NeoForged Documentation][docs] 仓库贡献内容的非穷尽指南。你可以 fork 并 clone 仓库，然后通过 [GitHub][docs] 上的 pull request（PR）提交贡献。
 
-You can run the website locally using [npm]. It is recommended to use a Node Version Manager like [nvm] (Mac, Linux) or [nvs] (Windows) to setup and install npm and Node. From there, you can run the following commands:
+你可以使用 [npm] 在本地运行网站。建议使用类似 [nvm]（Mac、Linux）或 [nvs]（Windows）的 Node Version Manager 来设置并安装 npm 和 Node。之后，可以运行以下命令：
 
 ```bash
-nvm use # or nvs use on Windows
+nvm use # Windows 上使用 nvs use
 npm install
 npm run start
 ```
 
-## Principles
+## 原则 {#principles}
 
-This documentation is a guide to help a modder understand and implement a given concept from Minecraft or NeoForged.
+本文档是一份指南，用于帮助模组作者理解并实现 Minecraft 或 NeoForged 中的某个概念。
 
-This documentation is **not** meant as a tutorial, allowing a modder to copy-paste the examples. If you are looking for a tutorial, there are plenty of videos and pages, which are not linked here, that you can use and follow along with.
+本文档**不是**教程，不是为了让模组作者复制粘贴示例。如果你正在寻找教程，网上有很多视频和页面可以跟着学习，本文档不会在这里链接它们。
 
-This documentation is also **not** meant as documentation for a class. Providing a description of an element is unavoidable when writing a guide; however, if you would like to document a class, you should contribute to [Parchment for Minecraft][parchment] or [NeoForge for NeoForged][neo].
+本文档也**不是**类文档。在编写指南时，提供某个元素的描述是不可避免的；不过，如果你想为类编写文档，应向 [Parchment for Minecraft][parchment] 或 [NeoForge for NeoForged][neo] 贡献。
 
-Finally, this documentation is **not** meant to explain Java concepts. This documentation is intended for people who already have a solid basis in Java. If a Java concept needs to be explained to better understand the concept (such as JVM Descriptors for Access Transformers), a link should be provided to the original resource. Otherwise, if you are unfamiliar with Java, there are plenty of online resources to learn from:
+最后，本文档**不是**用来解释 Java 概念的。本文档面向已经具备扎实 Java 基础的人。如果为了更好理解某个概念而需要解释 Java 概念（例如访问转换器的 JVM 描述符），应提供指向原始资源的链接。否则，如果你不熟悉 Java，网上有很多资源可供学习：
 
 - [JetBrains Academy][jetbrains]
 - [Codeacademy][codeacademy]
@@ -26,51 +26,51 @@ Finally, this documentation is **not** meant to explain Java concepts. This docu
 - [Oracle][oracle]
 - [Introduction to Programming using Java by David J. Eck][eck]
 
-## Concepts
+## 概念 {#concepts}
 
-Each page should guide a modder on a particular concept. If the concept is too large in scope, the concept should be split into separate sub-concepts, each within its own page. For example, if you are writing a cookbook, there can be a page for each recipe, rather than a single page containing all the recipes.
+每个页面都应围绕一个特定概念指导模组作者。如果某个概念范围过大，应将其拆分为单独的子概念，每个子概念放在自己的页面中。例如，如果你在写一本菜谱，可以为每道菜各写一个页面，而不是把所有菜谱都放进一个页面。
 
-When describing a concept, you should first introduce what the concept is, where it is used in Minecraft, why it should be used, and how to use it. Each section within a concept should have a header. A section can also be broken into sub-sections if necessary. For example, each recipe within a cookbook can have a sub-section for ingredients and the recipe itself.
+描述概念时，应先介绍该概念是什么、它在 Minecraft 中用于何处、为什么应使用它，以及如何使用它。概念中的每一节都应有标题。必要时，一节也可以拆分为多个小节。例如，菜谱中的每道菜可以有配料和做法两个小节。
 
-If you need to refer to other concepts, the relevant page should be linked along with a summary and/or some example to understand the application.
+如果需要引用其他概念，应链接相关页面，并附上摘要和/或一些示例，以帮助理解其应用。
 
-## Examples
+## 示例 {#examples}
 
-Code examples should generally be pseudocode-like objects meant to enhance the understanding of a modder. For this documentation, pseudocode-like refers to code blocks written in the structure and syntax of the desired language with comments used as placeholders for specific logic that the modder may choose to implement themselves. The code blocks do not necessarily need to be compilable, but each line should have valid syntax and structure of the desired language.
+代码示例通常应是类似伪代码的对象，用于增强模组作者的理解。对本文档而言，类似伪代码是指使用目标语言的结构和语法编写代码块，并用注释作为特定逻辑的占位符，让模组作者可以选择自行实现。代码块不一定需要可编译，但每一行都应具备目标语言的有效语法和结构。
 
-When implementing a method, it is usually specific to the desired goal a modder is trying to achieve. As a guide, this documentation aims to be somewhat agnostic to a modder's specific goal, instead covering the general use case.
+实现方法时，它通常会与模组作者想要达成的目标有关。作为指南，本文档应尽量不绑定模组作者的具体目标，而是覆盖通用用例。
 
-Let's say we are using a method called `#applyDiscount` to take some value off the current price. Not everyone will implement the same logic within the method. So, the pseudocode can leave a comment mentioning what to do instead:
+假设我们使用一个名为 `#applyDiscount` 的方法，从当前价格中减去某个值。不是每个人都会在该方法中实现相同逻辑。因此，伪代码可以留下一个注释说明要做什么：
 
 ```java
-// In some class
+// 位于某个类中
 
 public float applyDiscount(float price) {
     float newPrice = price;
-    // Apply discount to newPrice
+    // 对 newPrice 应用折扣
     // ...
     return newPrice;
 }
 ```
 
 :::tip
-If the pseudocode is not explanatory enough to understand the concept, then a full code example can be used instead. A full code example should supply dummy values and explain what they represent.
+如果伪代码不足以解释清楚概念，则可以改用完整代码示例。完整代码示例应提供虚拟值，并解释它们代表什么。
 :::
 
-## Minor and Patch Changes
+## 小版本和补丁版本变更 {#minor-and-patch-changes}
 
-If a change occurs between a minor or patch versions of NeoForge, then relevant changes in the documentation should be split into separate sections or put into tabs. This maintains the accuracy of the information depending on the version the modder is currently developing for.
+如果 NeoForge 的小版本或补丁版本之间发生变化，则文档中的相关更改应拆分到单独小节，或放入 tabs 中。这样可以根据模组作者当前面向的版本保持信息准确。
 
 ````md
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
 <Tabs defaultValue="latest">
-<!-- Value represents the last supported version of this method. -->
-<!-- Label represents the version range to display to the reader. -->
-<TabItem value="latest" label="Latest">
+<!-- Value 表示此方法最后支持的版本。 -->
+<!-- Label 表示要显示给读者的版本范围。 -->
+<TabItem value="latest" label="最新">
 
-<!-- Markdown here -->
+<!-- Markdown 写在这里 -->
 ```java
 public void latestMethod() {
     // ...
@@ -78,10 +78,10 @@ public void latestMethod() {
 ```
 
 </TabItem>
-<!-- There must be an empty line before and after the Markdown text in a tab. -->
+<!-- tab 内 Markdown 文本前后必须各有一个空行。 -->
 <TabItem value="20.2.67" label="[20.2.35,20.2.67]"> 
 
-<!-- Markdown here -->
+<!-- Markdown 写在这里 -->
 ```java
 public void previousMethod() {
     // ...
@@ -91,7 +91,7 @@ public void previousMethod() {
 </TabItem>
 <TabItem value="20.2.34" label="[20.2.0,20.2.34]">
 
-<!-- Markdown here -->
+<!-- Markdown 写在这里 -->
 ```java
 public void firstMethod() {
     // ...
@@ -102,15 +102,15 @@ public void firstMethod() {
 </Tabs>
 ````
 
-Output:
+输出：
 
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
 <Tabs defaultValue="latest">
-<TabItem value="latest" label="Latest">
+<TabItem value="latest" label="最新">
 
-<!-- Markdown here -->
+<!-- Markdown 写在这里 -->
 ```java
 public void latestMethod() {
     // ...
@@ -120,7 +120,7 @@ public void latestMethod() {
 </TabItem>
 <TabItem value="20.2.67" label="[20.2.35,20.2.67]"> 
 
-<!-- Markdown here -->
+<!-- Markdown 写在这里 -->
 ```java
 public void previousMethod() {
     // ...
@@ -130,7 +130,7 @@ public void previousMethod() {
 </TabItem>
 <TabItem value="20.2.34" label="[20.2.0,20.2.34]">
 
-<!-- Markdown here -->
+<!-- Markdown 写在这里 -->
 ```java
 public void firstMethod() {
     // ...
@@ -140,186 +140,186 @@ public void firstMethod() {
 </TabItem>
 </Tabs>
 
-## Style Guide
+## 风格指南 {#style-guide}
 
-This documentation uses [Docusaurus][docusaurus], which internally uses [MDX][mdx], to generate the pages. You can find more detailed information about available features on their pages. This style guide will be more focused towards common features and formatting we use in the Markdown files.
+本文档使用 [Docusaurus][docusaurus] 生成页面，Docusaurus 内部使用 [MDX][mdx]。你可以在它们的页面上找到有关可用功能的更多详细信息。本风格指南更侧重于我们在 Markdown 文件中使用的常见功能和格式。
 
-### Front Matter
+### Front Matter 元数据 {#front-matter}
 
-Front matter defines metadata fields which can affect how the page is rendered. This is denoted using `---`, similar to a code block. The only front matter that should usually be defined is `sidebar_position`, which determines where the page should be rendered on the sidebar.
+Front matter 定义会影响页面渲染方式的元数据字段。它使用 `---` 表示，类似代码块。通常唯一应定义的 front matter 是 `sidebar_position`，它决定页面应在侧边栏中的位置。
 
-There are other metadata fields like `title` and `description`, but those are typically parsed from the page itself.
+还有其他元数据字段，例如 `title` 和 `description`，但它们通常从页面本身解析。
 
 ```md
-<!-- Second page in the sidebar -->
+<!-- 侧边栏中的第二页 -->
 ---
 sidebar_position: 2
 ---
 ```
 
 :::note
-If another page defines the sidebar positions that a new page should be placed, use a floating point number. The positions will be converted to integers in a formatting PR.
+如果另一个页面定义了新页面应放置的侧边栏位置，请使用浮点数。位置会在格式化 PR 中转换为整数。
 
 ```md
-<!-- sidebar_position 1 and 2 are defined, but this page should go in-between them -->
+<!-- sidebar_position 1 和 2 已定义，但此页面应放在它们之间 -->
 ---
 sidebar_position: 1.5
 ---
 ```
 :::
 
-#### Categories
+#### 分类 {#categories}
 
-Categories are folders within the documentation. They inherit titles and positional data from `index.md`. If an `index.md` is not within a subfolder, a `_category_.json` file should be created, specifying the `label` representing the name of the section, and `position` representing where on the sidebar it should go.
+分类是文档中的文件夹。它们从 `index.md` 继承标题和位置数据。如果子文件夹中没有 `index.md`，应创建 `_category_.json` 文件，指定表示该节名称的 `label`，以及表示它应在侧边栏中放置位置的 `position`。
 
 ```json5
 {
-    // Name of the category to display
-    "label": "Example Title",
+    // 要显示的分类名称
+    "label": "示例标题",
 
-    // This will be rendered as the third element on the sidebar at the current level.
+    // 这会渲染为当前层级侧边栏中的第三个元素。
     "position": 3
 }
 ```
 
-### Titles
+### 标题 {#titles}
 
-Titles are defined using up to six hashtags (`#`) to define each section. Titles should capitalize everything but unimportant words.
+标题使用最多六个井号（`#`）定义各节。标题应简短清晰。若确实使用英文标题，应将所有重要词首字母大写。
 
 ```md
-<!-- There should only be one title with a single '#'. -->
-# Guide For Contributing to This Documentation
+<!-- 只能有一个使用单个 '#' 的标题。 -->
+# 本文档贡献指南
 
-### Building and Testing Your Mod
+### 构建并测试你的模组
 ```
 
-### Diction
+### 措辞 {#diction}
 
-Spelling, grammar, and syntax should follow those in American English. Avoid using contractions in sentences; use two separate words ('is not' instead of 'isn't'). Additionally, avoid using pronouns (e.g. I, me, you) when possible, unless you need to directly refer to the reader. Demonstratives (e.g. this, that, its) should be used sparingly to avoid confusing the reader. Prefer using the actual object or noun being referred to.
+拼写、语法和句法应遵循美式英语。避免在句子中使用缩写形式；使用两个独立单词（例如使用 'is not'，而不是 'isn't'）。此外，除非需要直接指代读者，否则尽量避免使用代词（例如 I、me、you）。指示词（例如 this、that、its）应谨慎使用，以避免让读者困惑。优先使用实际指代的对象或名词。
 
-### Paragraphs
+### 段落 {#paragraphs}
 
-Paragraphs should be a continuous block, separated by a newline. Paragraphs should **not** have each sentence be on a new line.
+段落应是连续文本块，并以换行分隔。段落中**不应**每句话单独一行。
 
 ```md
-This is my first paragraph. See how the next sentence is on the same line? You can use word wrapping in your editor to stop the line from going off the screen.
+这是我的第一段。注意下一句话仍在同一行上。你可以在编辑器中使用自动换行，防止这一行超出屏幕。
 
-This is my next paragraph. It is separated by a new line.
+这是我的下一段。它通过空行与上一段分隔。
 ```
 
-### Indentation
+### 缩进 {#indentation}
 
-When indenting lines, use four spaces instead of tabs. Most markdown features require four spaces to recognize indentation, so it allows consistency across the document.
+缩进行时，使用四个空格而不是 tab。大多数 markdown 功能需要四个空格才能识别缩进，因此这样可以保持整个文档一致。
 
 ```md
-- Hello World
-    - Four Spaces In
+- 你好，世界
+    - 缩进四个空格
 ```
 
-### Importance
+### 强调 {#importance}
 
-Emphasizing words should be done using **bold** or _italics_. Please use two asterisks (`**`) for bold and an underscore (`_`) for italics to make the separation in Markdown more distinct.
+强调词语应使用**粗体**或_斜体_。请使用两个星号（`**`）表示粗体，使用下划线（`_`）表示斜体，以便在 Markdown 中更清晰地区分。
 
 ```md
-This is a **bolded** word.
+这是一个**粗体**词语。
 
-This is an _italicized_ word.
+这是一个_斜体_词语。
 ```
 
-### Lists
+### 列表 {#lists}
 
-Unordered lists should always use `-` for every level while ordered lists should always start with `1.`.
+无序列表的每一层都应始终使用 `-`，有序列表应始终从 `1.` 开始。
 
 ```md
-- This is an unordered list.
-- This is a second element.
-    - This is a subelement.
+- 这是一个无序列表项。
+- 这是第二个元素。
+    - 这是一个子元素。
 
-1. This is an ordered list.
-1. This is a second element.
-    1. This is a subelement.
+1. 这是一个有序列表项。
+1. 这是第二个元素。
+    1. 这是一个子元素。
 ```
 
-### Code References
+### 代码引用 {#code-references}
 
-When referencing elements outside of code blocks, they should be surrounded with backticks (`` ` ``). Classes should use their simple name. Methods and fields should specify the class name followed by a `#`. If the class name is implied, the method or field can simply be prefixed with `#`. Inner classes should specify the name of the outer class followed by a `.`.
+在代码块之外引用元素时，应使用反引号（`` ` ``）包围。类应使用简单名称。方法和字段应指定类名，后跟 `#`。如果类名已隐含，方法或字段可以只用 `#` 作为前缀。内部类应指定外部类名称，后跟 `.`。
 
 ```md
-<!-- Classes -->
+<!-- 类 -->
 `MyClass`
 `MyClass.InnerClass`
 
-<!-- Method and Fields -->
+<!-- 方法和字段 -->
 `MyClass#foo`
 `MyClass.InnerClass#bar`
 `#SOME_CONSTANT`
 ```
 
-Code blocks should specify the language after the triple backtick (`` ``` ``). When writing a JSON block, the JSON5 (`json5`) syntax highlighter should be used to allow comments.
+代码块应在三个反引号（`` ``` ``）后指定语言。编写 JSON 块时，应使用 JSON5（`json5`）语法高亮，以允许注释。
 
 ````md
-<!-- Java Code Block -->
+<!-- Java 代码块 -->
 ```java
 public void run() {
     //...
 }
 ```
 
-<!-- JSON Code Block -->
+<!-- JSON 代码块 -->
 ```json5
 {
-    // Comments are allowed here
+    // 这里允许注释
     "text": "Hiya"
 }
 ```
 ````
 
-#### Events
+#### 事件 {#events}
 
-Events in code blocks should use the `EventBusSubscriber` format: public static method with a `SubscribeEvent` annotation. The annotation must be followed by a comment indicating the bus the event will be registered to. The comment should also specify if the event handler should be registered on a given side.
+代码块中的事件应使用 `EventBusSubscriber` 格式：带有 `SubscribeEvent` 注解的 public static 方法。注解后必须跟随注释，说明事件将注册到哪条总线。注释还应说明事件处理器是否应在给定侧注册。
 
 ```java
-@SubscribeEvent // on the <bus name> event bus [only on the physical <side name>]
+@SubscribeEvent // 在 <bus name> 事件总线上 [仅在物理 <side name> 上]
 public static void methodName(EventName event) {
-    // Code goes here
+    // 代码写在这里
 }
 ```
 
 :::note
-The events page is exempted as it describes the different methods of event handler registration.
+事件页面例外，因为它描述了事件处理器注册的不同方法。
 :::
 
-### Links
+### 链接 {#links}
 
-All links should use brackets (`[]`) to refer to a link specified on the bottom of the markdown page. The second pair of brackets can be omitted if the name between the first pair of brackets is used.
+所有链接都应使用方括号（`[]`）引用 markdown 页面底部指定的链接。如果第一对方括号中的名称被使用，可以省略第二对方括号。
 
 ```md
-<!-- Somewhere on a page -->
-There are [two] different types of [link references][linkref].
+<!-- 页面中的某处 -->
+有[两种]不同类型的[链接引用][linkref]。
 
-<!-- At the bottom of a page -->
+<!-- 页面底部 -->
 [two]: https://linkrefwithoutref.donotclick
 [linkref]: https://linkref.donotclick
 ```
 
-### Admonitions
+### 告示块 {#admonitions}
 
-Admonitions can be specified on the page using three colons (`:::`) and by specifying its type. Admonition formatting can be found on the [Docusaurus wiki][admonition].
+可以在页面中使用三个冒号（`:::`）并指定类型来创建告示块。告示块格式可在 [Docusaurus wiki][admonition] 中找到。
 
 ```md
 :::note
-I'm within an admonition!
+我在告示块中！
 :::
 ```
 
-### Diagrams
+### 图表 {#diagrams}
 
-Diagrams can be created using the [Mermaid library][mermaid].
+可以使用 [Mermaid 库][mermaid]创建图表。
 
-When creating a diagram, a convention is used to make `abstract` classes red and non-`abstract` classes blue.
+创建图表时，约定是将 `abstract` 类标红，将非 `abstract` 类标蓝。
 
 ````md
-<!-- Class1 is abstract, Class2 is not -->
+<!-- Class1 是 abstract，Class2 不是 -->
 ```mermaid
 graph LR;
     Class1-->Class2;

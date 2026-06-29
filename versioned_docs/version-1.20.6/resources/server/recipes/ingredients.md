@@ -1,28 +1,28 @@
-# Ingredients
+# Ingredient {#ingredients}
 
-`Ingredient`s are predicate handlers for item-based inputs which check whether a certain `ItemStack` meets the condition to be a valid input in a recipe. All [vanilla recipes][recipes] that take inputs use an `Ingredient` or a list of `Ingredient`s, which is then merged into a single `Ingredient`.
+`Ingredient` 是面向物品输入的谓词处理器，用于检查某个 `ItemStack` 是否满足作为配方有效输入的条件。所有接收输入的[原版配方][recipes]都会使用一个 `Ingredient` 或一个 `Ingredient` 列表，后者随后会合并为单个 `Ingredient`。
 
-## Custom Ingredients
+## 自定义 Ingredient {#custom-ingredients}
 
-Custom ingredients can be specified by setting `type` to the name of the [ingredient's serializer][serializer], with the exception of [compound ingredients][compound]. When no type is specified, the vanilla ingredient is used. Custom ingredients can also easily be used in [data generation][datagen] by calling `ICustomIngredient#toVanilla`.
+可以通过将 `type` 设置为 [ingredient 序列化器][serializer]的名称来指定自定义 ingredient，但[复合 ingredient][compound] 例外。未指定 type 时，会使用原版 ingredient。也可以通过调用 `ICustomIngredient#toVanilla` 轻松在[数据生成][datagen]中使用自定义 ingredient。
 
-### NeoForge Types
+### NeoForge 类型 {#neoforge-types}
 
-NeoForge provides a few additional `Ingredient` types for programmers to implement. 
+NeoForge 提供了一些额外的 `Ingredient` 类型供程序员实现。
 
 #### CompoundIngredient
 
-Though they are functionally identical, compound ingredients replaces the way one would implement a list of ingredients in a recipe. They work as a set OR where the passed in stack must be within at least one of the supplied ingredients. This change was made to allow custom ingredients to work correctly within lists. As such, **no type** needs to be specified.
+虽然功能上相同，但复合 ingredient 会替代在配方中实现 ingredient 列表的方式。它们作为集合 OR 工作，传入的堆叠必须至少属于所提供 ingredient 中的一个。进行此更改是为了让自定义 ingredient 能在列表中正确工作。因此，**不需要**指定 type。
 
 ```json5
-// For some input
+// 对于某个输入
 [
-    // At least one of these ingredients must match to succeed
+    // 这些 ingredient 中至少有一个必须匹配才会成功
     {
       // Ingredient
     },
     {
-        // Custom ingredient
+        // 自定义 ingredient
         "type": "examplemod:example_ingredient"
     }
 ]
@@ -30,33 +30,33 @@ Though they are functionally identical, compound ingredients replaces the way on
 
 #### DataComponentIngredient
 
-`DataComponentIngredient`s compare the item, damage, and [data components][datacomponents] on an `ItemStack`. When `strict` is `true`, the `ItemStack` is checked for an exact match. Otherwise, if only the components specified match, the ingredient will pass. This can be used by specifying the `type` as `neoforge:components`.
+`DataComponentIngredient` 会比较 `ItemStack` 上的物品、伤害值和[数据组件][datacomponents]。当 `strict` 为 `true` 时，会检查 `ItemStack` 是否精确匹配。否则，只要指定的组件匹配，该 ingredient 就会通过。可以通过将 `type` 指定为 `neoforge:components` 来使用它。
 
 ```json5
-// For some input
+// 对于某个输入
 {
     "type": "neoforge:components",
-    // Can be either a single item or list of items
+    // 可以是单个物品，也可以是物品列表
     "items": "examplemod:example_item",
     "components": {
-        // Add component information
+        // 添加组件信息
     },
-    // true requires an exact match
-    // false only requires a match of the specified components
+    // true 要求精确匹配
+    // false 只要求指定组件匹配
     "strict": true
 }
 ```
 
 ### IntersectionIngredient
 
-`IntersectionIngredient`s work as a set AND where the passed in stack must match all supplied ingredients. There must be at least two ingredients supplied to this. This can be used by specifying the `type` as `neoforge:intersection`.
+`IntersectionIngredient` 作为集合 AND 工作，传入的堆叠必须匹配所有提供的 ingredient。这里必须至少提供两个 ingredient。可以通过将 `type` 指定为 `neoforge:intersection` 来使用它。
 
 ```json5
-// For some input
+// 对于某个输入
 {
     "type": "neoforge:intersection",
 
-    // All of these ingredients must return true to succeed
+    // 所有这些 ingredient 都必须返回 true 才会成功
     "children": [
         {
             // Ingredient 1
@@ -71,49 +71,49 @@ Though they are functionally identical, compound ingredients replaces the way on
 
 ### DifferenceIngredient
 
-`DifferenceIngredient`s work as a set subtraction (SUB) where the passed in stack must match the first ingredient but must not match the second ingredient. This can be used by specifying the `type` as `neoforge:difference`.
+`DifferenceIngredient` 作为集合减法（SUB）工作，传入的堆叠必须匹配第一个 ingredient，但不得匹配第二个 ingredient。可以通过将 `type` 指定为 `neoforge:difference` 来使用它。
 
 ```json5
-// For some input
+// 对于某个输入
 {
     "type": "neoforge:difference",
     "base": {
-        // Ingredient the stack is in
+        // 堆叠属于的 ingredient
     },
     "subtracted": {
-        // Ingredient the stack is NOT in
+        // 堆叠不属于的 ingredient
     }
 }
 ```
 
-## Creating Custom Ingredients
+## 创建自定义 Ingredient {#creating-custom-ingredients}
 
-Custom ingredients can be created by implementing `ICustomIngredient` and [registering] the associated [IngredientType][type] to `NeoForgeRegistries.Keys.INGREDIENT_TYPES`.
+可以通过实现 `ICustomIngredient` 并将关联的 [IngredientType][type] [注册][registering]到 `NeoForgeRegistries.Keys.INGREDIENT_TYPES` 来创建自定义 ingredient。
 
 ### ICustomIngredient
 
-There are four important methods to implement:
+需要实现四个重要方法：
 
-| Method    | Description
-|:---------:|:------------------------
-`test`      | Returns true if the stack matches this ingredient.
-`getItems`  | Returns the list of stacks this ingredient accepts; however, this does not need to be exhaustive as it is only for display purposes
-`isSimple`  | Returns `false` if information on the stack needs to be tested, or `true` if only the item needs to be checked
-`getType`   | Returns the [type] of this ingredient
+| 方法       | 描述
+|:---------:|:---
+`test`      | 如果堆叠匹配此 ingredient，则返回 true。
+`getItems`  | 返回此 ingredient 接受的堆叠列表；不过它不需要穷尽所有情况，因为这只用于显示目的。
+`isSimple`  | 如果需要测试堆叠上的信息，则返回 `false`；如果只需要检查物品，则返回 `true`。
+`getType`   | 返回此 ingredient 的[类型][type]。
 
 ### IngredientType
 
-`IngredientType` contains two values: a [map codec][codec] used to encode and decode the ingredient, and a [`StreamCodec`][streamcodec] to sync the ingredient if `ICustomIngredient#isSimple` returns `false`. If `#isSimple` is `true`, then `IngredientType` has a constructor overload that only takes in the map codec.
+`IngredientType` 包含两个值：用于编码和解码 ingredient 的 [map codec][codec]，以及当 `ICustomIngredient#isSimple` 返回 `false` 时用于同步 ingredient 的 [`StreamCodec`][streamcodec]。如果 `#isSimple` 为 `true`，则 `IngredientType` 有一个只接收 map codec 的构造器重载。
 
-The `IngredientType` needs to be [registered][registering].
+`IngredientType` 需要被[注册][registering]。
 
 ```java
-// For some DeferredRegister<IngredientType<?>> REGISTRAR
+// 对于某个 DeferredRegister<IngredientType<?>> REGISTRAR
 public static final DeferredHolder<IngredientType<?>, IngredientType<ExampleIngredient>> EXAMPLE_INGREDIENT = REGISTRAR.register(
   "example_ingredient", () -> new IngredientType(...)
 );
 
-// In ExampleIngredient
+// 在 ExampleIngredient 中
 @Override
 public IngredientType<?> getType() {
   return EXAMPLE_INGREDIENT.get();

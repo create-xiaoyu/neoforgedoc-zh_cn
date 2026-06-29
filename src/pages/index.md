@@ -1,57 +1,57 @@
 import Card from "../theme/Card.tsx";
 
-# NeoForged Documentation
+# NeoForged 文档
 
-This is the official documentation for [NeoForged], the Minecraft modding API.
+这是 Minecraft 模组开发 API [NeoForged] 的官方文档。
 
-This documentation is _only_ for NeoForged, **this is not a Java tutorial**.
+本文档_仅_适用于 NeoForged，**它不是 Java 教程**。
 
-If you would like to contribute to the docs, read [Contributing to the Docs][contributing].
+如果你想为文档做贡献，请阅读[为文档做贡献][contributing]。
 
 <div class="container">
     <div class="row">
         <div class="col category">
             <Card
-                title="NeoForge Documentation"
-                body="Learn how to create your first mod using NeoForge, and discover the vast APIs it provides."
+                title="NeoForge 文档"
+                body="学习如何使用 NeoForge 创建你的第一个模组，并探索它提供的庞大 API。"
                 link="/docs/gettingstarted/"
-                linkTitle="Get Started"
+                linkTitle="开始"
             />
         </div>
     </div>
     <div class="row">
         <div class="col category">
             <Card
-                title="Toolchain Features"
-                body="Learn about the features NeoForged provides through its Gradle plugins."
+                title="工具链功能"
+                body="了解 NeoForged 通过 Gradle 插件提供的功能。"
                 link="/toolchain/docs/"
-                linkTitle="Learn More"
+                linkTitle="了解更多"
             />
         </div>
         <div class="col category">
             <Card
-                title="Primers"
-                body="Read about the changes between Minecraft releases and how to update your mod accordingly."
+                title="版本迁移指南"
+                body="阅读 Minecraft 版本之间的变化，并了解如何相应更新你的模组。"
                 link="/primer/docs/"
-                linkTitle="Read More"
+                linkTitle="阅读更多"
             />
         </div>
     </div>
     <div class="row">
         <div class="col category">
             <Card
-                title="User Guide"
-                body="Learn how to install and use NeoForge in your client or server environment."
+                title="用户指南"
+                body="了解如何在客户端或服务器环境中安装并使用 NeoForge。"
                 link="/user/docs/"
-                linkTitle="Get Started"
+                linkTitle="开始"
             />
         </div>
         <div class="col category">
             <Card
-                title="Modpack Development"
-                body="Learn how to create and debug modpacks with NeoForge mods."
+                title="整合包开发"
+                body="了解如何创建并调试包含 NeoForge 模组的整合包。"
                 link="/modpack/docs/"
-                linkTitle="Get Started"
+                linkTitle="开始"
             />
         </div>
     </div>

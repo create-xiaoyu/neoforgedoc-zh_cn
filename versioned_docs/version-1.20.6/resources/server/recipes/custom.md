@@ -1,68 +1,68 @@
-# Custom Recipes
+# 自定义配方 {#custom-recipes}
 
-Every recipe definition is made up of three components: the `Recipe` implementation which holds the data and handles the execution logic with the provided inputs, the `RecipeType` which represents the category or context the recipe will be used in, and the `RecipeSerializer` which handles decoding and network communication of the recipe data. How one chooses to use the recipe is up to the implementor.
+每个配方定义都由三个组件组成：保存数据并使用提供的输入处理执行逻辑的 `Recipe` 实现；表示配方将在哪个类别或上下文中使用的 `RecipeType`；以及负责解码配方数据并处理网络通信的 `RecipeSerializer`。具体如何使用配方由实现者决定。
 
-## Recipe
+## Recipe {#recipe}
 
-The `Recipe` interface describes the recipe data and the execution logic. This includes matching the inputs and providing the associated result. As the recipe subsystem performs item transformations by default, the inputs are supplied through a `Container` subtype.
+`Recipe` 接口描述配方数据和执行逻辑。这包括匹配输入并提供对应结果。由于配方子系统默认执行物品转换，输入会通过某个 `Container` 子类型提供。
 
 :::caution
-The `Container`s passed into the recipe should be treated as if its contents were immutable. Any mutable operations should be performed on a copy of the input through `ItemStack#copy`.
+传入配方的 `Container` 应当被视为其中内容不可变。任何可变操作都应通过 `ItemStack#copy` 在输入副本上执行。
 :::
 
-To be able to obtain a recipe instance from the manager, `#matches` must return true. This method checks against the provided container to see whether the associated inputs are valid. `Ingredient`s can be used for validation by calling `Ingredient#test`.
+为了能从管理器中取得配方实例，`#matches` 必须返回 true。该方法会检查提供的容器，判断对应输入是否有效。可以调用 `Ingredient#test` 用 `Ingredient` 进行验证。
 
-If the recipe has been chosen, it is then built using `#assemble` which may use data from the inputs to create the result.
+如果该配方被选中，随后会使用 `#assemble` 构建结果；该方法可以使用输入中的数据来创建结果。
 
 :::tip
-`#assemble` should always produce a unique `ItemStack`. If unsure whether `#assemble` does so, call `ItemStack#copy` on the result before returning.
+`#assemble` 应始终产生一个唯一的 `ItemStack`。如果不确定 `#assemble` 是否已经做到这一点，请在返回前对结果调用 `ItemStack#copy`。
 :::
 
-Most of the other methods are purely for integration with the recipe book.
+大多数其他方法纯粹用于与配方书集成。
 
 ```java
 public record ExampleRecipe(Ingredient input, int data, ItemStack output) implements Recipe<Container> {
-    // Implement methods here
+    // 在这里实现方法
 }
 ```
 
 :::note
-While a record is used in the above example, it is not required to do so in your own implementation.
+虽然上面的示例使用了 record，但你自己的实现并不一定要这样做。
 :::
 
-## RecipeType
+## RecipeType {#recipetype}
 
-`RecipeType` is responsible for defining the category or context the recipe will be used within. For example, if a recipe was going to be smelted in a furnace, it would have a type of `RecipeType#SMELTING`. Being blasted in a blast furnace would have a type of `RecipeType#BLASTING`.
+`RecipeType` 负责定义配方将在哪个类别或上下文中使用。例如，如果某个配方要在熔炉中烧炼，它的类型就是 `RecipeType#SMELTING`；如果要在高炉中烧炼，则类型就是 `RecipeType#BLASTING`。
 
-If none of the existing types match what context the recipe will be used within, then a new `RecipeType` must be [registered][registries].
+如果现有类型都不匹配该配方的使用上下文，那么必须[注册][registries]一个新的 `RecipeType`。
 
-The `RecipeType` instance must then be returned by `Recipe#getType` in the new recipe subtype.
+随后，新的配方子类型必须在 `Recipe#getType` 中返回该 `RecipeType` 实例。
 
 ```java
-// For some Supplier<RecipeType<?>> EXAMPLE_TYPE
-// In ExampleRecipe
+// 对于某个 Supplier<RecipeType<?>> EXAMPLE_TYPE
+// 在 ExampleRecipe 中
 @Override
 public RecipeType<?> getType() {
   return EXAMPLE_TYPE.get();
 }
 ```
 
-## RecipeSerializer
+## RecipeSerializer {#recipeserializer}
 
-A `RecipeSerializer` is responsible for decoding JSONs and communicating across the network for an associated `Recipe` subtype. Each recipe decoded by the serializer is saved as a unique instance within the `RecipeManager`. A `RecipeSerializer` must be [registered][registries].
+`RecipeSerializer` 负责为关联的 `Recipe` 子类型解码 JSON 并处理网络通信。序列化器解码出的每个配方都会作为唯一实例保存到 `RecipeManager` 中。`RecipeSerializer` 必须被[注册][registries]。
 
-Only two methods need to be implemented for a `RecipeSerializer`:
+`RecipeSerializer` 只需要实现两个方法：
 
-| Method      | Description
+| 方法      | 描述
 |:-----------:|:----------
-`codec`       | A [map codec][codec] used to read and write the recipe to disk.
-`streamCodec` | A [stream codec][streamcodec] used to send the recipe through the network.
+`codec`       | 用于将配方读写到磁盘的 [map codec][codec]。
+`streamCodec` | 用于通过网络发送配方的[流编解码器][streamcodec]。
 
-The `RecipeSerializer` instance must then be returned by `Recipe#getSerializer` in the new recipe subtype.
+随后，新的配方子类型必须在 `Recipe#getSerializer` 中返回该 `RecipeSerializer` 实例。
 
 ```java
-// For some DeferredHolder<RecipeSerializer<?>, ExampleRecipeSerializer> EXAMPLE_SERIALIZER
-// In ExampleRecipe
+// 对于某个 DeferredHolder<RecipeSerializer<?>, ExampleRecipeSerializer> EXAMPLE_SERIALIZER
+// 在 ExampleRecipe 中
 @Override
 public RecipeSerializer<?> getSerializer() {
   return EXAMPLE_SERIALIZER.get();
@@ -70,53 +70,53 @@ public RecipeSerializer<?> getSerializer() {
 ```
 
 :::tip
-There are some useful codecs to make reading and writing data for recipes easier. `Ingredient`s have `#CODEC`, `#CODEC_NONEMPTY`, and `#CONTENTS_STREAM_CODEC` while `ItemStack`s can use `#STRICT_CODEC` and `#STREAM_CODEC`.
+有一些实用的编解码器可以让配方数据的读写更轻松。`Ingredient` 拥有 `#CODEC`、`#CODEC_NONEMPTY` 和 `#CONTENTS_STREAM_CODEC`，而 `ItemStack` 可以使用 `#STRICT_CODEC` 和 `#STREAM_CODEC`。
 :::
 
-## Building the JSON
+## 构建 JSON {#building-the-json}
 
-Custom Recipe JSONs are stored in the same place as other [recipes][json]. The specified `type` should represent the registry name of the **recipe serializer**. Any additional data is specified by the serializer during decoding.
+自定义配方 JSON 与其他[配方][json]存放在相同位置。指定的 `type` 应表示**配方序列化器**的注册名。任何额外数据都由序列化器在解码期间指定。
 
 ```json5
 {
-    // The custom serializer registry name
+    // 自定义序列化器注册名
     "type": "examplemod:example_serializer",
     "input": {
-        // Some ingredient input
+        // 某个 Ingredient 输入
     },
-    "data": 0, // Some data wanted for the recipe
+    "data": 0, // 配方所需的某些数据
     "output": {
-        // Some stack output
+        // 某个物品栈输出
     }
 }
 ```
 
-## Non-Item Logic
+## 非物品逻辑 {#non-item-logic}
 
-If items are not used as part of the input or result of a recipe, then the normal methods provided in [`RecipeManager`][manager] will not be useful. Instead, an additional method for testing a recipe's validity and/or supplying the result should be added to the custom `Recipe` instance. From there, all the recipes for that specific `RecipeType` can be obtained via `RecipeManager#getAllRecipesFor` and then checked and/or supplied the result using the newly implemented methods.
+如果物品并不是配方输入或结果的一部分，那么 [`RecipeManager`][manager] 提供的普通方法就派不上用场。此时应在自定义 `Recipe` 实例中额外添加用于测试配方有效性和/或提供结果的方法。然后可以通过 `RecipeManager#getAllRecipesFor` 取得该特定 `RecipeType` 的所有配方，再使用新实现的方法检查配方和/或提供结果。
 
 ```java
-// In some Recipe subimplementation ExampleRecipe
+// 在某个 Recipe 子实现 ExampleRecipe 中
 
-// Checks the block at the position to see if it matches the stored data
+// 检查该位置的方块是否匹配已存储的数据
 boolean matches(Level level, BlockPos pos);
 
-// Creates the block state to set the block at the specified position to
+// 创建要设置到指定位置的方块状态
 BlockState assemble(HolderLookup.Provider lookupProvider);
 
-// In some manager class
+// 在某个管理器类中
 public Optional<ExampleRecipe> getRecipeFor(Level level, BlockPos pos) {
   return level.getRecipeManager()
-    .getAllRecipesFor(exampleRecipeType) // Gets all recipes
-    .stream() // Looks through all recipes for types
-    .filter(recipe -> recipe.matches(level, pos)) // Checks if the recipe inputs are valid
-    .findFirst(); // Finds the first recipe whose inputs match
+    .getAllRecipesFor(exampleRecipeType) // 获取所有配方
+    .stream() // 遍历该类型的所有配方
+    .filter(recipe -> recipe.matches(level, pos)) // 检查配方输入是否有效
+    .findFirst(); // 找到第一个输入匹配的配方
 }
 ```
 
-## Data Generation
+## 数据生成 {#data-generation}
 
-All custom recipes, regardless of input or output data, can be provided to `RecipeOutput#accept` for [data generation][datagen] using the `RecipeProvider`.
+所有自定义配方，无论输入或输出数据是什么，都可以使用 `RecipeProvider` 提供给 `RecipeOutput#accept` 以进行[数据生成][datagen]。
 
 [registries]: ../../../concepts/registries.md#methods-for-registering
 [json]: https://minecraft.wiki/w/Recipe#JSON_format

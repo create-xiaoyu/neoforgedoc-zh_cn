@@ -1,41 +1,41 @@
 ---
 sidebar_position: 2
 ---
-# Stream Codecs
+# 流编解码器 {#stream-codec}
 
-Stream codecs are a serialization tool used to describe how an object should be stored and read from a stream, such as buffers. Stream codecs are primarly used by Vanilla's [networking system][networking] to sync data.
+Stream codec 是一种序列化工具，用于描述对象应如何存储到流中，以及如何从流（例如缓冲区）中读取。Stream codec 主要由原版的[网络系统][networking]用于同步数据。
 
 :::info
-As stream codecs are roughly analagous to [codecs], this page has been formatted in the same way to show the similarities.
+由于 stream codec 与 [codec][codecs] 大致类似，本页采用了相同的格式，以展示它们之间的相似之处。
 :::
 
-## Using Stream Codecs
+## 使用 Stream Codec {#using-stream-codecs}
 
-Stream codecs encode and decode objects into some stream using `StreamCodec#encode` and `StreamCodec#decode`, respectively. `encode` takes in the stream and the object to encode into the stream. `decode` takes in the stream and returns the decoded object. Typically, the stream is either a `ByteBuf`, `FriendlyByteBuf`, or `RegistryFriendlyByteBuf`.
+Stream codec 分别使用 `StreamCodec#encode` 和 `StreamCodec#decode` 将对象编码到某个流中，或从流中解码对象。`encode` 接收流和要编码到流中的对象。`decode` 接收流并返回解码后的对象。通常，该流是 `ByteBuf`、`FriendlyByteBuf` 或 `RegistryFriendlyByteBuf`。
 
 ```java
-// Let exampleStreamCodec represent a StreamCodec<ExampleJavaObject>
-// Let exampleObject be a ExampleJavaObject
-// Let buffer be a RegistryFriendlyByteBuf
+// 令 exampleStreamCodec 表示一个 StreamCodec<ExampleJavaObject>
+// 令 exampleObject 是一个 ExampleJavaObject
+// 令 buffer 是一个 RegistryFriendlyByteBuf
 
-// Encode Java object into the buffer stream
+// 将 Java 对象编码进缓冲区流
 exampleStreamCodec.encode(buffer, exampleObject);
 
-// Read Java object from buffer stream
+// 从缓冲区流读取 Java 对象
 ExampleJavaObject obj = exampleStreamCodec.decode(buffer);
 ```
 
 :::note
-Unless you are manually handling the buffer object, you will generally never call `encode` and `decode`.
+除非你正在手动处理缓冲区对象，否则通常永远不会直接调用 `encode` 和 `decode`。
 :::
 
-## Existing Stream Codecs
+## 现有 Stream Codec {#existing-stream-codecs}
 
 ### `ByteBufCodecs`
 
-`ByteBufCodecs` contains static instances of codecs for certain primitives and objects.
+`ByteBufCodecs` 包含某些基本类型和对象的 codec 静态实例。
 
-| Stream Codec   | Java Type     |
+| Stream Codec   | Java 类型     |
 |----------------|---------------|
 | `BOOL`         | `Boolean`     |
 | `BYTE`         | `Byte`        |
@@ -45,174 +45,180 @@ Unless you are manually handling the buffer object, you will generally never cal
 | `FLOAT`        | `Float`       |
 | `DOUBLE`       | `Double`      |
 | `BYTE_ARRAY`   | `byte[]`\*    |
+| `LONG_ARRAY`   | `long[]`      |
 | `STRING_UTF8`  | `String`\*\*  |
 | `TAG`          | `Tag`         |
 | `COMPOUND_TAG` | `CompoundTag` |
-| `VECTOR3F`     | `Vector3f`    |
-| `QUATERNIONF`  | `Quaternionf` |
+| `VECTOR3F`     | `Vector3fc`   |
+| `QUATERNIONF`  | `Quaternionfc`|
 | `GAME_PROFILE` | `GameProfile` |
 
-\* `byte[]` can be limited to a certain number of values via `ByteBufCodecs#byteArray`.
+\* `byte[]` 可以通过 `ByteBufCodecs#byteArray` 限制为特定数量的值。
 
-\*\* `String` can be limited to a certain number of characters via `ByteBufCodecs#stringUtf8`.
+\*\* `String` 可以通过 `ByteBufCodecs#stringUtf8` 限制为特定数量的字符。
 
-Additionally, there are some static instances that encode and decode primitives and objects using a different method.
+此外，还有一些静态实例会使用不同方法编码和解码基本类型与对象。
 
-#### Unsigned Shorts
+#### 无符号短整型 {#unsigned-shorts}
 
-`UNSIGNED_SHORT` is an alternative of `SHORT` that is meant to be treated as an unsigned number. As numbers are signed in Java, unsigned shorts are sent and received as `Integer`s with the upper two bytes masked out.
+`UNSIGNED_SHORT` 是 `SHORT` 的替代项，表示应将其视为无符号数。由于 Java 中的数字是有符号的，无符号 short 会以 `Integer` 形式发送和接收，并屏蔽掉高两字节。
 
-#### Variable-Sized Number
+#### 可变大小数字 {#variable-sized-number}
 
-`VAR_INT` and `VAR_LONG` are stream codecs where the value is encoded to be as small as possible. This is done by encoding seven bits at a time, using the upper bit as a marker of whether there is more data for this number. Numbers between 0 and 2^28-1 for integers or 0 and 2^56-1 for longs will be sent shorter or equal to the number of bytes in a integer or long, respectively. If the values of your numbers are normally in this range and generally at the lower end of it, then these variable stream codecs should be used.
+`VAR_INT` 和 `VAR_LONG` 是 stream codec，其中值会尽可能以较小形式编码。它通过一次编码七位，并使用最高位作为是否还有更多此数字数据的标记来实现。对于整数，0 到 2^28-1 之间的数字会以小于或等于一个 integer 字节数的长度发送；对于 long，0 到 2^56-1 之间的数字会以小于或等于一个 long 字节数的长度发送。如果你的数字值通常位于这个范围内，并且通常靠近较低端，则应使用这些可变 stream codec。
 
 :::note
-`VAR_INT` and `VAR_LONG` are alternatives for `INT` and `LONG`, respectively.
+`VAR_INT` 和 `VAR_LONG` 分别是 `INT` 和 `LONG` 的替代项。
 :::
 
-#### Trusted Tags
+#### 可信标签 {#trusted-tags}
 
-`TRUSTED_TAG` and `TRUSTED_COMPOUND_TAG` are variants of `TAG` and `COMPOUND_TAG`, respectively, that have an unlimited heap to decode the tag to, compared to the 2MiB limit of `TAG` and `COMPOUND_TAG`. Trusted tag stream codecs should ideally only be used in clientbound packets, such as what Vanilla does for [block entity data packet][blockentity] and [entity data serializers][entity].
+`TRUSTED_TAG` 和 `TRUSTED_COMPOUND_TAG` 分别是 `TAG` 和 `COMPOUND_TAG` 的变体。与 `TAG` 和 `COMPOUND_TAG` 的 2MiB 限制相比，它们在解码标签时拥有无限堆预算。可信标签 stream codec 理想情况下只应在发往客户端的数据包中使用，例如原版用于[方块实体数据包][blockentity]和[实体数据序列化器][entity]的做法。
 
-If a different limit should be used, then a `NbtAccounter` can be supplied with the given size using `ByteBufCodecs#tagCodec` or `#compoundTagCodec`.
+如果应使用不同限制，可以通过 `ByteBufCodecs#tagCodec` 或 `#compoundTagCodec` 传入具有给定大小的 `NbtAccounter`。也可以使用 `#optionalTagCodec` 获取包裹在 optional 中的 `Tag`。
 
-### Vanilla and NeoForge
+#### 宽松 JSON {#lenient-json}
 
-Minecraft and NeoForge define many stream codecs for objects that are frequently encoded and decoded. Some examples include `ResourceLocation#STREAM_CODEC` for `ResourceLocation`s or `NeoForgeStreamCodecs#CHUNK_POS` for `ChunkPos`s.
+`ByteBufCodecs#lenientJson` 处理任意 `JsonElement`，允许多个浮点描述符，例如 `nan` 或 `infinite`，也允许多个顶级对象。它接收 JSON 可拥有的最大大小。
 
-Most of the stream codecs can be found within the object class itself or within `StreamCodec`, `ByteBufCodecs`, or `NeoForgeStreamCodecs`. 
+### 原版与 NeoForge {#vanilla-and-neoforge}
 
-## Creating Stream Codecs
+Minecraft 和 NeoForge 为经常编码和解码的对象定义了许多 stream codec。示例包括用于 `Identifier` 的 `Identifier#STREAM_CODEC`，或用于 `ChunkPos` 的 `NeoForgeStreamCodecs#CHUNK_POS`。
 
-Stream codecs can be created for reading or writing any object to a stream. This documentation will focus on the stream as a buffer as that is its primary purpose.
+大多数 stream codec 可以在对象类本身，或在 `StreamCodec`、`ByteBufCodecs`、`NeoForgeStreamCodecs` 中找到。
 
-Stream codecs have two generics: `B` representing the buffer and `V` representing the object value. `B` is generally one of three types: `ByteBuf`, `FriendlyByteBuf`, `RegistryFriendlyByteBuf`, each extending one another. `FriendlyByteBuf` adds Minecraft-specific read and write methods while `RegistryFriendlyByteBuf` provides access to the list of registries and its objects.
+## 创建 Stream Codec {#creating-stream-codecs}
 
-When constructing a stream codec, `B` should be the least-specific buffer type. For example, a `ResourceLocation` is sent as a string. As strings are supported by a regular `ByteBuf`, its type should be `StreamCodec<ByteBuf, ResourceLocation>`. `FriendlyByteBuf` contains methods for writing a `ChunkPos`, so its type should be `StreamCodec<FriendlyByteBuf, ChunkPos>`. An `Item` needs access to the registry, so its type should be `StreamCodec<RegistryFriendlyByteBuf, Item>`.
+可以创建 stream codec，以便将任何对象写入流或从流中读取。本说明会将流聚焦为缓冲区，因为这是它的主要用途。
 
-Most methods that take in a stream codec look for `? super B` for the buffer type, meaning that all three of the above examples can be used if the buffer type is a `RegistryFriendlyByteBuf`.
+Stream codec 有两个泛型：`B` 表示缓冲区，`V` 表示对象值。`B` 通常是三种类型之一：`ByteBuf`、`FriendlyByteBuf`、`RegistryFriendlyByteBuf`，它们相互继承。`FriendlyByteBuf` 添加了 Minecraft 专用的读写方法，而 `RegistryFriendlyByteBuf` 提供对注册表列表及其对象的访问。
 
-### Member Encoders
+构造 stream codec 时，`B` 应是尽可能不具体的缓冲区类型。例如，`Identifier` 以字符串形式发送。由于普通 `ByteBuf` 支持字符串，其类型应为 `StreamCodec<ByteBuf, Identifier>`。`FriendlyByteBuf` 包含写入 `ChunkPos` 的方法，因此其类型应为 `StreamCodec<FriendlyByteBuf, ChunkPos>`。`Item` 需要访问注册表，因此其类型应为 `StreamCodec<RegistryFriendlyByteBuf, Item>`。
 
-`StreamMemberEncoder` is an alternative to `StreamEncoder` where the encoding object comes first and the buffer second. This is typically used when the encoding object contains an instance method to write the object to the buffer. A `StreamMemberEncoder` can be used to create the `StreamCodec` by calling `StreamCodec#ofMember`.
+大多数接收 stream codec 的方法会为缓冲区类型查找 `? super B`，这意味着如果缓冲区类型是 `RegistryFriendlyByteBuf`，上述三个示例都可以使用。
+
+### 成员编码器 {#member-encoders}
+
+`StreamMemberEncoder` 是 `StreamEncoder` 的替代项，其中被编码对象在前，缓冲区在后。通常在被编码对象包含将自身写入缓冲区的实例方法时使用。可以通过调用 `StreamCodec#ofMember` 使用 `StreamMemberEncoder` 创建 `StreamCodec`。
 
 ```java
-// Some object to create a stream codec for
+// 要为其创建 stream codec 的某个对象
 public class ExampleObject {
-    
-    // The normal constructor
+
+    // 普通构造函数
     public ExampleObject(String arg1, int arg2, boolean arg3) { /* ... */ }
 
-    // The stream decoder reference
+    // stream decoder 引用
     public ExampleObject(ByteBuf buffer) { /* ... */ }
 
-    // The stream encoder reference
+    // stream encoder 引用
     public void encode(ByteBuf buffer) { /* ... */ }
 }
 
-// What the stream codec would look like
+// stream codec 会是这样
 public static StreamCodec<ByteBuf, ExampleObject> STREAM_CODEC =
     StreamCodec.ofMember(ExampleObject::encode, ExampleObject::new);
 ```
 
-### Composites
+### 组合 {#composites}
 
-Stream codecs can read and write objects via `StreamCodec#composite`. Each composite stream codec defines a list of stream codecs and getters which are read/written in the order they are provided. `composite` has overloads up to eight parameters.
+Stream codec 可以通过 `StreamCodec#composite` 读写对象。每个组合 stream codec 都定义一组 stream codec 和 getter，它们会按提供顺序读写。`composite` 最多有十二个参数的重载。
 
-Every two parameters in a `composite` represents the stream codec used to read/write the field and a getter to get the field to encode from the object. The final parameter is a function to create a new instance of the object when decoding.
+`composite` 中每两个参数表示用于读写字段的 stream codec，以及从对象中获取待编码字段的 getter。最后一个参数是解码时用于创建对象新实例的函数。
 
 ```java
-// Objects to create a stream codec for
+// 要为其创建 stream codec 的对象
 public record SimpleExample(String arg1, int arg2, boolean arg3) {}
 public record RegistryExample(double arg1, Holder<Item> arg2) {}
 
-// The stream codecs
+// stream codec
 public static final StreamCodec<ByteBuf, SimpleExample> SIMPLE_STREAM_CODEC =
     StreamCodec.composite(
-        // Stream codec and getter pair
+        // stream codec 和 getter 对
         ByteBufCodecs.STRING_UTF8, SimpleExample::arg1,
         ByteBufCodecs.VAR_INT, SimpleExample::arg2,
         ByteBufCodecs.BOOL, SimpleExample::arg3,
         SimpleExample::new
     );
 
-// Since this has a holder, a RegistryFriendlyByteBuf is used
+// 由于这里有 holder，所以使用 RegistryFriendlyByteBuf
 public static final StreamCodec<RegistryFriendlyByteBuf, RegistryExample> REGISTRY_STREAM_CODEC =
     StreamCodec.composite(
-        // Note that ByteBuf stream codecs can be used here
+        // 注意这里可以使用 ByteBuf stream codec
         ByteBufCodecs.DOUBLE, RegistryExample::arg1,
         ByteBufCodecs.holderRegistry(Registries.ITEM), RegistryExample::arg2,
         RegistryExample::new
     );
 ```
 
-### Transformers
+### 转换器 {#transformers}
 
-Stream codecs can be transformed into equivalent, or partially equivalent, representations using mapping methods. Two mapping methods apply to the value while one mapping method applies to the buffer.
+可以使用映射方法，将 stream codec 转换为等价或部分等价的表示。两个映射方法作用于值，一个映射方法作用于缓冲区。
 
-The `map` method transforms the value using two functions: one to transform the current type into the new type, and one to transform the new type back into the current type. This is analagous to [codec transformers][transformers].
+`map` 方法使用两个函数转换值：一个函数将当前类型转换为新类型，另一个函数将新类型转换回当前类型。这类似于 [codec 转换器][transformers]。
 
 ```java
-public static final StreamCodec<ByteBuf, ResourceLocation> STREAM_CODEC = 
+public static final StreamCodec<ByteBuf, Identifier> STREAM_CODEC =
     ByteBufCodecs.STRING_UTF8.map(
-        // String -> ResourceLocation
-        ResourceLocation::new,
-        // ResourceLocation -> String
-        ResourceLocation::toString
+        // String -> Identifier
+        Identifier::new,
+        // Identifier -> String
+        Identifier::toString
     );
 ```
 
-The `apply` method transforms the value using a `StreamCodec.CodecOperation`. A `StreamCodec.CodecOperation` takes in a stream codec of the current type and returns a stream codec of the new type. These typically wrap around `map` or take in helper methods.
+`apply` 方法使用 `StreamCodec.CodecOperation` 转换值。`StreamCodec.CodecOperation` 接收当前类型的 stream codec，并返回新类型的 stream codec。它们通常会包装 `map`，或接收辅助方法。
 
 ```java
-public static final StreamCodec<ByteBuf, List<ResourceLocation>> STREAM_CODEC =
-    ResourceLocation.STREAM_CODEC.apply(ByteBufCodecs.list());
+public static final StreamCodec<ByteBuf, List<Identifier>> STREAM_CODEC =
+    Identifier.STREAM_CODEC.apply(ByteBufCodecs.list());
 ```
 
-The `mapStream` method transforms the buffer using a function that takes in the new buffer type and returns the current buffer type. This method should rarely be used as most methods with stream codecs do not need to change the type of the buffer.
+`mapStream` 方法使用一个函数转换缓冲区，该函数接收新缓冲区类型并返回当前缓冲区类型。这个方法应很少使用，因为大多数使用 stream codec 的方法都不需要改变缓冲区类型。
 
 ```java
 public static final StreamCodec<RegistryFriendlyByteBuf, Integer> STREAM_CODEC =
     ByteBufCodecs.VAR_INT.mapStream(buffer -> (ByteBuf) buffer);
 ```
 
-### Unit
+### Unit {#unit}
 
-A stream codec which supplies an in-code value and encodes to nothing can be represented using `StreamCodec#unit`. This is useful if no information should be synced across the network.
+如果某个 stream codec 提供代码中的值，并且编码时不写入任何内容，可以使用 `StreamCodec#unit` 表示。如果不应跨网络同步任何信息，这会很有用。
 
 :::warning
-Unit stream codecs expect that any encoded object must match the unit specified; otherwise an error will be thrown. Therefore, all objects must have some `equals` implementation that returns true for the unit object, or that the instance provided to the stream codec is always provided when encoding.
+Unit stream codec 要求任何被编码对象都必须匹配指定的 unit；否则会抛出错误。因此，所有对象都必须具有某种 `equals` 实现，使其对 unit 对象返回 true，或者编码时始终提供传给该 stream codec 的实例。
 :::
 
 ```java
 public static final StreamCodec<ByteBuf, Item> UNIT_STREAM_CODEC =
     StreamCodec.unit(Items.AIR);
 ```
-### Lazy Initialized
 
-Sometimes, a stream codec may rely on data that is not present when it is constructed. In these situations `NeoForgeStreamCodecs#lazy` can be used for a stream codec to construct itself on first read/write. The method takes in a supplied stream codec.
+### 延迟初始化 {#lazy-initialized}
+
+有时，stream codec 可能依赖在构造它时尚不存在的数据。在这些情况下，可以使用 `NeoForgeStreamCodecs#lazy`，让 stream codec 在首次读写时构造自身。该方法接收一个提供 stream codec 的 supplier。
 
 ```java
-public static final StreamCodec<ByteBuf, Item> LAZY_STREAM_CODEC = 
+public static final StreamCodec<ByteBuf, Item> LAZY_STREAM_CODEC =
     NeoForgeStreamCodecs.lazy(
         () -> StreamCodec.unit(Items.AIR)
     );
 ```
 
-### Collections
+### 集合 {#collections}
 
-A stream codec for collections can be generated from a object stream codec via `collection`. `collection` takes in an `IntFunction` that constructs the empty collection, a stream codec of the object, and an optional maximum size.
+可以通过 `collection` 从对象 stream codec 生成集合的 stream codec。`collection` 接收一个构造空集合的 `IntFunction`、对象的 stream codec，以及可选最大大小。
 
 ```java
 public static final StreamCodec<ByteBuf, Set<BlockPos>> COLLECTION_STREAM_CODEC =
     ByteBufCodecs.collection(
-        HashSet::new, // Constructs a set with the specified capacity
+        HashSet::new, // 构造具有指定容量的 set
         BlockPos.STREAM_CODEC,
-        256 // The set can only have up to 256 elements
+        256 // 该 set 最多只能有 256 个元素
     );
 ```
 
-Another overload of `collection` can be specified with `StreamCodec#apply`.
+也可以通过 `StreamCodec#apply` 指定 `collection` 的另一个重载。
 
 ```java
 public static final StreamCodec<ByteBuf, Set<BlockPos>> COLLECTION_STREAM_CODEC =
@@ -221,99 +227,99 @@ public static final StreamCodec<ByteBuf, Set<BlockPos>> COLLECTION_STREAM_CODEC 
     );
 ```
 
-List-based collections also can be specified through `StreamCodec#apply` by calling `ByteBufCodecs#list` with an optional maximum size.
+基于 List 的集合也可以通过 `StreamCodec#apply` 指定，方式是调用带可选最大大小的 `ByteBufCodecs#list`。
 
 ```java
 public static final StreamCodec<ByteBuf, List<BlockPos>> LIST_STREAM_CODEC =
     BlockPos.STREAM_CODEC.apply(
-        // The list can only have up to 256 elements
+        // 该 list 最多只能有 256 个元素
         ByteBufCodecs.list(256)
     );
 ```
 
-### Map
+### Map {#map}
 
-A stream codec for a map of key and value objects can be generated using two stream codecs via `ByteBufCodecs#map`. The function also takes in an `IntFunction` that constructs the empty map and an optional maximum size.
+可以通过 `ByteBufCodecs#map` 使用两个 stream codec，为键和值对象的 map 生成 stream codec。该函数还接收一个构造空 map 的 `IntFunction`，以及可选最大大小。
 
 ```java
 public static final StreamCodec<ByteBuf, Map<String, BlockPos>> MAP_STREAM_CODEC =
     ByteBufCodecs.map(
-        HashMap::new, // Constructs a map with the specified capacity
+        HashMap::new, // 构造具有指定容量的 map
         ByteBufCodecs.STRING_UTF8,
         BlockPos.STREAM_CODEC,
-        256 // The map can only have up to 256 elements
+        256 // 该 map 最多只能有 256 个元素
     );
 ```
 
-### Either
+### Either {#either}
 
-A stream codec for two different methods of reading/writing some object data can be generated from two steram codecs via `ByteBufCodecs#either`. This method first reads/writes a boolean indicating whether to read/write the first or second stream codec, respectively.
+可以通过 `ByteBufCodecs#either` 从两个 stream codec 生成用于两种不同读写方式的 stream codec，以读写某个对象数据。该方法会先读写一个布尔值，分别表示是否读写第一个或第二个 stream codec。
 
 ```java
-public static final StreamCodec<ByteBuf, Either<Integer, String>> EITHER_STREAM_CODEC = 
+public static final StreamCodec<ByteBuf, Either<Integer, String>> EITHER_STREAM_CODEC =
     ByteBufCodecs.either(
         ByteBufCodecs.VAR_INT,
         ByteBufCodecs.STRING_UTF8
     );
 ```
 
-### Id Mapper
+### ID 映射器 {#id-mapper}
 
-In most cases, when sending information across the network where an object is present on both sides, an integer representing an id is sent. Ids representing an object reduce the amount of information that need to be synced across the network. Both enums and registries make use of this.
+大多数情况下，当跨网络发送双方都存在的对象信息时，会发送一个表示 ID 的整数。用 ID 表示对象可以减少需要跨网络同步的信息量。枚举和注册表都会使用这种方式。
 
-`ByteBufCodecs#idMapper` provides a convenient way to send ids for objects. It either takes in two functions which convert an object to int and vice versa, or an `IdMap`.
+`ByteBufCodecs#idMapper` 提供了发送对象 ID 的便利方式。它可以接收两个函数，分别将对象转换为 int 以及反向转换；也可以接收一个 `IdMap`。
 
 ```java
-// For some enum
+// 对于某个枚举
 public enum ExampleIdObject {
     ;
 
-    // Gets Id -> Enum
-    public static final IntFunction<ExampleIdObject> BY_ID = 
+    // 获取 Id -> Enum
+    public static final IntFunction<ExampleIdObject> BY_ID =
         ByIdMap.continuous(
             ExampleIdObject::getId,
             ExampleIdObject.values(),
             ByIdMap.OutOfBoundsStrategy.ZERO
     );
-    
+
     ExampleIdObject(int id) { /* ... */ }
 }
 
-// The stream codec would look like
+// stream codec 会是这样
 public static final StreamCodec<ByteBuf, ExampleIdObject> ID_STREAM_CODEC =
     ByteBufCodecs.idMapper(ExampleIdObject.BY_ID, ExampleIdObject::getId);
 ```
 
-### Optional
+### Optional {#optional}
 
-A stream codec for sending an `Optional` wrapped value can be generated by supplying a stream codec to `ByteBufCodecs#optional`. This method first reads/writes a boolean indicating whether to read/write the object.
+可以通过向 `ByteBufCodecs#optional` 提供 stream codec，生成用于发送 `Optional` 包裹值的 stream codec。该方法会先读写一个布尔值，表示是否读写该对象。
 
 ```java
 public static final StreamCodec<RegistryFriendlyByteBuf, Optional<DataComponentType<?>>> OPTIONAL_STREAM_CODEC =
     DataComponentType.STREAM_CODEC.apply(ByteBufCodecs::optional);
 ```
 
-### Registry Objects
+### 注册表对象 {#registry-objects}
 
-Registry objects can be sent across the network using one of three methods: `registry`, `holderRegistry`, or `holder`. Each takes in a `ResourceKey` representing the registry the registry object is in.
+注册表对象可以使用三种方法之一跨网络发送：`registry`、`holderRegistry` 或 `holder`。每种方法都接收一个表示注册表对象所在注册表的 `ResourceKey`。
 
 :::warning
-Custom registries must be syncable by calling `RegistryBuilder#sync` and setting the value to `true`. Otherwise, the encoder will throw an exception.
+自定义注册表必须通过调用 `RegistryBuilder#sync` 并将值设为 `true` 来使其可同步。否则，编码器会抛出异常。
 :::
 
-`registry` and `holderRegistry` returns the registry object or a holder wrapped registry object, respectively. These methods send over an id representing the registry object.
+`registry` 和 `holderRegistry` 分别返回注册表对象，或 holder 包裹的注册表对象。这些方法会发送表示注册表对象的 ID。
 
 ```java
-// Registry object
+// 注册表对象
 public static final StreamCodec<RegistryFriendlyByteBuf, Item> VALUE_STREAM_CODEC =
     ByteBufCodecs.registry(Registries.ITEM);
 
-// Holder of registry object
+// 注册表对象的 Holder
 public static final StreamCodec<RegistryFriendlyByteBuf, Holder<Item>> HOLDER_STREAM_CODEC =
     ByteBufCodecs.holderRegistry(Registries.ITEM);
 ```
 
-`holder` returns a holder wrapped registry object. This method sends over an id representing the registry object, or the registry object itself if the provided `Holder` is a direct reference. To do so, `holder` also takes in the stream codec of the registry object.
+`holder` 返回 holder 包裹的注册表对象。该方法会发送表示注册表对象的 ID；如果提供的 `Holder` 是直接引用，则会发送注册表对象本身。为此，`holder` 还接收注册表对象的 stream codec。
 
 ```java
 public static final StreamCodec<RegistryFriendlyByteBuf, Holder<SoundEvent>> STREAM_CODEC =
@@ -323,24 +329,24 @@ public static final StreamCodec<RegistryFriendlyByteBuf, Holder<SoundEvent>> STR
 ```
 
 :::note
-`holder` will only throw an exception for a non-synced custom registry if the holder is not direct.
+对于未同步的自定义注册表，只有当 holder 不是 direct 时，`holder` 才会抛出异常。
 :::
 
-### Holder Sets
+### Holder 集合 {#holder-sets}
 
-Tags or sets of holder wrapped registry objects can be sent using `holderSet`. This takes in a `ResourceKey` representing the registry the registry objects are in.
+可以使用 `holderSet` 发送标签或 holder 包裹注册表对象的集合。它接收一个表示注册表对象所在注册表的 `ResourceKey`。
 
 ```java
 public static final StreamCodec<RegistryFriendlyByteBuf, HolderSet<Item>> HOLDER_SET_STREAM_CODEC =
     ByteBufCodecs.holderSet(Registries.ITEM);
 ```
 
-### Recursive
+### 递归 {#recursive}
 
-Sometimes, an object may reference an object of the same type as a field. For example, `MobEffectInstance` takes in an optional `MobEffectInstance` if there is a hidden effect. In this case, `StreamCodec#recursive` can be used to supply the stream codec as part of a function to create the stream codec.
+有时，对象可能会将同类型对象作为字段引用。例如，如果存在隐藏效果，`MobEffectInstance` 会接收一个可选的 `MobEffectInstance`。在这种情况下，可以使用 `StreamCodec#recursive`，将 stream codec 作为创建 stream codec 的函数的一部分提供。
 
 ```java
-// Define our recursive object
+// 定义我们的递归对象
 public record RecursiveObject(Optional<RecursiveObject> inner) { /* ... */ }
 
 public static final StreamCodec<ByteBuf, RecursiveObject> RECURSIVE_CODEC = StreamCodec.recursive(
@@ -352,26 +358,26 @@ public static final StreamCodec<ByteBuf, RecursiveObject> RECURSIVE_CODEC = Stre
 );
 ```
 
-### Dispatch
+### 分派 {#dispatch}
 
-Stream codecs can have sub-stream codecs that can decode a particular object based on some specified type via `StreamCodec#dispatch`. This is typically used with registry objects that represent a type, like `ParticleType` for `ParticleOptions` or `StatType` for `Stat`s.
+Stream codec 可以拥有子 stream codec，根据某个指定类型来解码特定对象。这通常与表示类型的注册表对象一起使用，例如用于 `ParticleOptions` 的 `ParticleType`，或用于 `Stat` 的 `StatType`。
 
-A dispatch stream codec first attempts to read/write the type object. From there, the current object is read/written using one of the functions provided in the method. The first `Function` takes in the current object and gets the type to write the value. The second `Function` takes in the type object and gets the `StreamCodec` for the current object to read the value.
+分派 stream codec 会先尝试读写类型对象。之后，当前对象会使用该方法中提供的某个函数进行读写。第一个 `Function` 接收当前对象并获取类型，用于写入该值。第二个 `Function` 接收类型对象并获取当前对象的 `StreamCodec`，用于读取该值。
 
 ```java
-// Define our object(s)
+// 定义我们的对象
 public abstract class ExampleObject {
 
-    // Define the method used to specify the object type for encoding
+    // 定义用于指定编码对象类型的方法
     public abstract StreamCodec<? super RegistryFriendlyByteBuf, ? extends ExampleObject> streamCodec();
 }
 
-// Assume there is a ResourceKey<StreamCodec<? super RegistryFriendlyByteBuf, ? extends ExampleObject>> DISPATCH
+// 假设存在一个 ResourceKey<StreamCodec<? super RegistryFriendlyByteBuf, ? extends ExampleObject>> DISPATCH
 public static final StreamCodec<RegistryFriendlyByteBuf, ExampleObject> DISPATCH_STREAM_CODEC =
     ByteBufCodecs.registry(DISPATCH).dispatch(
-        // Get the stream codec from the specific object
+        // 从具体对象获取 stream codec
         ExampleObject::streamCodec,
-        // Get the stream codec from the registry object
+        // 从注册表对象获取 stream codec
         Function.identity()
     );
 ```

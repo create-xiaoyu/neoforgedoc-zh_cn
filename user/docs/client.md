@@ -2,52 +2,52 @@
 sidebar_position: 1
 ---
 
-# Installing a NeoForge Client
+# 安装 NeoForge 客户端
 
-_This article assumes that you [have the correct version of Java installed][java], and that you use the (vanilla) Minecraft launcher. If you are using a [third-party launcher][launchers], please consult their documentation instead._
+_本文假设你[已经安装了正确版本的 Java][java]，并且使用的是（原版）Minecraft 启动器。如果你使用[第三方启动器][launchers]，请改为查阅它们的文档。_
 
-## Installing
+## 安装 {#installing}
 
-To install NeoForge:
+要安装 NeoForge：
 
-- Close your Minecraft Launcher.
-- Download the installer `.jar` from [the NeoForged website][neoforged].
-- Make sure that `Install client` is selected and click `Proceed`.
-- Open the Minecraft Launcher. A NeoForged run option should have appeared.
+- 关闭 Minecraft Launcher。
+- 从 [NeoForged 网站][neoforged]下载安装器 `.jar`。
+- 确保选择了 `Install client`，然后点击 `Proceed`。
+- 打开 Minecraft Launcher。此时应出现一个 NeoForged 运行选项。
 
-Now, while you can use that run option, it is recommended to instead use custom launch profiles when dealing with modded instances, as to keep the mods isolated from the vanilla game. To that end, the Minecraft Launcher offers you the ability to create custom profiles in the Installations tab:
+现在，虽然你可以使用该运行选项，但在处理模组实例时，建议改用自定义启动配置，以便将模组与原版游戏隔离。为此，Minecraft Launcher 允许你在 Installations 选项卡中创建自定义配置：
 
-- Go to the Installations tab.
-- Click "New Installation".
-- Name your new installation.
-- Select the desired NeoForge version.
-- Select the game directory. This should be a separate folder outside the standard [`.minecraft`][dotminecraft] directory.
-- Press "Install" and boot up the profile.
+- 前往 Installations 选项卡。
+- 点击 “New Installation”。
+- 为新的安装配置命名。
+- 选择所需的 NeoForge 版本。
+- 选择游戏目录。它应当是标准 [`.minecraft`][dotminecraft] 目录之外的单独文件夹。
+- 按 “Install” 并启动该配置。
 
-## Adding Mods
+## 添加模组 {#adding-mods}
 
-After starting the game once, a `mods` folder will have appeared in the specified game directory. This is where you want to put your mod files.
+启动游戏一次后，指定的游戏目录中会出现一个 `mods` 文件夹。这里就是你放置模组文件的位置。
 
-Mod files should only be downloaded from trustworthy sources. We generally recommend you get your mods on [CurseForge][curseforge] or [Modrinth][modrinth].
+模组文件只应从可信来源下载。通常建议你从 [CurseForge][curseforge] 或 [Modrinth][modrinth] 获取模组。
 
-## Updating
+## 更新 {#updating}
 
-To update your NeoForge version, simply download and run the installer for the new NeoForge version, as described above. Then, go to the Installations tab in the launcher and change the version in your NeoForge profile to the new version.
+要更新 NeoForge 版本，只需按上文所述下载并运行新版 NeoForge 的安装器。然后，在启动器中前往 Installations 选项卡，将你的 NeoForge 配置中的版本改为新版本。
 
 :::danger
-Always backup your world before updating NeoForge or mods!
+更新 NeoForge 或模组之前，务必备份你的世界！
 
-To backup your world, open the game directory and select the `saves` subfolder. Then, copy the folder with your world's name (e.g. `New World`) to a safe location.
+要备份世界，请打开游戏目录并选择 `saves` 子文件夹。然后，将与你的世界名称相同的文件夹（例如 `New World`）复制到安全位置。
 
-If anything goes wrong during updating, delete the updated world folder, downgrade NeoForge and/or mods to what versions were used before, then copy your world backup back into the `saves` folder.
+如果更新期间出现任何问题，请删除已更新的世界文件夹，将 NeoForge 和/或模组降级回之前使用的版本，然后把世界备份复制回 `saves` 文件夹。
 :::
 
-## Installing Modpacks
+## 安装整合包 {#installing-modpacks}
 
-The Minecraft Launcher does not offer functionality to automatically install collections of mods and associated configuration files, so-called modpacks. This generally falls into the territory of [third-party launchers][launchers].
+Minecraft Launcher 不提供自动安装模组集合及其关联配置文件（即整合包）的功能。这通常属于[第三方启动器][launchers]的范围。
 
 :::tip
-If you are building a modpack yourself, we recommend you have a look at the [modpack documentation][modpack] for some tips and tricks.
+如果你正在自己构建整合包，建议阅读[整合包文档][modpack]，其中包含一些技巧和建议。
 :::
 
 [curseforge]: https://www.curseforge.com/minecraft/search?class=mc-mods
